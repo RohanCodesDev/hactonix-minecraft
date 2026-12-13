@@ -1,0 +1,6 @@
+node_modules
+craftathon-app/node_modules
+craftathon-app/dist
+.vercel
+*.local
+.DS_Store

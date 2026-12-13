@@ -1,0 +1,8 @@
+{
+  "installCommand": "cd craftathon-app && npm install",
+  "buildCommand": "cd craftathon-app && npm run build",
+  "outputDirectory": "craftathon-app/dist",
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
