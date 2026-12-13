@@ -2998,6 +2998,8 @@ function compileShader(type: number, src: string) {
     player.vy = 0;
     player.yaw = -2.41;
     player.pitch = 0.08;
+    hasHoverPos = false;
+    hoverEdgeTurn = 0;
   }
 
   function applyPreset(name: CamPresetKey) {
@@ -3069,23 +3071,53 @@ function compileShader(type: number, src: string) {
   let dragMode: "look" | "pan" | "orbit" | null = null;
   let lastMX = 0;
   let lastMY = 0;
+  let hasHoverPos = false;
+  let hoverEdgeTurn = 0;
   const onContextMenu = (e: MouseEvent) => e.preventDefault();
   const onMouseDown = (e: MouseEvent) => {
     dragMode = stateRef.current.walkMode ? "look" : (e.button === 2 || e.shiftKey ? "pan" : "orbit");
     lastMX = e.clientX;
     lastMY = e.clientY;
+    hasHoverPos = true;
   };
   const onMouseUp = () => { dragMode = null; };
+  const onMouseLeave = () => { hasHoverPos = false; hoverEdgeTurn = 0; };
   const onMouseMove = (e: MouseEvent) => {
+    const st = stateRef.current;
+    if (st.walkMode && st.siteMode === "world") {
+      if (e.target !== canvas && !dragMode) {
+        hasHoverPos = false;
+        hoverEdgeTurn = 0;
+        return;
+      }
+      if (!hasHoverPos) {
+        lastMX = e.clientX;
+        lastMY = e.clientY;
+        hasHoverPos = true;
+        return;
+      }
+      const dx = e.clientX - lastMX;
+      const dy = e.clientY - lastMY;
+      lastMX = e.clientX;
+      lastMY = e.clientY;
+      if (Math.abs(dx) < 120 && Math.abs(dy) < 120) {
+        player.yaw -= dx * 0.0045;
+        player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch - dy * 0.0040));
+      }
+      const edgeW = 48;
+      if (e.clientX < edgeW) hoverEdgeTurn = (1 - e.clientX / edgeW) * 1.65;
+      else if (e.clientX > window.innerWidth - edgeW) hoverEdgeTurn = -((e.clientX - (window.innerWidth - edgeW)) / edgeW) * 1.65;
+      else hoverEdgeTurn = 0;
+      return;
+    }
+    hasHoverPos = false;
+    hoverEdgeTurn = 0;
     if (!dragMode) return;
     const dx = e.clientX - lastMX;
     const dy = e.clientY - lastMY;
     lastMX = e.clientX;
     lastMY = e.clientY;
-    if (stateRef.current.walkMode) {
-      player.yaw -= dx * 0.0055;
-      player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch - dy * 0.0055));
-    } else if (dragMode === "orbit") {
+    if (dragMode === "orbit") {
       camGoal.yaw -= dx * 0.007;
       camGoal.pitch = Math.max(-0.5, Math.min(1.42, camGoal.pitch + dy * 0.007));
     } else {
@@ -3141,6 +3173,7 @@ function compileShader(type: number, src: string) {
 
   canvas.addEventListener("contextmenu", onContextMenu);
   canvas.addEventListener("mousedown", onMouseDown);
+  canvas.addEventListener("mouseleave", onMouseLeave);
   window.addEventListener("mouseup", onMouseUp);
   window.addEventListener("mousemove", onMouseMove);
   canvas.addEventListener("wheel", onWheel, { passive: false });
@@ -3161,6 +3194,7 @@ function compileShader(type: number, src: string) {
 
   let wasInWater = false;
   function updatePlayer(dt: number) {
+    if (hoverEdgeTurn !== 0) player.yaw += hoverEdgeTurn * dt;
     const inWater = getB(Math.floor(player.x), Math.floor(player.y + 0.5), Math.floor(player.z)) === B.WATER;
     if (inWater && !wasInWater) sfx.splash();
     wasInWater = inWater;
@@ -3667,6 +3701,7 @@ function compileShader(type: number, src: string) {
     window.removeEventListener("mousemove", onMouseMove);
     canvas.removeEventListener("contextmenu", onContextMenu);
     canvas.removeEventListener("mousedown", onMouseDown);
+    canvas.removeEventListener("mouseleave", onMouseLeave);
     canvas.removeEventListener("wheel", onWheel);
     canvas.removeEventListener("touchstart", onTouchStart);
     canvas.removeEventListener("touchmove", onTouchMove);
@@ -4127,7 +4162,7 @@ export default function MinecraftIsland({
         </div>
         <div className="help-strip">
           {walkMode ? (
-            <>Walk Mode: <b>WASD</b> Move &bull; <b>Space</b> Jump/Swim &bull; <b>Click Tags</b> for Info &bull; <b>F</b> Exit</>
+            <>Walk Mode: <b>Move Mouse</b> Look &bull; <b>WASD</b> Move &bull; <b>Space</b> Jump/Swim &bull; <b>F</b> Exit</>
           ) : (
             <>Click any glowing tag (<b>Tracks, Schedule, Prizes, Rules, Sponsors</b>) to open details &bull; Drag: Orbit &bull; F: Walk</>
           )}
