@@ -2989,15 +2989,15 @@ function compileShader(type: number, src: string) {
   let rainBlend = 0;
   let cycleAngle = 0.9;
 
-  const player = { x: 47.5, y: 11.0, z: 49.5, vy: 0, yaw: -2.3, pitch: 0.05, onGround: false };
+  const player = { x: 55.5, y: 9.1, z: 49.5, vy: 0, yaw: -2.41, pitch: 0.08, onGround: false };
 
   function resetPlayerForWalk() {
-    player.x = 47.5;
+    player.x = 55.5;
     player.z = 49.5;
     player.y = getSurfaceY(player.x, player.z) + 0.1;
     player.vy = 0;
-    player.yaw = -2.2;
-    player.pitch = 0.0;
+    player.yaw = -2.41;
+    player.pitch = 0.08;
   }
 
   function applyPreset(name: CamPresetKey) {
