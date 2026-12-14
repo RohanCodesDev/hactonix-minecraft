@@ -2075,6 +2075,25 @@ function mulberry32(seed: number) {
       setB(78, 31, 50, B.LANTERN); setB(83, 31, 50, B.LANTERN);
       lanternFlickerPositions.push([78, 31, 50], [83, 31, 50]);
 
+      // 5f. Mossy Boulders & Natural Rock Outcrops around Lagoon, Cherry Grove & Headlands
+      for (const [bx, bz, rad] of [
+        [61, 63, 1.6], [74, 62, 1.5], [105, 62, 1.4],
+        [45, 110, 1.5], [111, 106, 1.5], [35, 78, 1.3],
+      ]) {
+        const bTop = heightMap[bz * WX + bx];
+        if (bTop >= WATER_LEVEL) {
+          for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+            const d = Math.hypot(dx, dz);
+            if (d <= rad) {
+              const colH = d < 0.6 ? 2 : 1;
+              for (let y = bTop + 1; y <= bTop + colH; y++) {
+                if (getB(bx + dx, y, bz + dz) === B.AIR) setB(bx + dx, y, bz + dz, (bx + dx + bz + dz) % 2 === 0 ? B.MOSSY_COBBLE : B.COBBLESTONE);
+              }
+            }
+          }
+        }
+      }
+
       // 6. EXPANSIVE DENSE FOREST + WESTERN CHERRY BLOSSOM GROVE + 360° ALPINE PINES
       function placeTree(tx: number, tz: number, type: "oak" | "birch" | "ancient" | "palm" | "pine" | "cherry" = "oak") {
         let topY = -1;
@@ -2593,10 +2612,25 @@ class MeshBatcher {
             const blockTopOffset = (bx: number, by: number, bz: number): number => {
               const bid = getB(bx, by, bz);
               if (bid === B.FARMLAND) return 0.9375;
-              if (bid === B.SNOW && getB(bx, by + 1, bz) === B.AIR) return 0.64;
-              if (bid === B.SAND && by === WATER_LEVEL && getB(bx, by + 1, bz) === B.AIR &&
-                (getB(bx + 1, by, bz) === B.WATER || getB(bx - 1, by, bz) === B.WATER || getB(bx, by, bz + 1) === B.WATER || getB(bx, by, bz - 1) === B.WATER)) {
-                return 0.88;
+              if (bid === B.SNOW && getB(bx, by + 1, bz) === B.AIR) return 0.58;
+              if (bid === B.SAND && getB(bx, by + 1, bz) === B.AIR) {
+                if (by === WATER_LEVEL && (getB(bx + 1, by, bz) === B.WATER || getB(bx - 1, by, bz) === B.WATER || getB(bx, by, bz + 1) === B.WATER || getB(bx, by, bz - 1) === B.WATER)) {
+                  return 0.86;
+                }
+                let airCount = 0;
+                if (getB(bx + 1, by, bz) === B.AIR) airCount++;
+                if (getB(bx - 1, by, bz) === B.AIR) airCount++;
+                if (getB(bx, by, bz + 1) === B.AIR) airCount++;
+                if (getB(bx, by, bz - 1) === B.AIR) airCount++;
+                if (airCount >= 2) return 0.72;
+              }
+              if ((bid === B.GRASS || bid === B.MOSS || bid === B.PODZOL) && getB(bx, by + 1, bz) === B.AIR) {
+                let airCount = 0;
+                if (getB(bx + 1, by, bz) === B.AIR) airCount++;
+                if (getB(bx - 1, by, bz) === B.AIR) airCount++;
+                if (getB(bx, by, bz + 1) === B.AIR) airCount++;
+                if (getB(bx, by, bz - 1) === B.AIR) airCount++;
+                if (airCount >= 2) return 0.74;
               }
               return 1.0;
             };
@@ -2789,30 +2823,6 @@ class MeshBatcher {
         skyShardBatch.addBox(sx - 0.12, sy - rad * 1.55, sz - 0.12, sx + 0.12, sy - rad * 0.9, sz + 0.12, allT(TILE.GLOWSTONE), 1.0, 1.0);
       }
 
-      // Translucent Rainbow Arc arching gracefully above the Main Waterfall Lagoon
-      const rainbowBatch = new MeshBatcher();
-      const rbSegs = 20;
-      const rbBaseR = 11.8;
-      for (let bi = 0; bi < 5; bi++) {
-        const rIn = rbBaseR + bi * 0.42;
-        const rOut = rIn + 0.42;
-        const bandT = bi / 4;
-        for (let si = 0; si < rbSegs; si++) {
-          const a0 = Math.PI * (0.08 + (si / rbSegs) * 0.84);
-          const a1 = Math.PI * (0.08 + ((si + 1) / rbSegs) * 0.84);
-          const l0 = Math.sin((si / rbSegs) * Math.PI);
-          const l1 = Math.sin(((si + 1) / rbSegs) * Math.PI);
-          const x00 = 68.0 - Math.cos(a0) * rIn,  y00 = 15.0 + Math.sin(a0) * rIn;
-          const x01 = 68.0 - Math.cos(a0) * rOut, y01 = 15.0 + Math.sin(a0) * rOut;
-          const x10 = 68.0 - Math.cos(a1) * rIn,  y10 = 15.0 + Math.sin(a1) * rIn;
-          const x11 = 68.0 - Math.cos(a1) * rOut, y11 = 15.0 + Math.sin(a1) * rOut;
-          rainbowBatch.addQuad(
-            [x00, y00, 62.5], [x01, y01, 62.5], [x11, y11, 62.5], [x10, y10, 62.5],
-            [0, 0, 1], TILE.CLOUD, [1, 1, 1, 1], [l0, l0, l1, l1], 5.0, false, null, bandT
-          );
-        }
-      }
-
       // Collectible Floating Emerald Relic Gem + Player-Placed Glow Blocks
       const relicBatch = new MeshBatcher();
       relicBatch.addBox(-0.34, -0.34, -0.34, 0.34, 0.34, 0.34, allT(TILE.EMERALD_BLOCK), 1.0, 1.0);
@@ -2931,7 +2941,6 @@ class MeshBatcher {
       return {
         solid: solidBatcher.upload(gl),
         water: waterBatcher.upload(gl),
-        rainbow: rainbowBatch.upload(gl),
         relic: relicBatch.upload(gl),
         glowBlocks: glowBlockBatches,
         sign: signBatch.upload(gl),
@@ -3097,18 +3106,6 @@ function compileShader(type: number, src: string) {
         vec4 tex = texture2D(uAtlas, uv);
         if (tex.a < 0.5 && vWater < 0.5) discard;
 
-        // Translucent Sunlit Rainbow Arc above the Main Waterfall Lagoon
-        if (vWater > 4.5) {
-          float sunVis = clamp((uSunDir.y - 0.08) * 3.0, 0.0, 1.0) * (1.0 - uRainAmount * 0.65);
-          if (sunVis < 0.02) discard;
-          vec3 c1 = mix(vec3(1.0, 0.36, 0.38), vec3(1.0, 0.88, 0.34), clamp(vFoliage * 2.2, 0.0, 1.0));
-          vec3 c2 = mix(vec3(0.36, 0.94, 0.58), vec3(0.56, 0.56, 1.0), clamp((vFoliage - 0.45) * 1.85, 0.0, 1.0));
-          vec3 rbCol = mix(c1, c2, smoothstep(0.25, 0.7, vFoliage));
-          float arcFade = smoothstep(0.0, 0.28, vBlockLight);
-          gl_FragColor = vec4(rbCol, 0.28 * sunVis * arcFade);
-          return;
-        }
-
         // Animated Waterfall Cascade (white foam + misty aqua glow)
         if (vWater > 3.5) {
           float foam = 0.85 + 0.15 * sin(vTime * 8.0 + vWorldPos.y * 2.4);
@@ -3132,23 +3129,44 @@ function compileShader(type: number, src: string) {
         }
 
         vec3 nNorm = normalize(vNorm);
+        // Micro-Relief Procedural Normal Bump (gives stone, bark, bricks & terrain crisp 3D depth)
+        if (uQuality > 0.5 && vWater < 0.5) {
+          vec2 tileMin = floor(vUV * 16.0) / 16.0 + vec2(0.0016);
+          vec2 tileMax = tileMin + vec2(1.0 / 16.0 - 0.0032);
+          float eps = 1.0 / 256.0;
+          float lumC = dot(tex.rgb, vec3(0.299, 0.587, 0.114));
+          float lumX = dot(texture2D(uAtlas, clamp(uv + vec2(eps, 0.0), tileMin, tileMax)).rgb, vec3(0.299, 0.587, 0.114));
+          float lumY = dot(texture2D(uAtlas, clamp(uv + vec2(0.0, eps), tileMin, tileMax)).rgb, vec3(0.299, 0.587, 0.114));
+          float gx = (lumC - lumX) * 2.1;
+          float gy = (lumC - lumY) * 2.1;
+          if (abs(nNorm.y) > 0.7) nNorm = normalize(nNorm + vec3(gx, 0.0, gy));
+          else if (abs(nNorm.z) > 0.7) nNorm = normalize(nNorm + vec3(gx, -gy, 0.0));
+          else nNorm = normalize(nNorm + vec3(0.0, -gy, gx));
+        }
         float ndl = max(dot(nNorm, normalize(uSunDir)), 0.0);
         float hemi = nNorm.y * 0.5 + 0.5;
-        vec3 skyLit = uAmbientColor * mix(vec3(0.84, 0.90, 0.80), vec3(1.06, 1.12, 1.18), hemi) + uSunColor * (ndl * 0.78);
+        vec3 skyLit = uAmbientColor * mix(vec3(0.84, 0.90, 0.80), vec3(1.08, 1.14, 1.20), hemi) + uSunColor * (ndl * 0.82);
         vec3 litColor = tex.rgb * skyLit * vShade;
 
-        // Organic World-Space Meadow, Beach & Forest Dappled Sunlight
+        // Vibrant World-Space Biome Tinting, Dappled Forest Light & Micro-Specular Sheen
+        vec3 viewDir = normalize(uCamPos - vWorldPos);
         if (vWater < 0.5) {
-          float macroVar = 0.93 + 0.07 * (sin(vWorldPos.x * 0.21) * cos(vWorldPos.z * 0.23) + 0.5 * sin((vWorldPos.x - vWorldPos.z) * 0.12));
+          float macroVar = 0.93 + 0.08 * (sin(vWorldPos.x * 0.19) * cos(vWorldPos.z * 0.21) + 0.5 * sin((vWorldPos.x - vWorldPos.z) * 0.11));
           litColor *= macroVar;
           if (vWorldPos.y > 9.0 && vWorldPos.y < 19.0 && uSunDir.y > 0.12) {
-            float dapple = 0.92 + 0.14 * smoothstep(0.15, 0.88, sin(vWorldPos.x * 0.95 + vTime * 0.42) * cos(vWorldPos.z * 1.05 - vTime * 0.36));
-            litColor *= mix(1.0, dapple, 0.65);
+            float dapple = 0.91 + 0.16 * smoothstep(0.15, 0.88, sin(vWorldPos.x * 0.95 + vTime * 0.42) * cos(vWorldPos.z * 1.05 - vTime * 0.36));
+            litColor *= mix(1.0, dapple, 0.68);
           }
+          if (uQuality > 0.5 && uSunDir.y > 0.05) {
+            vec3 Hsurf = normalize(normalize(uSunDir) + viewDir);
+            float microSpec = pow(max(dot(nNorm, Hsurf), 0.0), 26.0) * (1.0 - uRainAmount * 0.7);
+            litColor += uSunColor * microSpec * 0.14;
+          }
+          float luma = dot(litColor, vec3(0.299, 0.587, 0.114));
+          litColor = mix(vec3(luma), litColor, 1.12);
         }
 
         // Subsurface Golden-Emerald Leaf & Vine Translucency (Enhanced mode)
-        vec3 viewDir = normalize(uCamPos - vWorldPos);
         if (uQuality > 0.5 && vFoliage > 0.12 && vWater < 0.5) {
           float sunBack = pow(max(dot(-viewDir, normalize(uSunDir)), 0.0), 2.6);
           float rimGlow = pow(1.0 - abs(dot(normalize(vNorm), viewDir)), 2.0) * 0.35;
@@ -3219,14 +3237,17 @@ function compileShader(type: number, src: string) {
           }
         }
 
-        // Crisp clear Beach & Dense Forest + Misty High Mountains & Distance Horizon
+        // Layered Atmospheric Mist: Drifting River/Waterfall Valley Mist + Swirling Mountain Mist
         float dist = length(uCamPos - vWorldPos);
         float fogStart = mix(72.0, 3.5, uUnderwater);
         float fogSpan  = mix(145.0, 28.0, uUnderwater);
         float horizonFog = clamp((dist - fogStart) / fogSpan, 0.0, 1.0);
-        float mountainMist = smoothstep(19.0, 33.0, vWorldPos.y) * smoothstep(24.0, 58.0, dist) * 0.26 * (1.0 - uUnderwater);
-        float fogFactor = clamp(max(horizonFog, mountainMist), 0.0, 1.0);
-        vec3 mistCol = mix(uFogColor, vec3(0.84, 0.91, 0.96), clamp(mountainMist * 2.2, 0.0, 0.5));
+        float valleyWisp = 0.55 + 0.45 * sin(vWorldPos.x * 0.13 + vTime * 0.26) * cos(vWorldPos.z * 0.11 - vTime * 0.20);
+        float valleyMist = smoothstep(16.5, 8.8, vWorldPos.y) * smoothstep(22.0, 68.0, dist) * valleyWisp * 0.28 * (1.0 - uUnderwater);
+        float mtnWisp = 0.72 + 0.28 * sin(vWorldPos.x * 0.09 - vTime * 0.18 + vWorldPos.y * 0.15);
+        float mountainMist = smoothstep(19.0, 38.0, vWorldPos.y) * smoothstep(18.0, 60.0, dist) * mtnWisp * 0.38 * (1.0 - uUnderwater);
+        float fogFactor = clamp(max(horizonFog, max(mountainMist, valleyMist)), 0.0, 1.0);
+        vec3 mistCol = mix(uFogColor, vec3(0.86, 0.93, 0.98), clamp((mountainMist + valleyMist) * 1.65, 0.0, 0.56));
         vec3 fogCol = mix(mistCol, vec3(0.07, 0.26, 0.46), uUnderwater);
         if (uQuality > 0.5 && uUnderwater < 0.5 && uSunDir.y > 0.0) {
           float sunHalo = pow(max(dot(-viewDir, normalize(uSunDir)), 0.0), 4.0);
@@ -3269,6 +3290,17 @@ function compileShader(type: number, src: string) {
         return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
       }
 
+      float skyNoise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+          mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
+          f.y
+        );
+      }
+
       void main() {
         vec4 worldFar = uInvProjView * vec4(vScreen, 1.0, 1.0);
         vec3 dir = normalize(worldFar.xyz / worldFar.w - uCamPos);
@@ -3295,6 +3327,39 @@ function compileShader(type: number, src: string) {
           float sunGlow = pow(max(dot(dir, sDir), 0.0), 5.0);
           float rayBand = 0.5 + 0.5 * sin((dir.x * 11.0 - dir.y * 7.0) + uTime * 0.35);
           sky += vec3(0.32, 0.36, 0.18) * sunGlow * (0.45 + 0.55 * rayBand) * sunVis * clamp(1.0 - dir.y * 1.4, 0.0, 1.0);
+        }
+
+        // High Atmospheric Sky Rainbow curving gently behind the mountains & ocean mist
+        if (sDir.y > 0.08 && uRainAmount < 0.65 && uNightAmount < 0.3 && dir.y > 0.02 && dir.z < -0.08) {
+          float rbR = length(vec2(dir.x - 0.16, dir.y - 0.02));
+          float band = (rbR - 0.38) / 0.065;
+          if (band > 0.0 && band < 1.0) {
+            float arcMask = sin(band * 3.14159) * smoothstep(0.02, 0.16, dir.y) * smoothstep(-0.08, -0.35, dir.z);
+            vec3 rbSpec = 0.5 + 0.5 * cos(6.28318 * (band * 0.80 + vec3(0.0, 0.33, 0.67)));
+            float rbAlpha = arcMask * (1.0 - uNightAmount) * clamp((sDir.y - 0.08) * 3.0, 0.0, 1.0) * 0.22;
+            sky = mix(sky, rbSpec, rbAlpha);
+          }
+        }
+
+        // Soft Drifting Atmospheric Sky Clouds (zero geometry cost)
+        if (dir.y > 0.03) {
+          vec2 cUV = dir.xz / (dir.y + 0.16) * 1.4 + vec2(uTime * 0.014, uTime * 0.005);
+          float cn = skyNoise(cUV) * 0.65 + skyNoise(cUV * 2.2 - vec2(uTime * 0.008)) * 0.35;
+          float cMask = smoothstep(0.56 - uRainAmount * 0.14, 0.86, cn) * smoothstep(0.03, 0.24, dir.y) * smoothstep(0.95, 0.35, dir.y);
+          vec3 dayCloud = mix(vec3(0.86, 0.92, 0.98), vec3(1.0, 0.93, 0.82), clamp(dot(dir, sDir) * 0.5 + 0.5, 0.0, 1.0));
+          vec3 cloudCol = mix(dayCloud, vec3(0.18, 0.24, 0.38), uNightAmount);
+          sky = mix(sky, cloudCol, cMask * (0.48 - uNightAmount * 0.24));
+        }
+
+        // Distant Misty Horizon Archipelago Silhouettes
+        if (dir.y > -0.005 && dir.y < 0.075) {
+          float az = atan(dir.z, dir.x + 0.0001);
+          float silH = 0.034 * max(0.0, sin(az * 5.0 + 0.8) * 0.6 + cos(az * 9.0 - 0.4) * 0.4);
+          if (dir.y < silH) {
+            float silFade = smoothstep(silH, 0.0, dir.y);
+            vec3 silCol = mix(uSkyHorizon, vec3(0.32, 0.45, 0.56), 0.32);
+            sky = mix(sky, silCol, silFade * 0.55);
+          }
         }
 
         // Square Minecraft Moon + twinkling stars at night
@@ -3693,10 +3758,10 @@ function compileShader(type: number, src: string) {
             spawnParticle(px + Math.random(), py + Math.random(), pz + 0.2 + Math.random() * 0.6, (Math.random() - 0.5) * 0.45, (Math.random() - 0.5) * 0.35, (Math.random() - 0.5) * 0.45, 1.1, 0.78, 0.28, 1.0, 0.92, 12);
           }
         }
-        // Waterfall Splash Mist
+        // Waterfall Splash Mist & Rising Lagoon Spray Plumes
         for (const [wx, wy, wz] of waterfallPositions) {
-          if (Math.random() < 0.42) {
-            spawnParticle(wx + (Math.random() - 0.5) * 0.6, wy + Math.random() * 0.4, wz + (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.5, 0.55 + Math.random() * 0.6, 0.35 + Math.random() * 0.4, 0.85, 0.88, 0.97, 1.0, 0.62, 18);
+          if (Math.random() < 0.52) {
+            spawnParticle(wx + (Math.random() - 0.5) * 0.8, wy + Math.random() * 0.5, wz + (Math.random() - 0.5) * 0.7, (Math.random() - 0.5) * 0.65, 0.65 + Math.random() * 0.7, 0.4 + Math.random() * 0.5, 1.25, 0.88, 0.96, 1.0, 0.56, 26);
           }
         }
         // Slow-Drifting Cherry Blossom Petals in the Western Sakura Grove
@@ -4645,9 +4710,6 @@ function compileShader(type: number, src: string) {
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);
     drawBatches(meshes.water, [0, 0, 0], IDENTITY_MAT);
-    gl.disable(gl.CULL_FACE);
-    drawBatches(meshes.rainbow, [0, 0, 0], IDENTITY_MAT);
-    gl.enable(gl.CULL_FACE);
 
     if (particles.length > 0) {
       for (let i = 0; i < 8; i++) gl.disableVertexAttribArray(i);
