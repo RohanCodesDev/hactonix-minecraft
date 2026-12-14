@@ -1935,7 +1935,7 @@ function mulberry32(seed: number) {
       for (const [bx, bz, bh] of [[65, 59, 2], [70, 60, 2], [66, 62, 1], [107, 58, 2], [112, 59, 2], [110, 62, 2], [71, 110, 2], [77, 111, 2]]) {
         for (let y = WATER_LEVEL; y <= WATER_LEVEL + bh; y++) setB(bx, y, bz, (bx + y) % 2 === 0 ? B.DEEPSLATE_BRICKS : B.COBBLESTONE);
       }
-      for (const [fx, fz] of [[66, 59], [67, 60], [68, 60], [69, 59], [108, 58], [109, 59], [110, 59], [111, 58], [73, 111], [75, 111]]) {
+      for (const [fx, fz] of [[66, 59], [67, 60], [68, 60], [69, 59], [108, 58], [109, 59], [110, 59], [111, 58], [111, 59], [109, 60], [110, 60], [72, 110], [73, 111], [74, 112], [75, 111], [76, 110]]) {
         setB(fx, WATER_LEVEL, fz, B.SNOW);
       }
       waterfallPositions.push([109.5, 9.2, 59.5], [110.5, 9.2, 60.0], [74.5, 9.0, 111.5]);
@@ -2427,8 +2427,8 @@ function mulberry32(seed: number) {
         placeTree(px, pz, "palm");
       }
 
-      // Tracks (Left): Expanded Western Cherry Blossom Grove
-      for (const [cx, cz] of [[32, 74], [38, 80], [34, 88], [41, 70], [49, 73], [29, 82], [39, 91], [51, 90], [41, 86], [51, 79]]) {
+      // Tracks (Left): Expanded Western Cherry Blossom Grove (framing portal without blocking front sightline)
+      for (const [cx, cz] of [[32, 74], [38, 80], [34, 88], [41, 70], [49, 73], [29, 82], [39, 91], [51, 90], [36, 84], [51, 79]]) {
         placeTree(cx, cz, "cherry");
       }
 
@@ -2440,6 +2440,16 @@ function mulberry32(seed: number) {
       // Sponsors (Right): Mystical Warped-Foliage Trees
       for (const [wx, wz] of [[107, 89], [117, 90], [115, 100], [106, 99]]) {
         placeTree(wx, wz, "warped");
+      }
+
+      // Clear front sightline window in front of Tracks Ruined Nether Portal so purple glow reads clearly on load
+      for (let x = 43; x <= 48; x++) {
+        for (let z = 83; z <= 88; z++) {
+          for (let y = 12; y <= 19; y++) {
+            const b = getB(x, y, z);
+            if (b === B.CHERRY_LEAVES || b === B.OAK_LEAVES || b === B.BIRCH_LEAVES) setB(x, y, z, B.AIR);
+          }
+        }
       }
 
       // Expansive Dense Forest Belt (Zone 2)
@@ -2913,7 +2923,7 @@ class MeshBatcher {
             };
             const isOpaqueFull = (bx: number, by: number, bz: number) => isOpaque(getB(bx, by, bz)) && blockTopOffset(bx, by, bz) >= 0.99;
             const topOffset = blockTopOffset(x, y, z);
-            const blockAO = (v: number) => (id === B.SAND ? 0.84 + 0.16 * v : v);
+            const blockAO = (v: number) => (id === B.SAND ? 0.94 + 0.06 * v : v);
 
             if (!isOpaque(getB(x, y + 1, z))) {
               const l = id === B.GLOWSTONE ? 1.0 : sampleLight(x, y + 1, z);
@@ -2940,7 +2950,7 @@ class MeshBatcher {
             if ((z < WZ - 1 || y > 2) && !isOpaqueFull(x, y, z + 1)) {
               const l = id === B.GLOWSTONE ? 1.0 : sampleLight(x, y, z + 1);
               const nz = z + 1;
-              const m = id === B.SAND ? 0.90 : 0.84;
+              const m = id === B.SAND ? 0.96 : 0.84;
               const ao0 = blockAO(vertexAO(occludesAO(x - 1, y, nz), occludesAO(x, y + 1, nz), occludesAO(x - 1, y + 1, nz))) * m;
               const ao1 = blockAO(vertexAO(occludesAO(x - 1, y, nz), occludesAO(x, y - 1, nz), occludesAO(x - 1, y - 1, nz))) * m;
               const ao2 = blockAO(vertexAO(occludesAO(x + 1, y, nz), occludesAO(x, y - 1, nz), occludesAO(x + 1, y - 1, nz))) * m;
@@ -2954,7 +2964,7 @@ class MeshBatcher {
             if ((z > 0 || y > 2) && !isOpaqueFull(x, y, z - 1)) {
               const l = id === B.GLOWSTONE ? 1.0 : sampleLight(x, y, z - 1);
               const nz = z - 1;
-              const m = id === B.SAND ? 0.90 : 0.84;
+              const m = id === B.SAND ? 0.96 : 0.84;
               const ao0 = blockAO(vertexAO(occludesAO(x + 1, y, nz), occludesAO(x, y + 1, nz), occludesAO(x + 1, y + 1, nz))) * m;
               const ao1 = blockAO(vertexAO(occludesAO(x + 1, y, nz), occludesAO(x, y - 1, nz), occludesAO(x + 1, y - 1, nz))) * m;
               const ao2 = blockAO(vertexAO(occludesAO(x - 1, y, nz), occludesAO(x, y - 1, nz), occludesAO(x - 1, y - 1, nz))) * m;
@@ -2968,7 +2978,7 @@ class MeshBatcher {
             if ((x < WX - 1 || y > 2) && !isOpaqueFull(x + 1, y, z)) {
               const l = id === B.GLOWSTONE ? 1.0 : sampleLight(x + 1, y, z);
               const nx = x + 1;
-              const m = id === B.SAND ? 0.82 : 0.70;
+              const m = id === B.SAND ? 0.92 : 0.70;
               const ao0 = blockAO(vertexAO(occludesAO(nx, y, z + 1), occludesAO(nx, y + 1, z), occludesAO(nx, y + 1, z + 1))) * m;
               const ao1 = blockAO(vertexAO(occludesAO(nx, y, z + 1), occludesAO(nx, y - 1, z), occludesAO(nx, y - 1, z + 1))) * m;
               const ao2 = blockAO(vertexAO(occludesAO(nx, y, z - 1), occludesAO(nx, y - 1, z), occludesAO(nx, y - 1, z - 1))) * m;
@@ -2982,7 +2992,7 @@ class MeshBatcher {
             if ((x > 0 || y > 2) && !isOpaqueFull(x - 1, y, z)) {
               const l = id === B.GLOWSTONE ? 1.0 : sampleLight(x - 1, y, z);
               const nx = x - 1;
-              const m = id === B.SAND ? 0.82 : 0.70;
+              const m = id === B.SAND ? 0.92 : 0.70;
               const ao0 = blockAO(vertexAO(occludesAO(nx, y, z - 1), occludesAO(nx, y + 1, z), occludesAO(nx, y + 1, z - 1))) * m;
               const ao1 = blockAO(vertexAO(occludesAO(nx, y, z - 1), occludesAO(nx, y - 1, z), occludesAO(nx, y - 1, z - 1))) * m;
               const ao2 = blockAO(vertexAO(occludesAO(nx, y, z + 1), occludesAO(nx, y - 1, z), occludesAO(nx, y - 1, z + 1))) * m;
@@ -4803,6 +4813,7 @@ function compileShader(type: number, src: string) {
     const bobY = WATER_LEVEL + 0.72 + Math.sin(t * 2.1) * 0.055;
     drawPart(meshes.boat, mat4Transform(82.4, bobY, 118.5, Math.sin(t * 1.7) * 0.04, 0.12, Math.cos(t * 1.4) * 0.045));
     drawPart(meshes.rowboat, mat4Transform(62.2, bobY, 92.2, Math.cos(t * 1.9) * 0.04, 0.65, Math.sin(t * 1.6) * 0.045));
+    drawPart(meshes.rowboat, mat4Transform(73.8, bobY + 0.02, 104.5, Math.sin(t * 1.8 + 1.2) * 0.04, -0.45, Math.cos(t * 1.5 + 0.8) * 0.045));
     const galY = WATER_LEVEL + 0.72 + Math.sin(t * 1.4 + 1.0) * 0.08;
     drawPart(meshes.galleon, mat4Transform(46.0, galY, 118.0, Math.sin(t * 1.1) * 0.025, -0.55 + Math.sin(t * 0.5) * 0.04, Math.cos(t * 0.9) * 0.03));
 
