@@ -3093,21 +3093,52 @@ class MeshBatcher {
       addSkyCitadelIsle(skyIsleEastBatch, 102.0, 44.1, 46.2, "amethyst");
 
       // Hanging chains & glowing energy tethers anchoring both floating islands to the mountain ridge & Schedule spur
-      const addAnchorTether = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, gemTile: number) => {
-        const steps = 14;
-        for (let i = 1; i < steps; i++) {
+      const findTerrainAnchorY = (tx: number, tz: number, fallbackY: number): number => {
+        const ix = Math.max(0, Math.min(WX - 1, Math.floor(tx)));
+        const iz = Math.max(0, Math.min(WZ - 1, Math.floor(tz)));
+        for (let y = WY - 2; y >= WATER_LEVEL; y--) {
+          const b = getB(ix, y, iz);
+          if (
+            b !== B.AIR &&
+            b !== B.WATER &&
+            b !== B.VINE &&
+            b !== B.TALL_GRASS &&
+            b !== B.OAK_LEAVES &&
+            b !== B.BIRCH_LEAVES &&
+            b !== B.AZALEA_LEAVES &&
+            b !== B.PINE_LEAVES &&
+            b !== B.CHERRY_LEAVES &&
+            b !== B.AUTUMN_LEAVES &&
+            b !== B.WARPED_LEAVES
+          ) {
+            return y + 1.0;
+          }
+        }
+        return fallbackY;
+      };
+      const addAnchorTether = (x0: number, y0: number, z0: number, x1: number, fallbackY1: number, z1: number, gemTile: number) => {
+        const groundY = findTerrainAnchorY(x1, z1, fallbackY1);
+        const y1 = groundY - 0.25;
+        const dist = Math.hypot(x1 - x0, y1 - y0, z1 - z0);
+        const steps = Math.max(48, Math.ceil(dist * 4.5));
+        for (let i = 0; i <= steps; i++) {
           const u = i / steps;
           const sag = Math.sin(u * Math.PI) * 1.4;
           const tx = x0 + (x1 - x0) * u;
           const ty = y0 + (y1 - y0) * u - sag;
           const tz = z0 + (z1 - z0) * u;
-          const isLink = i % 2 === 0;
-          solidBatcher.addBox(tx - 0.14, ty - 0.14, tz - 0.14, tx + 0.14, ty + 0.14, tz + 0.14, allT(isLink ? TILE.DEEPSLATE_BRICKS : gemTile), 0.95, isLink ? 0.1 : 0.85);
+          solidBatcher.addBox(tx - 0.21, ty - 0.21, tz - 0.21, tx + 0.21, ty + 0.21, tz + 0.21, allT(TILE.DEEPSLATE_BRICKS), 0.94, 0.12);
+          if (i % 5 === 0 && i > 0 && i < steps) {
+            solidBatcher.addBox(tx - 0.26, ty - 0.26, tz - 0.26, tx + 0.26, ty + 0.26, tz + 0.26, allT(gemTile), 0.98, 0.85);
+          }
         }
+        // Grounded stone & crystal anchor pylon bolting the chain into the terrain
+        solidBatcher.addBox(x1 - 0.45, groundY - 1.2, z1 - 0.45, x1 + 0.45, groundY + 0.55, z1 + 0.45, allT(TILE.DEEPSLATE_BRICKS), 0.92, 0.08);
+        solidBatcher.addBox(x1 - 0.28, groundY + 0.55, z1 - 0.28, x1 + 0.28, groundY + 0.92, z1 + 0.28, allT(gemTile), 1.0, 0.88);
       };
-      addAnchorTether(57.2, 41.0, 46.5, 44.5, 31.2, 56.5, TILE.EMERALD_BLOCK);
-      addAnchorTether(59.0, 40.5, 46.0, 67.0, 34.0, 46.0, TILE.EMERALD_BLOCK);
-      addAnchorTether(101.2, 41.2, 46.0, 93.0, 31.5, 47.0, TILE.CRYING_OBSIDIAN);
+      addAnchorTether(57.8, 41.4, 46.2, 44.5, 31.0, 56.5, TILE.EMERALD_BLOCK);
+      addAnchorTether(58.2, 41.2, 46.2, 67.0, 34.0, 46.0, TILE.EMERALD_BLOCK);
+      addAnchorTether(101.8, 41.5, 46.2, 93.0, 31.5, 47.0, TILE.CRYING_OBSIDIAN);
 
       // Small drifting emerald/amethyst crystal rocks framing HACKTONIX
       const shardSpecs: [number, number, number, number, number][] = [
