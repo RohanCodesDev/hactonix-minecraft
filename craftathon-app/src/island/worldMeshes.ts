@@ -479,11 +479,11 @@ export function buildWorldMeshes(gl: WebGLRenderingContext, wd: WorldData) {
   const padX = 0.65, padY = 0.55;
   const fx0 = signStartX - padX, fx1 = signStartX + signW + padX;
   const fy0 = signBaseY - padY, fy1 = signBaseY + 5 * sUnit + padY;
-  signBatch.addBox(fx0, fy0, signZ - 0.14, fx1, fy1, signZ + 0.14, goldPlateT, 0.96, 0.52);
-  signBatch.addBox(fx0 - 0.25, fy1, signZ - 0.32, fx1 + 0.25, fy1 + 0.40, signZ + 0.32, woodFrameT, 0.92, 0.08);
-  signBatch.addBox(fx0 - 0.25, fy0 - 0.40, signZ - 0.32, fx1 + 0.25, fy0, signZ + 0.32, woodFrameT, 0.92, 0.08);
-  signBatch.addBox(fx0 - 0.40, fy0 - 0.40, signZ - 0.32, fx0, fy1 + 0.40, signZ + 0.32, woodFrameT, 0.92, 0.08);
-  signBatch.addBox(fx1, fy0 - 0.40, signZ - 0.32, fx1 + 0.40, fy1 + 0.40, signZ + 0.32, woodFrameT, 0.92, 0.08);
+  signBatch.addBox(fx0, fy0, signZ - 0.14, fx1, fy1, signZ + 0.14, goldPlateT, 0.96, 0.72, 0, 8.0);
+  signBatch.addBox(fx0 - 0.25, fy1, signZ - 0.32, fx1 + 0.25, fy1 + 0.40, signZ + 0.32, woodFrameT, 0.92, 0.08, 0, 8.0);
+  signBatch.addBox(fx0 - 0.25, fy0 - 0.40, signZ - 0.32, fx1 + 0.25, fy0, signZ + 0.32, woodFrameT, 0.92, 0.08, 0, 8.0);
+  signBatch.addBox(fx0 - 0.40, fy0 - 0.40, signZ - 0.32, fx0, fy1 + 0.40, signZ + 0.32, woodFrameT, 0.92, 0.08, 0, 8.0);
+  signBatch.addBox(fx1, fy0 - 0.40, signZ - 0.32, fx1 + 0.40, fy1 + 0.40, signZ + 0.32, woodFrameT, 0.92, 0.08, 0, 8.0);
 
   let curXFront = signStartX;
   let curXBack = signStartX + signW;
@@ -496,9 +496,9 @@ export function buildWorldMeshes(gl: WebGLRenderingContext, wd: WorldData) {
         if (glyph[row][col] === "1") {
           const by = signBaseY + (4 - row) * sUnit;
           const bxF = curXFront + col * sUnit;
-          signBatch.addBox(bxF, by, signZ + 0.14, bxF + sUnit, by + sUnit, signZ + 0.44, darkTextT, 0.92, 0.0);
+          signBatch.addBox(bxF, by, signZ + 0.14, bxF + sUnit, by + sUnit, signZ + 0.44, darkTextT, 0.92, 0.0, 0, 8.0);
           const bxB = curXBack + (gW - 1 - col) * sUnit;
-          signBatch.addBox(bxB, by, signZ - 0.44, bxB + sUnit, by + sUnit, signZ - 0.14, darkTextT, 0.92, 0.0);
+          signBatch.addBox(bxB, by, signZ - 0.44, bxB + sUnit, by + sUnit, signZ - 0.14, darkTextT, 0.92, 0.0, 0, 8.0);
         }
       }
     }

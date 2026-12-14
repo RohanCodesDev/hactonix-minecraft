@@ -254,8 +254,17 @@ export const WORLD_FS = `
     }
 
     // Luminous Lily Pads & Lotuses at night
-    if (vWater > 5.5) {
+    if (vWater > 5.5 && vWater < 6.5) {
       litColor += vec3(0.16, 0.92, 0.74) * uNightAmount * 0.55;
+    }
+
+    // Faint Ambient Night Illumination on HACKTONIX 27 Sky Banner (soft golden plate + crisp dark lettering)
+    if (vWater > 7.5) {
+      if (vBlockLight > 0.35) {
+        litColor = mix(litColor, tex.rgb * vec3(0.88, 0.74, 0.42) * vShade, uNightAmount * 0.65);
+      } else {
+        litColor = mix(litColor, tex.rgb * vec3(0.28, 0.28, 0.36) * vShade, uNightAmount * 0.35);
+      }
     }
 
     // Sequential Dusk Torch Ignition + Balanced Point Lights (softly lights parts of island without oversaturating)
