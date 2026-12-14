@@ -173,10 +173,10 @@ export const WORLD_FS = `
     // 3. Lighthouse Volumetric Golden Beam
     if (vWater > 2.5 && vWater < 3.5) {
       float tipFade = pow(max(0.0001, clamp(vBlockLight, 0.0, 1.0)), 1.65);
-      float glowMix = clamp(max(uNightAmount, uSunsetAmount * 0.9), 0.0, 1.0);
+      float glowMix = clamp(max(uNightAmount, uSunsetAmount * 0.98), 0.0, 1.0);
       float pulse = 0.90 + 0.10 * sin(vTime * 3.0);
-      vec3 beamCol = mix(vec3(1.0, 0.96, 0.78), vec3(1.55, 1.15, 0.44), glowMix) * pulse;
-      float beamAlpha = mix(0.12, 0.46, glowMix) * tipFade;
+      vec3 beamCol = mix(vec3(1.0, 0.96, 0.78), vec3(1.65, 1.16, 0.42), glowMix) * pulse;
+      float beamAlpha = mix(0.12, 0.56, glowMix) * tipFade;
       gl_FragColor = vec4(beamCol, beamAlpha);
       return;
     }
@@ -215,7 +215,10 @@ export const WORLD_FS = `
     }
 
     float hemi = nNorm.y * 0.5 + 0.5;
-    vec3 skyLit = uAmbientColor * mix(vec3(0.78, 0.80, 0.96), vec3(1.06, 1.12, 1.20), hemi) + uSunColor * (ndl * 0.88 * cloudShadow);
+    vec3 stdHemi = uAmbientColor * mix(vec3(0.78, 0.80, 0.96), vec3(1.06, 1.12, 1.20), hemi);
+    // Sunset hemisphere: deep indigo ground (#2d1e3e) -> warm coral sky (#ff9e7d) for rich warm/cool split
+    vec3 sunsetHemi = mix(vec3(0.176, 0.118, 0.243), vec3(1.000, 0.620, 0.490) * 0.54, hemi);
+    vec3 skyLit = mix(stdHemi, sunsetHemi, uSunsetAmount) + uSunColor * (ndl * 0.92 * cloudShadow);
     vec3 litColor = tex.rgb * skyLit * vShade;
 
     if (vWater < 0.5 || vWater > 5.5) {
@@ -292,12 +295,13 @@ export const WORLD_FS = `
       litColor = mix(litColor, deepSeaCol, clamp(waterDepth * 0.16, 0.0, 0.86));
     }
 
-    // Reflective Water Shader (Darkened at Night + Bioluminescent Shore + Wet Rain Ripples)
+    // Reflective Water Shader (Deep Twilight Blue at Sunset, Darkened at Night + Bioluminescent Shore + Wet Rain Ripples)
     if (vWater > 0.5 && vWater < 1.5) {
-      // Darken base water tint smoothly at Sunset/Night so pools reflect warm torchlight instead of daytime blue
+      vec3 sunsetWaterCol = vec3(0.114, 0.231, 0.361) * (0.65 + 0.35 * ndl);
+      litColor = mix(litColor, sunsetWaterCol, uSunsetAmount * 0.86);
       vec3 nightWaterCol = litColor * vec3(0.14, 0.20, 0.38);
       litColor = mix(litColor, nightWaterCol, uNightAmount * 0.88);
-      litColor += vec3(1.25, 0.78, 0.30) * bl * (0.45 + 0.85 * uNightAmount);
+      litColor += vec3(1.25, 0.78, 0.30) * bl * (0.45 + 0.85 * max(uNightAmount, uSunsetAmount * 0.7));
 
       vec3 wNorm = vec3(0.0, 1.0, 0.0);
       if (uQuality > 0.5) {
@@ -307,17 +311,17 @@ export const WORLD_FS = `
                  + sin(vWorldPos.z * 4.1 + vTime * 1.7) * 0.018;
         wNorm = normalize(vec3(rx, 1.0, rz));
         float fresnel = pow(max(1.0 - max(dot(wNorm, viewDir), 0.0), 0.0001), 2.7);
-        vec3 skyRefl = mix(uFogColor, uSkyTop, 0.38);
+        vec3 skyRefl = mix(uFogColor, uSkyTop, 0.34);
         litColor = mix(litColor, skyRefl, fresnel * 0.68 * (1.0 - uRainAmount * 0.40));
       } else {
         float fresnel = pow(max(1.0 - max(dot(wNorm, viewDir), 0.0), 0.0001), 3.2);
-        litColor = mix(litColor, uFogColor, fresnel * 0.42);
+        litColor = mix(litColor, uFogColor, fresnel * 0.44);
       }
 
       vec3 H = normalize(normalize(uSunDir) + viewDir);
       float specDot = max(dot(wNorm, H), 0.0);
-      float spec = specDot > 0.001 ? pow(specDot, uQuality > 0.5 ? 72.0 : 48.0) : 0.0;
-      litColor += uSunColor * spec * (uQuality > 0.5 ? 0.78 : 0.55) * (1.0 - uRainAmount * 0.75);
+      float spec = specDot > 0.001 ? pow(specDot, mix(uQuality > 0.5 ? 72.0 : 48.0, 36.0, uSunsetAmount)) : 0.0;
+      litColor += uSunColor * spec * mix(uQuality > 0.5 ? 0.78 : 0.55, 1.38, uSunsetAmount) * (1.0 - uRainAmount * 0.75);
 
       // Shoreline foam & night cyan bioluminescent ripples
       if (vFoliage > 0.2) {
@@ -370,7 +374,8 @@ export const WORLD_FS = `
     float fogFactor = clamp(max(horizonFog, max(auroraVeil, max(mountainMist, valleyMist))), 0.0, 1.0);
     float aurWave = 0.5 + 0.5 * sin(vWorldPos.x * 0.055 + vWorldPos.z * 0.035 + vTime * 0.32);
     vec3 aurTint = mix(vec3(0.58, 0.92, 0.88), vec3(0.84, 0.78, 0.98), aurWave);
-    vec3 baseMist = mix(uFogColor, vec3(0.86, 0.93, 0.98), clamp((mountainMist + valleyMist) * 1.15, 0.0, 0.38));
+    vec3 mistTint = mix(vec3(0.86, 0.93, 0.98), vec3(0.92, 0.60, 0.42), uSunsetAmount);
+    vec3 baseMist = mix(uFogColor, mistTint, clamp((mountainMist + valleyMist) * 1.15, 0.0, 0.38));
     vec3 mistCol = mix(baseMist, mix(baseMist, aurTint, 0.45), uMistFocus * 0.42);
     vec3 fogCol = mix(mistCol, vec3(0.07, 0.26, 0.46), uUnderwater);
     if (uUnderwater < 0.5 && uSunDir.y > -0.05) {
@@ -439,20 +444,29 @@ export const SKY_FS = `
 
     float h = clamp(dir.y * 1.35 + 0.15, 0.0, 1.0);
     vec3 sky = mix(uSkyHorizon, uSkyTop, h > 0.0001 ? pow(h, 0.72) : 0.0);
+    // Sunset 3-stop sky gradient: gold horizon (#ffb35c) -> coral mid-sky (#d96b52) -> dusk violet top (#2b244d)
+    if (uSunsetAmount > 0.01) {
+      float coralBand = exp(-pow((h - 0.28) / 0.22, 2.0));
+      sky = mix(sky, vec3(0.851, 0.420, 0.322), coralBand * uSunsetAmount * 0.78);
+    }
 
-    // Crisp Sun & Golden Hour Horizon Glow
+    // Glowing Voxel Sun (enlarged low-horizon golden anchor in Sunset)
     vec3 sDir = normalize(uSunDir);
     vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), sDir + vec3(0.001, 0.0, 0.0)));
     vec3 up = cross(sDir, right);
     float sunVis = (1.0 - uRainAmount * 0.88) * (1.0 - uNightAmount * 0.95);
+    float sunHalf = mix(0.085, 0.115, uSunsetAmount);
+    float haloHalf = mix(0.16, 0.24, uSunsetAmount);
     if (dot(dir, sDir) > 0.0 && sunVis > 0.05) {
       float sx = abs(dot(dir - sDir, right));
       float sy = abs(dot(dir - sDir, up));
-      if (sx < 0.085 && sy < 0.085) {
-        vec3 sunCol = mix(vec3(1.0, 0.96, 0.72), vec3(1.0, 0.56, 0.24), clamp(1.0 - sDir.y * 2.5, 0.0, 1.0));
-        sky = mix(sky, sunCol, sunVis);
-      } else if (sx < 0.16 && sy < 0.16) {
-        sky += vec3(0.32, 0.20, 0.08) * (1.0 - max(sx, sy) / 0.16) * sunVis;
+      if (sx < sunHalf && sy < sunHalf) {
+        vec3 coreCol = mix(vec3(1.0, 0.96, 0.72), vec3(1.0, 0.82, 0.42), uSunsetAmount);
+        vec3 rimCol = vec3(1.0, 0.55, 0.26);
+        float isRim = step(sunHalf * 0.62, max(sx, sy));
+        sky = mix(sky, mix(coreCol, rimCol, isRim * uSunsetAmount), sunVis);
+      } else if (sx < haloHalf && sy < haloHalf) {
+        sky += vec3(0.42, 0.24, 0.10) * (1.0 - max(sx, sy) / haloHalf) * sunVis;
       }
     }
     if (sunVis > 0.08 && sDir.y > -0.05) {

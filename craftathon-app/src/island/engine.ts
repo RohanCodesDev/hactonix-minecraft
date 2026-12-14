@@ -851,8 +851,8 @@ export function initMinecraftWorld(
     if (st.timeMode === "day") {
       sunElev = 0.72;
     } else if (st.timeMode === "sunset") {
-      // Sun drops low behind the lighthouse/mountain ridge for golden-hour terrace shadows
-      sunElev = 0.12; sunX = -0.62; sunZ = -0.78;
+      // Low 14-degree sun behind the lighthouse/western ridge for golden-hour shadows & horizon anchor
+      sunElev = 0.24; sunX = -0.72; sunZ = -0.65;
     } else if (st.timeMode === "night") {
       sunElev = -0.55;
     } else if (st.timeMode === "cycle") {
@@ -863,35 +863,39 @@ export function initMinecraftWorld(
 
     const sunDir = [sunX, sunElev, sunZ];
     const dayT = Math.max(0, Math.min(1, (sunElev + 0.15) / 0.75));
-    const sunsetT = Math.max(0, 1.0 - Math.abs(sunElev - 0.12) * 3.8);
+    const sunsetT = Math.max(0, 1.0 - Math.abs(sunElev - 0.22) * 3.2);
     const nightT = Math.max(0, Math.min(1, (-sunElev + 0.05) / 0.45));
     // Sequential hillside torch ignition progress during dusk (0..1)
     const duskProgress =
       st.timeMode === "day" ? 0.15
       : st.timeMode === "sunset" || st.timeMode === "night" ? 1.0
-      : Math.max(0, Math.min(1, (0.32 - sunElev) / 0.48));
+      : Math.max(0, Math.min(1, (0.34 - sunElev) / 0.48));
     const lerp3 = (a: number[], b: number[], k: number) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 
     // Deep indigo-violet night ambient vs airy pastel cyan-to-cream Day sky
     let skyTop = lerp3([0.04, 0.07, 0.19], [0.28, 0.66, 0.96], dayT);
     let skyHorizon = lerp3([0.09, 0.15, 0.31], [0.94, 0.92, 0.82], dayT);
+    let fogColor = [...skyHorizon];
     let sunColor = lerp3([0.18, 0.24, 0.44], [1.10, 1.01, 0.86], dayT);
     let ambient = lerp3([0.13, 0.15, 0.29], [0.43, 0.50, 0.56], dayT);
 
     if (sunsetT > 0.01) {
-      skyTop = lerp3(skyTop, [0.34, 0.21, 0.48], sunsetT * 0.85);
-      skyHorizon = lerp3(skyHorizon, [0.98, 0.52, 0.30], sunsetT * 0.92);
-      sunColor = lerp3(sunColor, [1.22, 0.56, 0.24], sunsetT);
-      ambient = lerp3(ambient, [0.42, 0.28, 0.36], sunsetT * 0.82);
+      // Sunset targets: #2b244d top, #ffb35c gold horizon, #e69367 peach-amber fog, #ff8c42 warm sun, #2d1e3e/#ff9e7d ambient
+      skyTop = lerp3(skyTop, [0.169, 0.141, 0.302], sunsetT * 0.94);
+      skyHorizon = lerp3(skyHorizon, [1.000, 0.702, 0.361], sunsetT * 0.96);
+      fogColor = lerp3(fogColor, [0.902, 0.576, 0.404], sunsetT * 0.94);
+      sunColor = lerp3(sunColor, [1.32, 0.72, 0.34], sunsetT);
+      ambient = lerp3(ambient, [0.44, 0.28, 0.36], sunsetT * 0.86);
     }
     if (rainBlend > 0.01) {
       skyTop = lerp3(skyTop, [0.22, 0.26, 0.34], rainBlend * 0.78);
       skyHorizon = lerp3(skyHorizon, [0.36, 0.42, 0.50], rainBlend * 0.82);
+      fogColor = lerp3(fogColor, [0.36, 0.42, 0.50], rainBlend * 0.82);
       sunColor = lerp3(sunColor, [0.32, 0.36, 0.44], rainBlend * 0.72);
       ambient = lerp3(ambient, [0.28, 0.32, 0.40], rainBlend * 0.55);
     }
 
-    return { sunDir, skyTop, skyHorizon, sunColor, ambient, nightT, sunsetT, dayT, duskProgress };
+    return { sunDir, skyTop, skyHorizon, fogColor, sunColor, ambient, nightT, sunsetT, dayT, duskProgress };
   }
 
   const getAttr = (p: WebGLProgram, n: string) => gl.getAttribLocation(p, n);
@@ -1286,12 +1290,15 @@ export function initMinecraftWorld(
         if (cw > 0.2) {
           const sx = (cx / cw * 0.5 + 0.5) * vw;
           const sy = (-cy / cw * 0.5 + 0.5) * vh;
+          const tagDist = Math.hypot(lx - eye[0], ly - eye[1], lz - eye[2]);
+          const distScale = Math.max(0.72, Math.min(1.04, 1.15 - (tagDist - 45) / 140));
+          const distAlpha = Math.max(0.42, Math.min(1.0, 1.25 - (tagDist - 55) / 85));
           const inLeftHud = tbRect ? sx < tbRect.right + 44 && sy < tbRect.bottom + 34 : sx < 320 && sy < 110;
-          const inRightHud = ctRect ? sx > ctRect.left - 44 && sy < ctRect.bottom + 34 : sx > vw - 260 && sy < 90;
+          const inRightHud = ctRect ? sx > ctRect.left - 56 && sy < ctRect.bottom + 40 : sx > vw - 280 && sy < 96;
           const inDrawer = hudMarginRefs.drawerOpen.current && sx > vw - 290 && sy > 60 && sy < 470;
           const onScreen = sx > 32 && sx < vw - 32 && sy > 46 && sy < vh - 96 && !inLeftHud && !inRightHud && !inDrawer;
-          el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%)`;
-          el.style.opacity = onScreen ? "1" : "0";
+          el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%) scale(${distScale.toFixed(2)})`;
+          el.style.opacity = onScreen ? distAlpha.toFixed(2) : "0";
           el.style.pointerEvents = onScreen ? "auto" : "none";
         } else {
           el.style.opacity = "0";
@@ -1365,7 +1372,7 @@ export function initMinecraftWorld(
     gl.uniform3fv(locWorld.uSunDir, atm.sunDir);
     gl.uniform3fv(locWorld.uSunColor, atm.sunColor);
     gl.uniform3fv(locWorld.uAmbientColor, atm.ambient);
-    gl.uniform3fv(locWorld.uFogColor, atm.skyHorizon);
+    gl.uniform3fv(locWorld.uFogColor, atm.fogColor);
     gl.uniform3fv(locWorld.uSkyTop, atm.skyTop);
     gl.uniform3fv(locWorld.uCamPos, eye);
     gl.uniform1f(locWorld.uRainAmount, rainBlend);
@@ -1406,7 +1413,7 @@ export function initMinecraftWorld(
     drawBatches(meshes.lighthouseBeam, [0, 0, 0], mat4Transform(48.5, 18.5, 121.5, 0, t * 0.75, 0) as Float32Array<ArrayBuffer>);
 
     // Lightweight additive glow sprites on Balanced / Fast preset (60 FPS friendly)
-    const glowVis = Math.max(atm.nightT, atm.sunsetT * 0.72);
+    const glowVis = Math.max(atm.nightT, atm.sunsetT * 0.92);
     if (qualityLevel === 0 && glowVis > 0.08) {
       let gCount = 0;
       for (const gn of glowNodes) {
@@ -1533,7 +1540,7 @@ export function initMinecraftWorld(
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, bloomA.tex);
       gl.uniform1i(locComp.uBloom, 1);
-      gl.uniform1f(locComp.uStrength, 0.42 + atm.nightT * 0.36);
+      gl.uniform1f(locComp.uStrength, 0.42 + Math.max(atm.nightT, atm.sunsetT * 0.88) * 0.38);
       gl.enableVertexAttribArray(locComp.aPos);
       gl.vertexAttribPointer(locComp.aPos, 2, gl.FLOAT, false, 0, 0);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
