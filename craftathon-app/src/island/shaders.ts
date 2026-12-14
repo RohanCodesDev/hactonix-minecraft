@@ -242,14 +242,15 @@ export const WORLD_FS = `
       litColor = mix(vec3(luma), litColor, 1.12);
     }
 
-    // Subsurface Leaf & Vine Translucency + Delicate Night Leaf Bioluminescence
+    // Subsurface Leaf & Vine Translucency + Gentle Night Tree Bioluminescence
     if (vFoliage > 0.12 && vWater < 0.5) {
       if (uQuality > 0.5) {
         float sunBack = pow(max(dot(-viewDir, normalize(uSunDir)), 0.0001), 2.6);
         float rimGlow = pow(max(1.0 - abs(dot(normalize(vNorm), viewDir)), 0.0001), 2.0) * 0.35;
         litColor += tex.rgb * uSunColor * vec3(0.45, 0.62, 0.25) * (sunBack * 0.85 + rimGlow);
       }
-      litColor += tex.rgb * vec3(0.14, 0.54, 0.58) * uNightAmount * 0.26 * vShade;
+      float bioPulse = 0.88 + 0.12 * sin(vWorldPos.x * 0.5 + vWorldPos.z * 0.5 + vTime * 1.4);
+      litColor += tex.rgb * vec3(0.16, 0.60, 0.62) * uNightAmount * 0.36 * bioPulse * vShade;
     }
 
     // Luminous Lily Pads & Lotuses at night
@@ -257,20 +258,20 @@ export const WORLD_FS = `
       litColor += vec3(0.16, 0.92, 0.74) * uNightAmount * 0.55;
     }
 
-    // Sequential Dusk Torch Ignition + Focused Point Lights (preserves crisp AO & architectural structure)
+    // Sequential Dusk Torch Ignition + Balanced Point Lights (softly lights parts of island without oversaturating)
     float flicker = 0.94 + 0.06 * sin(vTime * 9.0 + vWorldPos.x * 2.1 + vWorldPos.z * 1.7);
     float blRaw = clamp(vBlockLight, 0.0, 1.0);
     float nightBoost = max(uNightAmount, uSunsetAmount * 0.75);
     float igniteGate = smoothstep(0.0, 0.22, uDuskProgress - clamp((vWorldPos.y - 9.0) / 26.0, 0.0, 0.78));
-    float bl = blRaw > 0.001 ? pow(blRaw, 2.25) * flicker * (0.16 + 0.86 * igniteGate * (0.45 + 0.45 * nightBoost)) : 0.0;
+    float bl = blRaw > 0.001 ? pow(blRaw, 1.85) * flicker * (0.18 + 0.84 * igniteGate * (0.45 + 0.45 * nightBoost)) : 0.0;
 
-    vec3 ptCol = vec3(1.08, 0.68, 0.26);
+    vec3 ptCol = vec3(1.04, 0.70, 0.32);
     if (vWorldPos.x < 54.0 && vWorldPos.z > 74.0 && vWorldPos.z < 90.0) {
-      ptCol = vec3(0.86, 0.38, 1.18);
+      ptCol = vec3(0.84, 0.42, 1.12);
     } else if (vWorldPos.x > 102.0 || vWorldPos.y > 28.0) {
-      ptCol = vec3(0.24, 0.92, 0.98);
+      ptCol = vec3(0.28, 0.88, 0.94);
     }
-    vec3 torchGlow = tex.rgb * ptCol * (bl * 0.44) * vShade;
+    vec3 torchGlow = tex.rgb * ptCol * (bl * 0.50) * vShade;
     float bloom = blRaw > 0.88 ? pow((blRaw - 0.88) / 0.12, 1.8) * (0.02 + 0.06 * nightBoost) * igniteGate : 0.0;
     litColor += torchGlow + ptCol * bloom;
 
@@ -306,7 +307,7 @@ export const WORLD_FS = `
       litColor = mix(litColor, sunsetWaterCol, uSunsetAmount * 0.86);
       vec3 nightWaterCol = litColor * vec3(0.14, 0.20, 0.38);
       litColor = mix(litColor, nightWaterCol, uNightAmount * 0.88);
-      litColor += vec3(0.58, 0.36, 0.14) * bl * (0.20 + 0.35 * max(uNightAmount, uSunsetAmount * 0.65));
+      litColor += vec3(0.66, 0.44, 0.18) * bl * (0.24 + 0.38 * max(uNightAmount, uSunsetAmount * 0.65));
 
       vec3 wNorm = vec3(0.0, 1.0, 0.0);
       if (uQuality > 0.5) {

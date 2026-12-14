@@ -873,12 +873,12 @@ export function initMinecraftWorld(
       : Math.max(0, Math.min(1, (0.34 - sunElev) / 0.48));
     const lerp3 = (a: number[], b: number[], k: number) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 
-    // Deep indigo-violet night ambient vs airy pastel cyan-to-cream Day sky
+    // Deep indigo-violet night ambient (gently lifted so whole island reads clearly) vs airy pastel cyan-to-cream Day sky
     let skyTop = lerp3([0.04, 0.07, 0.19], [0.28, 0.66, 0.96], dayT);
     let skyHorizon = lerp3([0.09, 0.15, 0.31], [0.94, 0.92, 0.82], dayT);
     let fogColor = [...skyHorizon];
-    let sunColor = lerp3([0.18, 0.24, 0.44], [1.10, 1.01, 0.86], dayT);
-    let ambient = lerp3([0.13, 0.15, 0.29], [0.43, 0.50, 0.56], dayT);
+    let sunColor = lerp3([0.24, 0.30, 0.50], [1.10, 1.01, 0.86], dayT);
+    let ambient = lerp3([0.18, 0.21, 0.36], [0.43, 0.50, 0.56], dayT);
 
     if (sunsetT > 0.01) {
       // Sunset targets: #2b244d top, #ffb35c gold horizon, #e69367 peach-amber fog, #ff8c42 warm sun, #2d1e3e/#ff9e7d ambient
