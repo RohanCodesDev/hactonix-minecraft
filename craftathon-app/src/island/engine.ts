@@ -177,6 +177,7 @@ export interface EngineCallbacks {
   onWebGLError: () => void;
   onRegisterActions: (actions: EngineActions) => void;
   onQualityChange?: (q: "enhanced" | "balanced") => void;
+  onTourProgress?: (active: boolean, progress01: number) => void;
 }
 
 export function initMinecraftWorld(
@@ -349,7 +350,7 @@ export function initMinecraftWorld(
   const bees = beeAnchors.map((anc, i) => ({ ax: anc[0], ay: anc[1] + 0.55, az: anc[2], phase: i * 2.1, r: 1.4 + i * 0.35 }));
 
   // Particles, Fireworks + Burst Light Flashes
-  const MAX_PARTICLES = isMobileEnv ? 260 : 480;
+  const MAX_PARTICLES = isMobileEnv ? 340 : 640;
   interface Particle {
     x: number; y: number; z: number;
     vx: number; vy: number; vz: number;
@@ -401,19 +402,19 @@ export function initMinecraftWorld(
     particles.push({ x, y, z, vx, vy, vz, life, maxLife: life, r, g, b, a, size, grav, trail, flutter, phase: Math.random() * 6.283 });
   }
 
-  function launchFireworks(count = 6) {
+  function launchFireworks(count = 10) {
     const palette: [number, number, number][] = [
       [1.0, 0.85, 0.25], [0.35, 0.95, 0.45], [0.35, 0.85, 1.0], [0.85, 0.35, 1.0], [1.0, 0.35, 0.45],
     ];
     for (let i = 0; i < count; i++) {
       fireworks.push({
-        x: 66 + Math.random() * 28,
-        y: 40.5,
-        z: 44.0 + Math.random() * 6,
-        vy: 12 + Math.random() * 4,
+        x: 68 + Math.random() * 24,
+        y: 38.0,
+        z: 45.0 + Math.random() * 7,
+        vy: 12.5 + Math.random() * 4.5,
         color: palette[Math.floor(Math.random() * palette.length)],
         fuse: 0.72 + Math.random() * 0.35,
-        delay: i * 0.22,
+        delay: i * 0.46,
         launched: false,
       });
     }
@@ -461,7 +462,7 @@ export function initMinecraftWorld(
       }
       // Weather: Sakura Drift blowing diagonally across the whole island (soft blush pink + deeper rose, fluttering!)
       if (st.weatherMode === "sakura") {
-        for (let k = 0; k < 5; k++) {
+        for (let k = 0; k < 8; k++) {
           const deepRose = k % 2 === 1;
           const r = deepRose ? 0.94 : 1.0;
           const g = deepRose ? 0.34 + Math.random() * 0.12 : 0.76 + Math.random() * 0.12;
@@ -474,7 +475,7 @@ export function initMinecraftWorld(
             -1.15 - Math.random() * 0.45,
             1.05 + Math.random() * 0.65,
             4.8 + Math.random() * 1.9,
-            r, g, b, 0.96, 19 + Math.random() * 6, 0, false, true
+            r, g, b, 0.96, 22 + Math.random() * 7, 0, false, true
           );
         }
       }
@@ -598,8 +599,9 @@ export function initMinecraftWorld(
   let goldenMistBlend = 0;
   let cycleAngle = 0.85;
   let tourTime = 0;
+  let lastTourPct = -1;
 
-  const player = { x: 79.5, y: 10.1, z: 122.0, vy: 0, yaw: 3.1416, pitch: 0.14, onGround: false };
+  const player = { x: 79.5, y: 10.1, z: 122.0, vy: 0, yaw: 2.86, pitch: 0.14, onGround: false };
   let walkBobPhase = 0;
   let hasHoverPos = false;
   let hoverEdgeTurn = 0;
@@ -609,7 +611,7 @@ export function initMinecraftWorld(
     player.z = 122.0;
     player.y = getSurfaceY(player.x, player.z) + 0.1;
     player.vy = 0;
-    player.yaw = 3.1416;
+    player.yaw = 2.86;
     player.pitch = 0.14;
     walkBobPhase = 0;
     hasHoverPos = false;
@@ -629,7 +631,11 @@ export function initMinecraftWorld(
   }
 
   function applyPreset(name: CamPresetKey) {
-    tourTime = 0;
+    if (tourTime > 0) {
+      tourTime = 0;
+      lastTourPct = -1;
+      callbacks.onTourProgress?.(false, 0);
+    }
     const p = camPresets[name];
     camGoal.yaw = p.yaw;
     camGoal.pitch = p.pitch;
@@ -640,14 +646,14 @@ export function initMinecraftWorld(
   const keys = new Set<string>();
   callbacks.onRegisterActions({
     enterWorld: () => {
-      tourTime = 0;
+      if (tourTime > 0) { tourTime = 0; lastTourPct = -1; callbacks.onTourProgress?.(false, 0); }
       const s = camPresets.sign;
       cam.yaw = s.yaw; cam.pitch = s.pitch; cam.dist = s.dist;
       cam.target = [...s.target] as [number, number, number];
       applyPreset("overview");
     },
     returnToHero: () => {
-      tourTime = 0;
+      if (tourTime > 0) { tourTime = 0; lastTourPct = -1; callbacks.onTourProgress?.(false, 0); }
       const s = camPresets.sign;
       cam.yaw = s.yaw; cam.pitch = s.pitch; cam.dist = s.dist;
       cam.target = [...s.target] as [number, number, number];
@@ -655,9 +661,27 @@ export function initMinecraftWorld(
     },
     applyPreset,
     resetPlayerForWalk,
+    exitWalkSmooth: () => {
+      tourTime = 0;
+      const s = camPresets.overview;
+      cam.yaw = player.yaw + Math.PI;
+      cam.pitch = 0.22;
+      cam.dist = 36;
+      cam.target = [player.x, player.y + 4, player.z];
+      camGoal.yaw = s.yaw;
+      camGoal.pitch = s.pitch;
+      camGoal.dist = s.dist;
+      camGoal.target = [...s.target] as [number, number, number];
+    },
     setVirtualKey: (code, pressed) => { if (pressed) keys.add(code); else keys.delete(code); },
     launchFireworks,
-    startTour: () => { tourTime = 18.0; },
+    startTour: () => { tourTime = 18.0; lastTourPct = 0; callbacks.onTourProgress?.(true, 0); },
+    stopTour: () => { tourTime = 0; lastTourPct = -1; callbacks.onTourProgress?.(false, 0); applyPreset("overview"); },
+    clearCustomBlocks: () => {
+      customBlocks.length = 0;
+      try { window.localStorage.removeItem("hacktonix_custom_blocks"); } catch { /* ignore */ }
+      callbacks.onCustomBlockCount?.(0);
+    },
     placeGlowBlock,
   });
 
@@ -968,7 +992,9 @@ export function initMinecraftWorld(
   function renderEntities(t: number, dayT: number) {
     const drawPart = (b: UploadedBatch[], m: Float32Array<ArrayBufferLike>) => drawBatches(b, [0, 0, 0], m as Float32Array<ArrayBuffer>);
 
-    drawPart(meshes.sign, mat4Transform(80.0, 42.8 + Math.sin(t * 1.45) * 0.34, 46.0, 0, -0.58, 0));
+    if (stateRef.current.siteMode !== "hero") {
+      drawPart(meshes.sign, mat4Transform(80.0, 42.8 + Math.sin(t * 1.45) * 0.34, 46.0, 0, -0.58, 0));
+    }
     drawPart(meshes.skyIsleWest, mat4Transform(0, Math.sin(t * 1.15 + 0.9) * 0.42, 0, 0, 0, 0));
     drawPart(meshes.skyIsleEast, mat4Transform(0, Math.sin(t * 1.25 + 2.4) * 0.46, 0, 0, 0, 0));
     drawPart(meshes.skyShards, mat4Transform(0, Math.sin(t * 1.65 + 4.1) * 0.52, 0, 0, 0, 0));
@@ -1186,7 +1212,16 @@ export function initMinecraftWorld(
           catmullRom(p0.target[1], p1.target[1], p2.target[1], p3.target[1], u),
           catmullRom(p0.target[2], p1.target[2], p2.target[2], p3.target[2], u),
         ];
-        if (tourTime === 0) applyPreset("overview");
+        const pct = Math.round(prog * 100);
+        if (pct !== lastTourPct) {
+          lastTourPct = pct;
+          callbacks.onTourProgress?.(true, prog);
+        }
+        if (tourTime === 0) {
+          lastTourPct = -1;
+          callbacks.onTourProgress?.(false, 0);
+          applyPreset("overview");
+        }
       } else if (st.autoOrbit && !dragMode) {
         camGoal.yaw += dt * 0.14;
       }
@@ -1296,7 +1331,7 @@ export function initMinecraftWorld(
           const distAlpha = Math.max(0.42, Math.min(1.0, 1.25 - (tagDist - 55) / 85));
           const inLeftHud = tbRect ? sx < tbRect.right + 44 && sy < tbRect.bottom + 34 : sx < 320 && sy < 110;
           const inRightHud = ctRect ? sx > ctRect.left - 56 && sy < ctRect.bottom + 40 : sx > vw - 280 && sy < 96;
-          const inDrawer = hudMarginRefs.drawerOpen.current && sx > vw - 290 && sy > 60 && sy < 470;
+          const inDrawer = hudMarginRefs.drawerOpen.current && sx > vw - 470;
           const onScreen = sx > 32 && sx < vw - 32 && sy > 46 && sy < vh - 96 && !inLeftHud && !inRightHud && !inDrawer;
           el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%) scale(${distScale.toFixed(2)})`;
           el.style.opacity = onScreen ? distAlpha.toFixed(2) : "0";
@@ -1344,7 +1379,7 @@ export function initMinecraftWorld(
     gl.uniformMatrix4fv(locSky.uInvProjView, false, invProjView);
     gl.uniform3fv(locSky.uCamPos, eye);
     gl.uniform3fv(locSky.uSkyTop, atm.skyTop);
-    gl.uniform3fv(locSky.uSkyHorizon, atm.skyHorizon);
+    gl.uniform3fv(locSky.uSkyHorizon, atm.fogColor);
     gl.uniform3fv(locSky.uSunDir, atm.sunDir);
     gl.uniform1f(locSky.uNightAmount, atm.nightT);
     gl.uniform1f(locSky.uSunsetAmount, atm.sunsetT);

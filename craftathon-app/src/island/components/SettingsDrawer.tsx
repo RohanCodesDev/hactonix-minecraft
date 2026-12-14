@@ -93,7 +93,15 @@ export function SettingsDrawer({
           <button type="button" className={`mc-btn ${soundOn ? "active" : ""}`} onClick={onToggleSound}>
             Sound FX: {soundOn ? "On" : "Off"}
           </button>
-          <button type="button" className="mc-btn" onClick={() => { sfx.click(); onLaunchFireworks(); }}>
+          <button
+            type="button"
+            className="mc-btn"
+            onClick={() => {
+              sfx.click();
+              onClose();
+              onLaunchFireworks();
+            }}
+          >
             🎆 Launch Fireworks
           </button>
           <div style={{ paddingTop: 4 }}>

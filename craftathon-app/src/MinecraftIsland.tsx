@@ -67,6 +67,8 @@ export default function MinecraftIsland({
   const [nearLandmark, setNearLandmark] = useState<LandmarkId | null>(null);
   const nearLandmarkRef = useRef<LandmarkId | null>(null);
   const [activePreset, setActivePreset] = useState<CamPresetKey>("overview");
+  const [tourActive, setTourActive] = useState(false);
+  const [tourProgress, setTourProgress] = useState(0);
   const [webglError, setWebglError] = useState(false);
   const portalOpenedFiredRef = useRef(false);
 
@@ -94,8 +96,8 @@ export default function MinecraftIsland({
   }, [siteMode, timeMode, weatherMode, autoOrbit, walkMode, gfxPref, lookSens]);
 
   useEffect(() => {
-    drawerOpenRef.current = settingsOpen;
-  }, [settingsOpen]);
+    drawerOpenRef.current = settingsOpen || activeLandmark !== null;
+  }, [settingsOpen, activeLandmark]);
 
   const [isTouchDevice, setIsTouchDevice] = useState(false);
 
@@ -193,6 +195,7 @@ export default function MinecraftIsland({
         onWebGLError: () => setWebglError(true),
         onRegisterActions: (actions) => { actionsRef.current = actions; },
         onQualityChange: (q) => setGfxTier(q),
+        onTourProgress: (active, prog) => { setTourActive(active); setTourProgress(prog); },
       }
     );
   }, []);
@@ -200,10 +203,18 @@ export default function MinecraftIsland({
   const openLandmark = (lm: LandmarkDef) => {
     sfx.cardOpen();
     if (walkMode) setWalkMode(false);
+    setTourActive(false);
     setAutoOrbit(false);
     setActivePreset(lm.preset);
     actionsRef.current?.applyPreset(lm.preset);
     setActiveLandmark(lm.id);
+  };
+
+  const handleQuickJumpLandmark = (lm: LandmarkDef) => {
+    sfx.click();
+    setSiteMode("world");
+    actionsRef.current?.enterWorld();
+    openLandmark(lm);
   };
 
   const handleEnterWorld = () => {
@@ -215,6 +226,7 @@ export default function MinecraftIsland({
   const handleBackHome = () => {
     sfx.click();
     setWalkMode(false);
+    setTourActive(false);
     setActiveLandmark(null);
     setSettingsOpen(false);
     setSiteMode("hero");
@@ -226,16 +238,34 @@ export default function MinecraftIsland({
   const handlePreset = (preset: CamPresetKey) => {
     sfx.click();
     if (walkMode) setWalkMode(false);
+    setTourActive(false);
     setActiveLandmark(null);
     setActivePreset(preset);
     actionsRef.current?.applyPreset(preset);
   };
 
+  const handleResetAll = () => {
+    sfx.click();
+    if (walkMode) setWalkMode(false);
+    setTourActive(false);
+    setTourProgress(0);
+    setActiveLandmark(null);
+    setSettingsOpen(false);
+    setTimeMode("day");
+    setWeatherMode("clear");
+    setAutoOrbit(true);
+    setActivePreset("overview");
+    actionsRef.current?.clearCustomBlocks();
+    actionsRef.current?.applyPreset("overview");
+  };
+
   const handleToggleWalk = () => {
     sfx.click();
     setActiveLandmark(null);
+    setTourActive(false);
     const next = !walkMode;
     if (next) actionsRef.current?.resetPlayerForWalk();
+    else actionsRef.current?.exitWalkSmooth();
     setWalkMode(next);
   };
 
@@ -260,7 +290,16 @@ export default function MinecraftIsland({
     if (walkMode) setWalkMode(false);
     setActiveLandmark(null);
     setAutoOrbit(false);
+    setTourActive(true);
+    setTourProgress(0);
     actionsRef.current?.startTour();
+  };
+
+  const handleStopTour = () => {
+    sfx.click();
+    setTourActive(false);
+    setTourProgress(0);
+    actionsRef.current?.stopTour();
   };
 
   const currentLandmark = activeLandmark ? LANDMARKS.find((l) => l.id === activeLandmark) || null : null;
@@ -284,6 +323,7 @@ export default function MinecraftIsland({
         prizeText={prizeText}
         onOpenRegister={() => { setRegSubmitted(false); setRegOpen(true); }}
         onEnterWorld={handleEnterWorld}
+        onQuickJumpLandmark={handleQuickJumpLandmark}
       />
 
       <RegistrationModal
@@ -344,7 +384,7 @@ export default function MinecraftIsland({
         onToggleAutoOrbit={() => setAutoOrbit((v) => !v)}
         soundOn={soundOn}
         onToggleSound={() => setSoundOn((v) => !v)}
-        onLaunchFireworks={() => actionsRef.current?.launchFireworks(6)}
+        onLaunchFireworks={() => actionsRef.current?.launchFireworks(10)}
         gfxTier={gfxTier}
         gfxPref={gfxPref}
         onGfxPref={setGfxPref}
@@ -378,18 +418,35 @@ export default function MinecraftIsland({
         onRegisterNow={() => { setActiveLandmark(null); setRegSubmitted(false); setRegOpen(true); }}
       />
 
+      {siteMode === "world" && tourActive && (
+        <div className="tour-pill">
+          <span>🎬 Scenic Tour</span>
+          <div className="tour-progress-bar">
+            <div className="tour-progress-fill" style={{ width: `${Math.round(tourProgress * 100)}%` }} />
+          </div>
+          <button type="button" className="mc-btn" style={{ padding: "4px 10px", fontSize: 12 }} onClick={handleStopTour}>
+            Stop Tour
+          </button>
+        </div>
+      )}
+
       {/* World HUD Bottom (Center Viewport Clean Over Prizes Pavilion!) */}
       <div className="hud-bottom">
         <div className="hotbar">
           <button
             type="button"
-            className={`mc-btn ${activePreset === "overview" && !activeLandmark ? "active" : ""}`}
+            className={`mc-btn ${activePreset === "overview" && !activeLandmark && !tourActive && !walkMode ? "active" : ""}`}
             onClick={() => handlePreset("overview")}
           >
             Island View
           </button>
-          <button type="button" className="mc-btn" onClick={handleStartTour} title="Guided scenic flyover across the island">
-            🎬 Tour
+          <button
+            type="button"
+            className={`mc-btn ${tourActive ? "active" : ""}`}
+            onClick={tourActive ? handleStopTour : handleStartTour}
+            title={tourActive ? "Stop scenic flyover" : "Guided scenic flyover across the island"}
+          >
+            🎬 {tourActive ? "Stop Tour" : "Tour"}
           </button>
           {walkMode && (
             <button
@@ -414,7 +471,14 @@ export default function MinecraftIsland({
             </button>
           ))}
           <div className="sep" />
-          <button type="button" className="mc-btn" onClick={() => handlePreset("overview")}>Reset</button>
+          <button
+            type="button"
+            className="mc-btn"
+            onClick={handleResetAll}
+            title="Reset camera, Day, Clear weather, Auto-Orbit, and placed blocks"
+          >
+            Reset
+          </button>
         </div>
         <div className="help-strip">
           {walkMode ? (

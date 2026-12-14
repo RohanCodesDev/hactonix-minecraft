@@ -359,6 +359,33 @@ export const MC_ISLAND_CSS = `
     font-size: 11px;
     color: #aeb5c4;
   }
+  .hero-quicklinks {
+    margin-top: 18px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+  }
+  .hero-qlink {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 11px;
+    background: rgba(16, 20, 30, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #e9edf5;
+    font-family: "Courier New", Consolas, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    backdrop-filter: blur(4px);
+    transition: border-color 0.14s ease, background 0.14s ease, transform 0.1s ease;
+  }
+  .hero-qlink:hover {
+    background: rgba(34, 62, 32, 0.88);
+    border-color: #7ee372;
+    transform: translateY(-1px);
+  }
 
   /* Registration & Landmark Modals */
   .modal-backdrop {
@@ -528,16 +555,35 @@ export const MC_ISLAND_CSS = `
     50% { transform: scale(1.35); opacity: 0.65; }
   }
 
-  /* Landmark Info Card Modal */
-  .info-card {
-    width: 100%;
-    max-width: 560px;
-    background: #1f232c;
+  /* Right-Side Glass Landmark Info Drawer (keeps left 55-60% 3D monument unobstructed!) */
+  .info-drawer-wrap {
+    position: fixed;
+    inset: 0;
+    z-index: 32;
+    display: none;
+    justify-content: flex-end;
+    align-items: center;
+    padding: 74px 16px 96px;
+    pointer-events: none;
+  }
+  .info-drawer-wrap.open { display: flex; pointer-events: auto; }
+  .info-drawer {
+    width: min(440px, calc(100vw - 24px));
+    max-height: calc(100vh - 172px);
+    overflow-y: auto;
+    background: rgba(20, 23, 32, 0.88);
     border: 3px solid #686f80;
     border-top-color: #9ba3b8;
     border-left-color: #9ba3b8;
-    box-shadow: inset 0 0 0 2px rgba(0,0,0,0.35), 0 24px 60px rgba(0,0,0,0.8);
-    padding: 22px;
+    box-shadow: inset 0 0 0 2px rgba(0,0,0,0.3), 0 20px 54px rgba(0,0,0,0.72);
+    backdrop-filter: blur(10px);
+    padding: 20px;
+    pointer-events: auto;
+    animation: mcDrawerSlide 0.20s ease-out;
+  }
+  @keyframes mcDrawerSlide {
+    from { opacity: 0; transform: translateX(22px); }
+    to   { opacity: 1; transform: translateX(0); }
   }
   .info-badge {
     display: inline-block;
@@ -549,21 +595,114 @@ export const MC_ISLAND_CSS = `
     border: 1px solid rgba(255, 255, 255, 0.2);
     margin-bottom: 8px;
   }
-  .info-sub { font-size: 12px; color: #c5cbd8; line-height: 1.5; margin-bottom: 16px; }
+  .info-sub { font-size: 12px; color: #c5cbd8; line-height: 1.5; margin-bottom: 14px; }
   .info-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
-    margin-bottom: 18px;
+    margin-bottom: 16px;
   }
   .info-item {
-    background: #151820;
+    background: rgba(16, 19, 28, 0.85);
     border: 2px solid #353b48;
     padding: 10px 12px;
     text-align: left;
   }
   .info-item h4 { font-size: 12px; color: #ffde59; margin-bottom: 4px; }
   .info-item p { font-size: 11px; color: #d0d6e2; line-height: 1.45; }
+  .info-link {
+    display: inline-block;
+    margin-top: 6px;
+    font-family: "Courier New", Consolas, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: #7ee372;
+    text-decoration: none;
+  }
+  .info-link:hover { text-decoration: underline; }
+  .timeline-list {
+    position: relative;
+    padding-left: 18px;
+    margin-bottom: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .timeline-list::before {
+    content: "";
+    position: absolute;
+    left: 5px;
+    top: 6px;
+    bottom: 6px;
+    width: 2px;
+    background: rgba(255, 222, 89, 0.35);
+  }
+  .timeline-row { position: relative; display: flex; align-items: flex-start; gap: 10px; }
+  .timeline-dot {
+    position: absolute;
+    left: -17px;
+    top: 4px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 2px solid #161820;
+    box-shadow: 0 0 8px rgba(255, 222, 89, 0.45);
+  }
+  .timeline-body {
+    background: rgba(16, 19, 28, 0.82);
+    border: 1px solid #353b48;
+    padding: 8px 11px;
+    width: 100%;
+    text-align: left;
+  }
+  .timeline-body h4 { font-size: 12px; color: #ffde59; margin-bottom: 3px; }
+  .timeline-body p { font-size: 11px; color: #d0d6e2; line-height: 1.4; }
+  .sponsor-cta-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 10px 12px;
+    background: rgba(14, 18, 26, 0.88);
+    border: 1px solid rgba(92, 225, 230, 0.3);
+    margin-bottom: 14px;
+  }
+  .sponsor-logos { display: flex; flex-wrap: wrap; gap: 6px; }
+  .sponsor-chip {
+    font-family: "Courier New", Consolas, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 7px;
+    background: rgba(92, 225, 230, 0.12);
+    border: 1px solid rgba(92, 225, 230, 0.32);
+    color: #cff8fa;
+  }
+  .tour-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 14px;
+    background: rgba(18, 22, 32, 0.9);
+    border: 2px solid #7ee372;
+    color: #fff;
+    font-family: "Courier New", Consolas, monospace;
+    font-size: 12px;
+    font-weight: 700;
+    pointer-events: auto;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.55);
+  }
+  .tour-progress-bar {
+    width: 84px;
+    height: 6px;
+    background: rgba(255,255,255,0.16);
+    overflow: hidden;
+  }
+  .tour-progress-fill {
+    height: 100%;
+    background: #7ee372;
+    transition: width 0.12s linear;
+  }
   .info-footer {
     display: flex;
     justify-content: space-between;

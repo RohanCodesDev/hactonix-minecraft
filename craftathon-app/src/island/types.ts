@@ -14,7 +14,7 @@ export interface LandmarkDef {
   pos: [number, number, number];
   title: string;
   subtitle: string;
-  items: { heading: string; detail: string }[];
+  items: { heading: string; detail: string; linkLabel?: string; linkHref?: string }[];
 }
 
 export const LANDMARKS: LandmarkDef[] = [
@@ -44,12 +44,12 @@ export const LANDMARKS: LandmarkDef[] = [
     preset: "tower",
     pos: [44.0, 31.0, 57.0],
     title: "36-Hour Hackathon Timeline",
-    subtitle: "From opening ceremony to live demos on Hacktonix Island.",
+    subtitle: "Jan 24–26, 2027 (IST) • Opening ceremony through 36-hour code freeze & live finale.",
     items: [
-      { heading: "Day 1 • 09:00 AM", detail: "Portal Opens, Opening Keynote & Team Mixer." },
-      { heading: "Day 1 • 12:00 PM", detail: "Hacking Begins + 1-on-1 Mentor Office Hours." },
-      { heading: "Day 2 • 02:00 PM", detail: "Midpoint Checkpoint & Island Mini-Game Break." },
-      { heading: "Day 3 • 09:00 PM", detail: "Code Freeze, Judging & Live Demo Finale." },
+      { heading: "Jan 24 • 09:00 AM IST", detail: "Portal Opens, Opening Keynote & Team Mixer." },
+      { heading: "Jan 24 • 12:00 PM IST (0h)", detail: "Hacking Begins + 1-on-1 Mentor Office Hours." },
+      { heading: "Jan 25 • 02:00 PM IST (26h)", detail: "Midpoint Checkpoint & Island Mini-Game Break." },
+      { heading: "Jan 26 • 12:00 AM IST (36h)", detail: "36-Hour Code Freeze, followed by 09:00 AM IST Judging & Finale." },
     ],
   },
   {
@@ -80,10 +80,20 @@ export const LANDMARKS: LandmarkDef[] = [
     title: "Rules & Team Building",
     subtitle: "Fair play, fresh builds, and friendly collaboration for everyone.",
     items: [
-      { heading: "Teams of 1–4 Builders", detail: "Solo hackers welcome — find teammates in Discord anytime." },
+      {
+        heading: "Teams of 1–4 Builders",
+        detail: "Solo hackers welcome — find teammates anytime in our builder community.",
+        linkLabel: "Join Discord →",
+        linkHref: "https://discord.com",
+      },
       { heading: "Fresh Code Only", detail: "All project code must be written during the 36-hour window." },
       { heading: "Open Repo & 2m Demo", detail: "Submit a public GitHub/GitLab link plus a short demo video." },
-      { heading: "Respect the Realm", detail: "Follow the Code of Conduct; mentors are here to help you ship." },
+      {
+        heading: "Respect the Realm",
+        detail: "Mentors are here to help you ship safely and fairly.",
+        linkLabel: "Code of Conduct →",
+        linkHref: "https://hackcodeofconduct.org",
+      },
     ],
   },
   {
@@ -97,10 +107,15 @@ export const LANDMARKS: LandmarkDef[] = [
     title: "Sponsors & Mentors",
     subtitle: "Powered by cloud partners, developer platforms, and 20+ live mentors.",
     items: [
-      { heading: "Diamond Tier", detail: "Cloud Compute Credits & AI API Keys for every registered team." },
-      { heading: "Gold Tier", detail: "Hardware Lab Kits, Domains & Design Tooling." },
-      { heading: "24/7 Mentor Cave", detail: "Engineers & Founders available for live architecture reviews." },
-      { heading: "Partner With Us", detail: "Reach out at hello@hacktonix.dev to sponsor a track." },
+      { heading: "☁️ SkyCloud Labs", detail: "Cloud Compute Credits & GPU nodes for every registered team." },
+      { heading: "⚡ VoxForge AI", detail: "Inference API keys & agentic SDK starter packs." },
+      { heading: "🔧 CraftTools Dev", detail: "Hardware Lab Kits, .dev Domains & Design Tooling." },
+      {
+        heading: "Partner With Us",
+        detail: "Sponsor a track, host a workshop, or mentor builders.",
+        linkLabel: "hello@hacktonix.dev →",
+        linkHref: "mailto:hello@hacktonix.dev?subject=Hacktonix%2027%20Sponsorship",
+      },
     ],
   },
 ];
@@ -136,10 +151,13 @@ export interface EngineActions {
   returnToHero: () => void;
   applyPreset: (name: CamPresetKey) => void;
   resetPlayerForWalk: () => void;
+  exitWalkSmooth: () => void;
   setVirtualKey: (code: string, pressed: boolean) => void;
   launchFireworks: (count?: number) => void;
   startTour: () => void;
+  stopTour: () => void;
   placeGlowBlock: () => void;
+  clearCustomBlocks: () => void;
 }
 
 export interface CustomBlock {

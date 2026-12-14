@@ -258,12 +258,13 @@ export const WORLD_FS = `
       litColor += vec3(0.16, 0.92, 0.74) * uNightAmount * 0.55;
     }
 
-    // Faint Ambient Night Illumination on HACKTONIX 27 Sky Banner (soft golden plate + crisp dark lettering)
+    // Ambient Night & Mist Illumination on HACKTONIX 27 Sky Banner (glowing golden plate + crisp dark lettering)
     if (vWater > 7.5) {
+      float bannerBoost = max(uNightAmount, uMistFocus * 0.45);
       if (vBlockLight > 0.35) {
-        litColor = mix(litColor, tex.rgb * vec3(0.88, 0.74, 0.42) * vShade, uNightAmount * 0.65);
+        litColor = mix(litColor, tex.rgb * vec3(1.12, 0.94, 0.56) * max(vShade, 0.78), bannerBoost * 0.85);
       } else {
-        litColor = mix(litColor, tex.rgb * vec3(0.28, 0.28, 0.36) * vShade, uNightAmount * 0.35);
+        litColor = mix(litColor, tex.rgb * vec3(0.24, 0.26, 0.34) * max(vShade, 0.65), bannerBoost * 0.55);
       }
     }
 
@@ -371,22 +372,23 @@ export const WORLD_FS = `
       }
     }
 
-    // Atmospheric Aurora-Mist, Valley Fog & Golden Mist Weather
+    // Atmospheric Aurora-Mist, Valley Fog & Golden Mist Weather (dialed back for crisp Day/Sunset colors)
     float dist = length(uCamPos - vWorldPos);
-    float fogStart = mix(mix(82.0, 58.0, uMistFocus), 3.5, uUnderwater);
-    float fogSpan = mix(mix(165.0, 128.0, uMistFocus), 28.0, uUnderwater);
+    float fogStart = mix(mix(115.0, 88.0, uMistFocus), 3.5, uUnderwater);
+    float fogSpan = mix(mix(210.0, 165.0, uMistFocus), 28.0, uUnderwater);
     float horizonFog = clamp((dist - fogStart) / fogSpan, 0.0, 1.0);
     float valleyWisp = 0.55 + 0.45 * sin(vWorldPos.x * 0.13 + vTime * 0.26) * cos(vWorldPos.z * 0.11 - vTime * 0.20);
-    float valleyMist = smoothstep(16.0, 8.8, vWorldPos.y) * smoothstep(26.0, 74.0, dist) * valleyWisp * (0.09 + 0.10 * uMistFocus) * (1.0 - uUnderwater);
+    float valleyMist = smoothstep(16.0, 8.8, vWorldPos.y) * smoothstep(28.0, 84.0, dist) * valleyWisp * (0.045 + 0.055 * uMistFocus) * (1.0 - uUnderwater);
     float mtnWisp = 0.70 + 0.30 * sin(vWorldPos.x * 0.09 - vTime * 0.18 + vWorldPos.y * 0.15);
-    float mountainMist = smoothstep(21.0, 40.0, vWorldPos.y) * smoothstep(22.0, 68.0, dist) * mtnWisp * (0.12 + 0.12 * uMistFocus) * (1.0 - uUnderwater);
-    float auroraVeil = uMistFocus * 0.11 * smoothstep(20.0, 72.0, dist) * (0.65 + 0.35 * sin(vWorldPos.x * 0.07 + vTime * 0.28)) * (1.0 - uUnderwater);
+    float mountainMist = smoothstep(22.0, 40.0, vWorldPos.y) * smoothstep(26.0, 78.0, dist) * mtnWisp * (0.055 + 0.065 * uMistFocus) * (1.0 - uUnderwater);
+    float auroraVeil = uMistFocus * 0.055 * smoothstep(24.0, 78.0, dist) * (0.65 + 0.35 * sin(vWorldPos.x * 0.07 + vTime * 0.28)) * (1.0 - uUnderwater);
 
     // Golden Mist weather hovering low over the central cove & behind-Prizes hidden grotto
     float gCove = smoothstep(28.0, 4.0, length(vWorldPos.xz - vec2(78.0, 96.0))) + smoothstep(22.0, 4.0, length(vWorldPos.xz - vec2(80.0, 61.0)));
     float goldenMistAmt = uGoldenMist * clamp(gCove, 0.0, 1.0) * smoothstep(15.5, 8.5, vWorldPos.y) * (0.42 + 0.35 * valleyWisp) * (1.0 - uUnderwater);
 
     float fogFactor = clamp(max(horizonFog, max(auroraVeil, max(mountainMist, valleyMist))), 0.0, 1.0);
+    if (vWater > 7.5) fogFactor *= 0.25;
     float aurWave = 0.5 + 0.5 * sin(vWorldPos.x * 0.055 + vWorldPos.z * 0.035 + vTime * 0.32);
     vec3 aurTint = mix(vec3(0.58, 0.92, 0.88), vec3(0.84, 0.78, 0.98), aurWave);
     vec3 mistTint = mix(vec3(0.86, 0.93, 0.98), vec3(0.92, 0.60, 0.42), uSunsetAmount);
@@ -402,7 +404,8 @@ export const WORLD_FS = `
     vec3 finalRGB = mix(litColor, fogCol, fogFactor);
     finalRGB = mix(finalRGB, vec3(1.0, 0.80, 0.42), clamp(goldenMistAmt, 0.0, 0.58));
 
-    float oceanExpFog = 1.0 - exp(-pow(max(0.0, dist - 78.0) / 96.0, 2.0));
+    float oceanExpFog = 1.0 - exp(-pow(max(0.0, dist - 88.0) / 108.0, 2.0));
+    if (vWater > 7.5) oceanExpFog *= 0.22;
     finalRGB = mix(finalRGB, uFogColor, clamp(oceanExpFog * (1.0 - uUnderwater), 0.0, 1.0));
     if (uUnderwater > 0.5 && vWater < 0.5) {
       finalRGB = mix(finalRGB, finalRGB * vec3(0.62, 0.84, 1.10), 0.55);
@@ -461,7 +464,7 @@ export const SKY_FS = `
     vec4 worldFar = uInvProjView * vec4(vScreen, 1.0, 1.0);
     vec3 dir = normalize(worldFar.xyz / worldFar.w - uCamPos);
 
-    float h = clamp(dir.y * 1.35 + 0.15, 0.0, 1.0);
+    float h = clamp(dir.y * 1.45, 0.0, 1.0);
     vec3 sky = mix(uSkyHorizon, uSkyTop, h > 0.0001 ? pow(h, 0.72) : 0.0);
     // Sunset 3-stop sky gradient: gold horizon (#ffb35c) -> coral mid-sky (#d96b52) -> dusk violet top (#2b244d)
     if (uSunsetAmount > 0.01) {
@@ -507,17 +510,18 @@ export const SKY_FS = `
       }
     }
 
-    // Twinkling Multi-Layer Pixel Starfield (Night)
+    // Twinkling Multi-Layer Spherical Starfield (Night, zero vertical streaks)
     float starVis = uNightAmount * (1.0 - uRainAmount * 0.92);
     if (starVis > 0.04 && dir.y > 0.015) {
-      vec2 grid = floor(dir.xz / max(0.08, dir.y) * 34.0);
+      vec2 starUV = vec2(atan(dir.z, dir.x), asin(clamp(dir.y, -1.0, 1.0))) * 46.0;
+      vec2 grid = floor(starUV);
       float star = hash(grid);
       if (star > 0.980) {
         float twinkle = 0.45 + 0.55 * sin(uTime * (2.2 + star * 4.5) + star * 90.0);
         vec3 stCol = mix(vec3(0.75, 0.86, 1.0), vec3(1.0, 0.92, 0.74), fract(star * 43.0));
         sky += stCol * starVis * twinkle * (0.55 + 0.65 * (star - 0.980) / 0.020);
       }
-      vec2 fineGrid = floor(dir.xz / max(0.10, dir.y) * 58.0 + vec2(17.3));
+      vec2 fineGrid = floor(starUV * 1.7 + vec2(17.3));
       float star2 = hash(fineGrid);
       if (star2 > 0.988) {
         float tw2 = 0.40 + 0.60 * cos(uTime * 3.1 + star2 * 120.0);
@@ -525,36 +529,36 @@ export const SKY_FS = `
       }
     }
 
-    // Framed Crescent Moon tucked cleanly into the open sky gap above HACKTONIX 27 (Night)
+    // Framed Crescent Moon tucked cleanly below top edge & above HACKTONIX 27 (Night)
     if (starVis > 0.04) {
-      vec3 moonDir = normalize(vec3(-0.16, 0.17, -0.97));
+      vec3 moonDir = normalize(vec3(-0.14, 0.13, -0.98));
       float md = dot(dir, moonDir);
       if (md > 0.0) {
         vec3 mRight = normalize(cross(vec3(0.0, 1.0, 0.0), moonDir));
         vec3 mUp = cross(moonDir, mRight);
         vec2 mPos = vec2(dot(dir - moonDir, mRight), dot(dir - moonDir, mUp));
         float distMain = length(mPos);
-        float distCut = length(mPos - vec2(0.040, 0.024));
-        float crescent = smoothstep(0.096, 0.086, distMain) * smoothstep(0.072, 0.084, distCut);
-        float moonHalo = exp(-distMain * 10.0) * 0.44;
+        float distCut = length(mPos - vec2(0.032, 0.020));
+        float crescent = smoothstep(0.076, 0.068, distMain) * smoothstep(0.056, 0.066, distCut);
+        float moonHalo = exp(-distMain * 12.0) * 0.40;
         sky += vec3(0.62, 0.78, 1.0) * moonHalo * starVis;
         sky = mix(sky, vec3(0.96, 0.98, 1.0), crescent * starVis);
       }
     }
 
-    // Silky Curved Translucent Teal & Violet Aurora Ribbon (soft feathered alpha, zero vertical bars)
-    float aurStrength = max(uNightAmount, uMistFocus * 0.28);
-    if (aurStrength > 0.04 && dir.y > 0.02 && uRainAmount < 0.78) {
-      float ribbonCurve = 0.22 + 0.07 * sin(dir.x * 2.4 + uTime * 0.20) + 0.04 * cos(dir.x * 3.8 - uTime * 0.14);
-      float ribbonMask = exp(-pow((dir.y - ribbonCurve) / 0.16, 2.0));
-      float horizonFeather = smoothstep(0.02, 0.15, dir.y);
-      float silkWave = 0.68 + 0.32 * sin(dir.x * 2.2 + dir.z * 1.6 + uTime * 0.26);
+    // Silky Curved Translucent Teal & Violet Aurora Ribbon (soft feathered edges, zero vertical bars)
+    float aurStrength = max(uNightAmount, uMistFocus * 0.22);
+    if (aurStrength > 0.04 && dir.y > 0.03 && uRainAmount < 0.78) {
+      float ribbonCurve = 0.20 + 0.06 * sin(dir.x * 2.2 + uTime * 0.18) + 0.03 * cos(dir.x * 3.4 - uTime * 0.12);
+      float ribbonMask = exp(-pow((dir.y - ribbonCurve) / 0.13, 2.0));
+      float vertFeather = smoothstep(0.03, 0.18, dir.y) * smoothstep(0.62, 0.24, dir.y);
+      float silkWave = 0.72 + 0.28 * sin(dir.x * 2.0 + dir.z * 1.4 + uTime * 0.24);
       float northBias = smoothstep(0.25, -0.35, dir.z);
-      vec3 nightAur = mix(vec3(0.10, 0.88, 0.76), vec3(0.58, 0.34, 0.94), 0.5 + 0.5 * sin(dir.x * 2.6 + uTime * 0.28));
-      vec3 dayAur = mix(vec3(0.36, 0.88, 0.80), vec3(0.76, 0.60, 0.96), 0.5 + 0.5 * sin(dir.x * 2.4 - uTime * 0.20));
+      vec3 nightAur = mix(vec3(0.10, 0.88, 0.76), vec3(0.58, 0.34, 0.94), 0.5 + 0.5 * sin(dir.x * 2.4 + uTime * 0.25));
+      vec3 dayAur = mix(vec3(0.36, 0.88, 0.80), vec3(0.76, 0.60, 0.96), 0.5 + 0.5 * sin(dir.x * 2.2 - uTime * 0.18));
       vec3 aurCol = mix(dayAur, nightAur, uNightAmount);
-      float aurAlpha = ribbonMask * horizonFeather * silkWave * mix(0.35, 1.0, northBias * uNightAmount + (1.0 - uNightAmount) * 0.5);
-      sky += aurCol * aurAlpha * aurStrength * (1.0 - uRainAmount * 0.8) * mix(0.14, 0.52, uNightAmount);
+      float aurAlpha = ribbonMask * vertFeather * silkWave * mix(0.35, 1.0, northBias * uNightAmount + (1.0 - uNightAmount) * 0.5);
+      sky += aurCol * aurAlpha * aurStrength * (1.0 - uRainAmount * 0.8) * mix(0.12, 0.44, uNightAmount);
     }
 
     // Soft Drifting Atmospheric Sky Clouds (Coral-pink & Gold at Sunset, deep translucent indigo at Night)

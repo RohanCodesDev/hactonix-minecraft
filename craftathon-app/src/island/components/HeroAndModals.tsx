@@ -1,6 +1,6 @@
 import React from "react";
 import { sfx } from "../audio";
-import type { LandmarkDef } from "../types";
+import { LANDMARKS, type LandmarkDef } from "../types";
 
 interface HeroOverlayProps {
   badge: string;
@@ -10,6 +10,7 @@ interface HeroOverlayProps {
   prizeText: string;
   onOpenRegister: () => void;
   onEnterWorld: () => void;
+  onQuickJumpLandmark: (lm: LandmarkDef) => void;
 }
 
 export function HeroOverlay({
@@ -20,6 +21,7 @@ export function HeroOverlay({
   prizeText,
   onOpenRegister,
   onEnterWorld,
+  onQuickJumpLandmark,
 }: HeroOverlayProps) {
   return (
     <section className="hero-overlay">
@@ -50,6 +52,20 @@ export function HeroOverlay({
         </div>
 
         <div className="hero-meta">{prizeText}</div>
+
+        <nav className="hero-quicklinks" aria-label="Quick event sections">
+          {LANDMARKS.map((lm) => (
+            <button
+              key={lm.id}
+              type="button"
+              className="hero-qlink"
+              onClick={() => { sfx.click(); onQuickJumpLandmark(lm); }}
+            >
+              <span>{lm.icon}</span>
+              <span>{lm.label}</span>
+            </button>
+          ))}
+        </nav>
       </div>
     </section>
   );
@@ -178,11 +194,11 @@ export function LandmarkInfoModal({
 }: LandmarkInfoModalProps) {
   return (
     <div
-      className={`modal-backdrop ${currentLandmark ? "open" : ""}`}
+      className={`info-drawer-wrap ${currentLandmark ? "open" : ""}`}
       onClick={(e) => { if (e.target === e.currentTarget) { sfx.click(); onClose(); } }}
     >
       {currentLandmark && (
-        <div className="info-card">
+        <aside className="info-drawer" aria-label={currentLandmark.title}>
           <div className="modal-head" style={{ marginBottom: 6 }}>
             <div>
               <div className="info-badge" style={{ color: currentLandmark.accent }}>
@@ -193,14 +209,57 @@ export function LandmarkInfoModal({
             <button type="button" className="mc-btn" onClick={() => { sfx.click(); onClose(); }}>&times;</button>
           </div>
           <p className="info-sub">{currentLandmark.subtitle}</p>
-          <div className="info-grid">
-            {currentLandmark.items.map((item) => (
-              <div key={item.heading} className="info-item">
-                <h4>{item.heading}</h4>
-                <p>{item.detail}</p>
+
+          {currentLandmark.id === "schedule" ? (
+            <div className="timeline-list">
+              {currentLandmark.items.map((item) => (
+                <div key={item.heading} className="timeline-row">
+                  <div className="timeline-dot" style={{ background: currentLandmark.accent }} />
+                  <div className="timeline-body">
+                    <h4>{item.heading}</h4>
+                    <p>{item.detail}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="info-grid">
+              {currentLandmark.items.map((item) => (
+                <div key={item.heading} className="info-item">
+                  <h4>{item.heading}</h4>
+                  <p>{item.detail}</p>
+                  {item.linkLabel && item.linkHref && (
+                    <a
+                      href={item.linkHref}
+                      target={item.linkHref.startsWith("mailto:") ? undefined : "_blank"}
+                      rel="noreferrer"
+                      className="info-link"
+                    >
+                      {item.linkLabel}
+                    </a>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {currentLandmark.id === "sponsors" && (
+            <div className="sponsor-cta-row">
+              <div className="sponsor-logos">
+                <span className="sponsor-chip">☁️ SkyCloud</span>
+                <span className="sponsor-chip">⚡ VoxForge</span>
+                <span className="sponsor-chip">🔧 CraftTools</span>
               </div>
-            ))}
-          </div>
+              <a
+                href="mailto:hello@hacktonix.dev?subject=Hacktonix%2027%20Sponsorship"
+                className="mc-btn cta-bar"
+                style={{ textDecoration: "none", display: "inline-block" }}
+              >
+                Become a Sponsor
+              </a>
+            </div>
+          )}
+
           <div className="info-footer">
             <div style={{ display: "flex", gap: 6 }}>
               <button type="button" className="mc-btn" onClick={() => onStep(-1)}>&larr; Prev</button>
@@ -215,7 +274,7 @@ export function LandmarkInfoModal({
               Register Now
             </button>
           </div>
-        </div>
+        </aside>
       )}
     </div>
   );
