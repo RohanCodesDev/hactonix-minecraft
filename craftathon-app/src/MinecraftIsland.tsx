@@ -2617,6 +2617,68 @@ class MeshBatcher {
         }
       }
 
+      // Floating Sky Citadel Ruins, Ore Shrines & Hanging Glowberries/Lanterns flanking HACKTONIX
+      const skyIsleWestBatch = new MeshBatcher();
+      const skyIsleEastBatch = new MeshBatcher();
+      const skyShardBatch = new MeshBatcher();
+      const allT = (t: number) => [t, t, t, t, t, t];
+      const grassIsleT = [TILE.GRASS_TOP, TILE.DIRT, TILE.GRASS_SIDE, TILE.GRASS_SIDE, TILE.GRASS_SIDE, TILE.GRASS_SIDE];
+      const lanternIsleT = [TILE.LANTERN_TOP, TILE.LANTERN_TOP, TILE.LANTERN_SIDE, TILE.LANTERN_SIDE, TILE.LANTERN_SIDE, TILE.LANTERN_SIDE];
+
+      const addSkyCitadelIsle = (mb: MeshBatcher, cx: number, cy: number, cz: number, theme: "emerald" | "amethyst") => {
+        // Organic tapered floating island base + mossy sky turf
+        mb.addBox(cx - 2.3, cy, cz - 1.9, cx + 2.3, cy + 0.85, cz + 1.9, grassIsleT, 0.96, 0.05);
+        mb.addBox(cx - 2.8, cy + 0.1, cz - 1.1, cx - 2.1, cy + 0.72, cz + 1.1, allT(TILE.MOSS), 0.94, 0.05);
+        mb.addBox(cx + 2.1, cy + 0.1, cz - 1.2, cx + 2.8, cy + 0.75, cz + 1.2, allT(TILE.MOSS), 0.94, 0.05);
+        mb.addBox(cx - 1.8, cy - 1.2, cz - 1.5, cx + 1.8, cy, cz + 1.5, allT(TILE.MOSSY_COBBLE), 0.86, 0.0);
+        mb.addBox(cx - 1.15, cy - 2.3, cz - 1.05, cx + 1.15, cy - 1.2, cz + 1.05, allT(TILE.STONE), 0.80, 0.0);
+        mb.addBox(cx - 0.55, cy - 3.6, cz - 0.55, cx + 0.55, cy - 2.3, cz + 0.55, allT(TILE.CRYING_OBSIDIAN), 0.92, 0.45);
+
+        // Ancient Sky Citadel Ruin Shrine & Glowing Ore Cluster on top
+        mb.addBox(cx - 1.4, cy + 0.85, cz - 1.2, cx + 1.4, cy + 1.35, cz + 1.2, allT(TILE.STONE_BRICKS), 0.92, 0.08);
+        mb.addBox(cx - 1.25, cy + 1.35, cz - 0.9, cx - 0.75, cy + 3.7, cz - 0.4, allT(TILE.DEEPSLATE_BRICKS), 0.90, 0.08);
+        mb.addBox(cx + 0.75, cy + 1.35, cz - 0.9, cx + 1.25, cy + 2.9, cz - 0.4, allT(TILE.STONE_BRICKS), 0.90, 0.08);
+        mb.addBox(cx - 1.3, cy + 3.7, cz - 0.95, cx - 0.35, cy + 4.15, cz - 0.35, allT(TILE.MOSSY_COBBLE), 0.90, 0.08);
+
+        const coreTile = theme === "emerald" ? TILE.EMERALD_BLOCK : TILE.CRYING_OBSIDIAN;
+        const trimTile = theme === "emerald" ? TILE.DIAMOND_ORE : TILE.GOLD_BLOCK;
+        mb.addBox(cx - 0.42, cy + 1.35, cz - 0.42, cx + 0.42, cy + 2.15, cz + 0.42, allT(trimTile), 0.95, 0.55);
+        mb.addBox(cx - 0.32, cy + 2.15, cz - 0.32, cx + 0.32, cy + 3.05, cz + 0.32, allT(coreTile), 1.0, 0.95);
+        mb.addBox(cx - 0.18, cy + 3.05, cz - 0.18, cx + 0.18, cy + 3.45, cz + 0.18, allT(TILE.GLOWSTONE), 1.0, 1.0);
+
+        // Hanging Glowberries (vines + luminous tips) & suspended Sky Lantern
+        const vinePts: [number, number, number][] = [
+          [cx - 1.9, cz + 0.9, 1.8],
+          [cx + 1.8, cz + 0.8, 2.2],
+          [cx + 1.2, cz - 1.2, 1.5],
+        ];
+        for (const [vx, vz, vLen] of vinePts) {
+          mb.addBox(vx - 0.08, cy - vLen, vz - 0.08, vx + 0.08, cy, vz + 0.08, allT(TILE.FLOWERING_VINE), 0.95, 0.25);
+          mb.addBox(vx - 0.14, cy - vLen - 0.26, vz - 0.14, vx + 0.14, cy - vLen, vz + 0.14, allT(TILE.GLOWSTONE), 1.0, 1.0);
+        }
+        // Hanging wrought chain + lantern
+        mb.addBox(cx - 1.35, cy - 1.5, cz - 0.05, cx - 1.25, cy - 0.1, cz + 0.05, allT(TILE.DEEPSLATE_BRICKS), 0.85, 0.1);
+        mb.addBox(cx - 1.52, cy - 2.05, cz - 0.22, cx - 1.08, cy - 1.5, cz + 0.22, lanternIsleT, 1.0, 1.0);
+      };
+
+      addSkyCitadelIsle(skyIsleWestBatch, 42.2, 39.4, 34.6, "emerald");
+      addSkyCitadelIsle(skyIsleEastBatch, 85.8, 39.7, 34.6, "amethyst");
+
+      // Small drifting emerald/amethyst crystal rocks framing HACKTONIX
+      const shardSpecs: [number, number, number, number, number][] = [
+        [46.8, 38.2, 35.1, 0.62, TILE.EMERALD_BLOCK],
+        [81.2, 38.5, 34.5, 0.62, TILE.CRYING_OBSIDIAN],
+        [45.6, 44.5, 34.1, 0.48, TILE.CRYING_OBSIDIAN],
+        [82.4, 44.7, 34.1, 0.48, TILE.EMERALD_BLOCK],
+        [37.2, 37.2, 35.4, 0.56, TILE.GOLD_BLOCK],
+        [90.8, 37.4, 35.4, 0.56, TILE.DIAMOND_ORE],
+      ];
+      for (const [sx, sy, sz, rad, gemTile] of shardSpecs) {
+        skyShardBatch.addBox(sx - rad, sy - rad * 0.9, sz - rad, sx + rad, sy + rad * 0.45, sz + rad, allT(TILE.STONE), 0.85, 0.0);
+        skyShardBatch.addBox(sx - rad * 0.6, sy + rad * 0.45, sz - rad * 0.6, sx + rad * 0.6, sy + rad * 1.45, sz + rad * 0.6, allT(gemTile), 1.0, 0.92);
+        skyShardBatch.addBox(sx - 0.12, sy - rad * 1.55, sz - 0.12, sx + 0.12, sy - rad * 0.9, sz + 0.12, allT(TILE.GLOWSTONE), 1.0, 1.0);
+      }
+
       // Dynamic Boat (centered at origin)
       const boatBatch = new MeshBatcher();
       const plankT = [TILE.OAK_PLANKS, TILE.OAK_PLANKS, TILE.OAK_PLANKS, TILE.OAK_PLANKS, TILE.OAK_PLANKS, TILE.OAK_PLANKS];
@@ -2718,6 +2780,9 @@ class MeshBatcher {
         solid: solidBatcher.upload(gl),
         water: waterBatcher.upload(gl),
         sign: signBatch.upload(gl),
+        skyIsleWest: skyIsleWestBatch.upload(gl),
+        skyIsleEast: skyIsleEastBatch.upload(gl),
+        skyShards: skyShardBatch.upload(gl),
         boat: boatBatch.upload(gl),
         galleon: galleonBatch.upload(gl),
         sheepParts,
@@ -3451,6 +3516,26 @@ function compileShader(type: number, src: string) {
             );
           }
         }
+        // Floating Sky Citadel Emerald/Amethyst Shrine Dust
+        const skySporeSpots: [number, number, number, [number, number, number]][] = [
+          [42.2, 41.2, 34.6, [0.35, 0.98, 0.62]],
+          [85.8, 41.5, 34.6, [0.78, 0.42, 1.0]],
+          [64.0, 42.0, 34.8, [1.0, 0.90, 0.52]],
+        ];
+        for (const [sx, sy, sz, col] of skySporeSpots) {
+          if (Math.random() < 0.24) {
+            spawnParticle(
+              sx + (Math.random() - 0.5) * (sx === 64 ? 14 : 3.4),
+              sy + (Math.random() - 0.5) * 1.6,
+              sz + (Math.random() - 0.5) * 2.0,
+              (Math.random() - 0.5) * 0.25,
+              0.18 + Math.random() * 0.25,
+              (Math.random() - 0.5) * 0.25,
+              1.9 + Math.random(),
+              col[0], col[1], col[2], 0.85, 11
+            );
+          }
+        }
       }
 
       // Update Firework Rockets
@@ -3519,7 +3604,7 @@ function compileShader(type: number, src: string) {
 
   const camPresets: Record<CamPresetKey, { yaw: number; pitch: number; dist: number; target: [number, number, number] }> = {
     overview: { yaw: 0.05, pitch: 0.33, dist: 76, target: [64.0, 19.0, 62.0] },
-    sign:     { yaw: 0.04, pitch: 0.11, dist: 42, target: [64.0, 41.2, 34.5] },
+    sign:     { yaw: 0.04, pitch: 0.11, dist: 48, target: [64.0, 41.0, 34.5] },
     cove:     { yaw: 0.32, pitch: 0.30, dist: 26, target: [64.0, 10.5, 92.0] },
     cave:     { yaw: 0.72, pitch: 0.28, dist: 22, target: [90.0, 12.0, 77.0] },
     tower:    { yaw: 2.35, pitch: 0.28, dist: 24, target: [34.0, 25.0, 44.0] },
@@ -3950,8 +4035,11 @@ function compileShader(type: number, src: string) {
   function renderEntities(t: number) {
     const drawPart = (b: UploadedBatch[], m: Float32Array<ArrayBufferLike>) => drawBatches(b, [0, 0, 0], m as Float32Array<ArrayBuffer>);
 
-    // Floating HACKTONIX Sky Crest hovering smoothly above Mount Hacktonix
+    // Floating HACKTONIX Sky Crest + Flanking Sky Citadel Ruins & Drifting Crystal Shards
     drawPart(meshes.sign, mat4Transform(0, Math.sin(t * 1.45) * 0.34, 0, 0, 0, 0));
+    drawPart(meshes.skyIsleWest, mat4Transform(0, Math.sin(t * 1.15 + 0.9) * 0.42, 0, 0, 0, 0));
+    drawPart(meshes.skyIsleEast, mat4Transform(0, Math.sin(t * 1.25 + 2.4) * 0.46, 0, 0, 0, 0));
+    drawPart(meshes.skyShards, mat4Transform(0, Math.sin(t * 1.65 + 4.1) * 0.52, 0, 0, 0, 0));
 
     const bobY = WATER_LEVEL + 0.72 + Math.sin(t * 2.1) * 0.055;
     drawPart(meshes.boat, mat4Transform(66.5, bobY, 98.5, Math.sin(t * 1.7) * 0.04, 0.15, Math.cos(t * 1.4) * 0.045));
@@ -4139,7 +4227,7 @@ function compileShader(type: number, src: string) {
           { yaw: 0.25, pitch: 0.26, dist: 34, target: [64.0, 12.0, 92.0] },
           { yaw: -0.35, pitch: 0.28, dist: 28, target: [64.0, 15.0, 68.0] },
           { yaw: 0.38, pitch: 0.22, dist: 29, target: [52.0, 20.0, 52.0] },
-          { yaw: 0.05, pitch: 0.11, dist: 42, target: [64.0, 41.2, 34.5] },
+          { yaw: 0.05, pitch: 0.11, dist: 48, target: [64.0, 41.0, 34.5] },
         ];
         const seg = Math.min(wps.length - 2, Math.floor(prog * (wps.length - 1)));
         const u = Math.max(0, Math.min(1, prog * (wps.length - 1) - seg));
