@@ -144,29 +144,31 @@ export const WORLD_FS = `
     vec3 viewDir = normalize(uCamPos - vWorldPos);
     vec3 nNorm = normalize(vNorm);
 
-    // 5. Layered Voxel Clouds (coral-pink & gold undersides at Sunset, aurora tint at Night)
+    // 5. Layered Voxel Clouds (coral-pink & gold undersides at Sunset, deep translucent indigo with silver-blue rim at Night)
     if (vWater > 4.5 && vWater < 5.5) {
       vec3 dayC = mix(vec3(0.88, 0.94, 0.99), vec3(1.0, 0.99, 0.96), clamp(nNorm.y * 0.5 + 0.5, 0.0, 1.0));
       vec3 underCol = mix(vec3(0.98, 0.48, 0.44), vec3(1.0, 0.78, 0.36), smoothstep(-0.3, 0.5, nNorm.x));
       vec3 sunsetC = mix(underCol, vec3(1.0, 0.86, 0.72), smoothstep(-0.2, 0.9, nNorm.y));
-      vec3 nightC = mix(vec3(0.14, 0.18, 0.34), vec3(0.24, 0.38, 0.48), clamp(nNorm.y * 0.5 + 0.5, 0.0, 1.0));
+      vec3 nightC = mix(vec3(0.06, 0.09, 0.22), vec3(0.22, 0.34, 0.56), smoothstep(-0.1, 0.95, nNorm.y));
       vec3 cCol = mix(dayC, sunsetC, uSunsetAmount);
       cCol = mix(cCol, nightC, uNightAmount);
       cCol = mix(cCol, vec3(0.45, 0.50, 0.58), uRainAmount * 0.75);
       cCol += uFwCol0 * fwContrib(vWorldPos, nNorm, uFwPos0, uFwCol0, 0.0, viewDir) * 0.7;
       cCol += uFwCol1 * fwContrib(vWorldPos, nNorm, uFwPos1, uFwCol1, 0.0, viewDir) * 0.7;
       cCol += uFwCol2 * fwContrib(vWorldPos, nNorm, uFwPos2, uFwCol2, 0.0, viewDir) * 0.7;
-      gl_FragColor = vec4(cCol, 0.90);
+      float cloudAlpha = mix(0.86, 0.42, uNightAmount);
+      gl_FragColor = vec4(cCol, cloudAlpha);
       return;
     }
 
-    // 4. Animated Waterfall Cascade
+    // 4. Animated Waterfall Cascade (subtle pale-cyan moonlit shimmer at Night)
     if (vWater > 3.5 && vWater < 4.5) {
       float foam = 0.85 + 0.15 * sin(vTime * 8.0 + vWorldPos.y * 2.4);
       vec3 wfDay = mix(tex.rgb * (uAmbientColor + uSunColor * 0.55), vec3(0.86, 0.96, 1.0), 0.35);
-      vec3 wfNight = mix(vec3(0.16, 0.32, 0.48), vec3(0.42, 0.82, 0.86), 0.42);
-      vec3 wfCol = mix(wfDay, wfNight, uNightAmount * 0.75) * foam;
-      gl_FragColor = vec4(wfCol, 0.84);
+      float moonShimmer = 0.84 + 0.16 * sin(vTime * 5.2 + vWorldPos.y * 1.9);
+      vec3 wfNight = mix(vec3(0.18, 0.42, 0.58), vec3(0.38, 0.86, 0.94), 0.52) * moonShimmer;
+      vec3 wfCol = mix(wfDay, wfNight, uNightAmount * 0.82) * foam;
+      gl_FragColor = vec4(wfCol, 0.86);
       return;
     }
 
@@ -259,15 +261,15 @@ export const WORLD_FS = `
     float igniteGate = smoothstep(0.0, 0.22, uDuskProgress - clamp((vWorldPos.y - 9.0) / 26.0, 0.0, 0.78));
     float bl = blRaw > 0.001 ? pow(blRaw, 1.28) * flicker * (0.28 + 1.38 * igniteGate * (0.55 + 0.65 * nightBoost)) : 0.0;
 
-    vec3 ptCol = vec3(1.42, 0.86, 0.32);
+    vec3 ptCol = vec3(1.16, 0.72, 0.28);
     if (vWorldPos.x < 54.0 && vWorldPos.z > 74.0 && vWorldPos.z < 90.0) {
-      ptCol = vec3(1.02, 0.44, 1.48);
+      ptCol = vec3(0.92, 0.40, 1.28);
     } else if (vWorldPos.x > 102.0 || vWorldPos.y > 28.0) {
-      ptCol = vec3(0.32, 1.22, 1.28);
+      ptCol = vec3(0.28, 1.02, 1.08);
     }
-    vec3 torchGlow = tex.rgb * ptCol * (bl * 1.42);
-    float bloom = blRaw > 0.65 ? pow((blRaw - 0.65) / 0.35, 1.7) * (0.16 + 0.55 * nightBoost) * igniteGate : 0.0;
-    litColor = max(litColor, torchGlow * 0.92) + torchGlow * 0.42 + ptCol * bloom;
+    vec3 torchGlow = tex.rgb * ptCol * (bl * 1.06);
+    float bloom = blRaw > 0.68 ? pow((blRaw - 0.68) / 0.32, 1.7) * (0.11 + 0.36 * nightBoost) * igniteGate : 0.0;
+    litColor = max(litColor, torchGlow * 0.78) + torchGlow * 0.28 + ptCol * bloom;
 
     // Walk Mode Cozy Handheld Lantern Light
     if (uPlayerLightOn > 0.5) {
@@ -393,6 +395,10 @@ export const WORLD_FS = `
       finalRGB = mix(finalRGB, finalRGB * vec3(0.62, 0.84, 1.10), 0.55);
     }
 
+    // ACES Filmic Tone Mapping (keeps voxel edges crisp and prevents neon/golden hotspots from blowing out to white)
+    vec3 x = finalRGB * 0.90;
+    finalRGB = clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+
     float alpha = (vWater > 0.5 && vWater < 1.5) ? mix(0.68, 0.84, uNightAmount) : 1.0;
     gl_FragColor = vec4(finalRGB, alpha);
   }
@@ -506,38 +512,39 @@ export const SKY_FS = `
       }
     }
 
-    // Oversized Glowing Crescent Moon Low on the Horizon (Night)
+    // Framed Crescent Moon tucked cleanly into the open sky gap above HACKTONIX 27 (Night)
     if (starVis > 0.04) {
-      vec3 moonDir = normalize(vec3(-0.34, 0.23, -0.91));
+      vec3 moonDir = normalize(vec3(-0.16, 0.17, -0.97));
       float md = dot(dir, moonDir);
       if (md > 0.0) {
         vec3 mRight = normalize(cross(vec3(0.0, 1.0, 0.0), moonDir));
         vec3 mUp = cross(moonDir, mRight);
         vec2 mPos = vec2(dot(dir - moonDir, mRight), dot(dir - moonDir, mUp));
         float distMain = length(mPos);
-        float distCut = length(mPos - vec2(0.052, 0.032));
-        float crescent = smoothstep(0.125, 0.114, distMain) * smoothstep(0.095, 0.108, distCut);
-        float moonHalo = exp(-distMain * 8.5) * 0.48;
+        float distCut = length(mPos - vec2(0.040, 0.024));
+        float crescent = smoothstep(0.096, 0.086, distMain) * smoothstep(0.072, 0.084, distCut);
+        float moonHalo = exp(-distMain * 10.0) * 0.44;
         sky += vec3(0.62, 0.78, 1.0) * moonHalo * starVis;
         sky = mix(sky, vec3(0.96, 0.98, 1.0), crescent * starVis);
       }
     }
 
-    // Slow-Rippling Translucent Teal & Violet Aurora Ribbon Arcing Behind HACKTONIX 27
+    // Silky Curved Translucent Teal & Violet Aurora Ribbon (soft feathered alpha, zero vertical bars)
     float aurStrength = max(uNightAmount, uMistFocus * 0.28);
     if (aurStrength > 0.04 && dir.y > 0.02 && uRainAmount < 0.78) {
-      float ribbonCurve = 0.24 + 0.08 * sin(dir.x * 4.5 + uTime * 0.25) + 0.05 * cos(dir.x * 7.2 - uTime * 0.18);
-      float ribbonMask = exp(-pow((dir.y - ribbonCurve) / 0.11, 2.0));
-      float curtains = smoothstep(0.15, 0.92, sin(dir.x * 11.5 + sin(dir.z * 5.0 + uTime * 0.35) + uTime * 0.42) * 0.5 + 0.5);
+      float ribbonCurve = 0.22 + 0.07 * sin(dir.x * 2.4 + uTime * 0.20) + 0.04 * cos(dir.x * 3.8 - uTime * 0.14);
+      float ribbonMask = exp(-pow((dir.y - ribbonCurve) / 0.16, 2.0));
+      float horizonFeather = smoothstep(0.02, 0.15, dir.y);
+      float silkWave = 0.68 + 0.32 * sin(dir.x * 2.2 + dir.z * 1.6 + uTime * 0.26);
       float northBias = smoothstep(0.25, -0.35, dir.z);
-      vec3 nightAur = mix(vec3(0.10, 0.90, 0.76), vec3(0.60, 0.34, 0.96), 0.5 + 0.5 * sin(dir.x * 4.2 + uTime * 0.34));
-      vec3 dayAur = mix(vec3(0.36, 0.88, 0.80), vec3(0.76, 0.60, 0.96), 0.5 + 0.5 * sin(dir.x * 3.2 - uTime * 0.22));
+      vec3 nightAur = mix(vec3(0.10, 0.88, 0.76), vec3(0.58, 0.34, 0.94), 0.5 + 0.5 * sin(dir.x * 2.6 + uTime * 0.28));
+      vec3 dayAur = mix(vec3(0.36, 0.88, 0.80), vec3(0.76, 0.60, 0.96), 0.5 + 0.5 * sin(dir.x * 2.4 - uTime * 0.20));
       vec3 aurCol = mix(dayAur, nightAur, uNightAmount);
-      float aurAlpha = ribbonMask * (0.45 + 0.55 * curtains) * mix(0.35, 1.0, northBias * uNightAmount + (1.0 - uNightAmount) * 0.5);
-      sky += aurCol * aurAlpha * aurStrength * (1.0 - uRainAmount * 0.8) * mix(0.15, 0.62, uNightAmount);
+      float aurAlpha = ribbonMask * horizonFeather * silkWave * mix(0.35, 1.0, northBias * uNightAmount + (1.0 - uNightAmount) * 0.5);
+      sky += aurCol * aurAlpha * aurStrength * (1.0 - uRainAmount * 0.8) * mix(0.14, 0.52, uNightAmount);
     }
 
-    // Soft Drifting Atmospheric Sky Clouds (Coral-pink & Gold undersides at Sunset!)
+    // Soft Drifting Atmospheric Sky Clouds (Coral-pink & Gold at Sunset, deep translucent indigo at Night)
     if (dir.y > 0.03) {
       vec2 cUV = dir.xz / (dir.y + 0.16) * 1.4 + vec2(uTime * 0.014, uTime * 0.005);
       float cn = skyNoise(cUV) * 0.65 + skyNoise(cUV * 2.2 - vec2(uTime * 0.008)) * 0.35;
@@ -545,8 +552,8 @@ export const SKY_FS = `
       vec3 dayCloud = mix(vec3(0.88, 0.94, 0.99), vec3(1.0, 0.95, 0.86), clamp(dot(dir, sDir) * 0.5 + 0.5, 0.0, 1.0));
       vec3 sunsetCloud = mix(vec3(0.98, 0.48, 0.44), vec3(1.0, 0.78, 0.38), clamp(dot(dir, sDir) * 0.5 + 0.5, 0.0, 1.0));
       vec3 cloudCol = mix(dayCloud, sunsetCloud, uSunsetAmount);
-      cloudCol = mix(cloudCol, vec3(0.16, 0.21, 0.36), uNightAmount);
-      sky = mix(sky, cloudCol, cMask * (0.48 - uNightAmount * 0.24));
+      cloudCol = mix(cloudCol, vec3(0.08, 0.12, 0.26), uNightAmount);
+      sky = mix(sky, cloudCol, cMask * (0.48 - uNightAmount * 0.32));
     }
 
     // Distant Misty Horizon Archipelago Silhouettes

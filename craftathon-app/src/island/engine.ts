@@ -449,7 +449,8 @@ export function initMinecraftWorld(
       }
       for (const [mx, my, mz] of [[109.5, 9.5, 56.5], [110.5, 9.6, 57.6], [109.8, 9.7, 58.8]]) {
         if (Math.random() < 0.62) {
-          spawnParticle(mx + (Math.random() - 0.5) * 1.1, my + Math.random() * 0.6, mz + (Math.random() - 0.5) * 1.1, (Math.random() - 0.5) * 0.55, 1.05 + Math.random() * 0.85, (Math.random() - 0.5) * 0.55, 1.7 + Math.random() * 0.5, 0.94, 0.98, 1.0, 0.68, 30);
+          const isN = atm.nightT > 0.35;
+          spawnParticle(mx + (Math.random() - 0.5) * 1.1, my + Math.random() * 0.6, mz + (Math.random() - 0.5) * 1.1, (Math.random() - 0.5) * 0.55, 1.05 + Math.random() * 0.85, (Math.random() - 0.5) * 0.55, 1.7 + Math.random() * 0.5, isN ? 0.62 : 0.94, isN ? 0.94 : 0.98, 1.0, isN ? 0.74 : 0.68, 30);
         }
       }
       // Tracks biome pink petals
@@ -972,7 +973,7 @@ export function initMinecraftWorld(
     drawPart(meshes.skyIsleEast, mat4Transform(0, Math.sin(t * 1.25 + 2.4) * 0.46, 0, 0, 0, 0));
     drawPart(meshes.skyShards, mat4Transform(0, Math.sin(t * 1.65 + 4.1) * 0.52, 0, 0, 0, 0));
 
-    drawPart(meshes.clouds, mat4Transform(Math.sin(t * 0.032) * 32, 0, Math.sin(t * 0.024) * 10, 0, 0, 0));
+    // Clouds moved to translucent pass below so night clouds melt softly into starfield
 
     // Prizes Pavilion Golden Trophy centerpiece hovering & slowly spinning above roof
     drawPart(meshes.trophy, mat4Transform(80.0, 17.6 + Math.sin(t * 1.9) * 0.25, 82.0, 0, t * 0.85, 0));
@@ -1407,6 +1408,7 @@ export function initMinecraftWorld(
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);
+    drawBatches(meshes.clouds, [0, 0, 0], mat4Transform(Math.sin(t * 0.032) * 32, 0, Math.sin(t * 0.024) * 10, 0, 0, 0) as Float32Array<ArrayBuffer>);
     drawBatches(meshes.water, [0, 0, 0], IDENTITY_MAT);
     gl.disable(gl.CULL_FACE);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
@@ -1540,7 +1542,7 @@ export function initMinecraftWorld(
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, bloomA.tex);
       gl.uniform1i(locComp.uBloom, 1);
-      gl.uniform1f(locComp.uStrength, 0.42 + Math.max(atm.nightT, atm.sunsetT * 0.88) * 0.38);
+      gl.uniform1f(locComp.uStrength, 0.28 + Math.max(atm.nightT, atm.sunsetT * 0.85) * 0.24);
       gl.enableVertexAttribArray(locComp.aPos);
       gl.vertexAttribPointer(locComp.aPos, 2, gl.FLOAT, false, 0, 0);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
