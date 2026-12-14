@@ -270,15 +270,15 @@ export const WORLD_FS = `
     } else if (vWorldPos.x > 102.0 || vWorldPos.y > 28.0) {
       ptCol = vec3(0.24, 0.92, 0.98);
     }
-    vec3 torchGlow = tex.rgb * ptCol * (bl * 0.78) * vShade;
-    float bloom = blRaw > 0.80 ? pow((blRaw - 0.80) / 0.20, 1.8) * (0.06 + 0.18 * nightBoost) * igniteGate : 0.0;
+    vec3 torchGlow = tex.rgb * ptCol * (bl * 0.44) * vShade;
+    float bloom = blRaw > 0.88 ? pow((blRaw - 0.88) / 0.12, 1.8) * (0.02 + 0.06 * nightBoost) * igniteGate : 0.0;
     litColor += torchGlow + ptCol * bloom;
 
-    // Walk Mode Cozy Handheld Lantern Light
+    // Walk Mode Subtle Cozy Handheld Lantern Light (warms nearby blocks without blowing out wood/chests)
     if (uPlayerLightOn > 0.5) {
       float dPl = length(vWorldPos - uPlayerLightPos);
-      float plFalloff = pow(clamp(1.0 - dPl / 9.8, 0.0, 1.0), 1.6);
-      litColor += tex.rgb * vec3(1.15, 0.78, 0.36) * plFalloff * (0.45 + 0.75 * nightBoost);
+      float plFalloff = pow(clamp(1.0 - dPl / 7.5, 0.0, 1.0), 1.8);
+      litColor += tex.rgb * vec3(0.42, 0.28, 0.14) * plFalloff * (0.18 + 0.36 * nightBoost);
     }
 
     // Dynamic Firework Point-Light Flashes lighting up terrain, water & clouds
@@ -306,7 +306,7 @@ export const WORLD_FS = `
       litColor = mix(litColor, sunsetWaterCol, uSunsetAmount * 0.86);
       vec3 nightWaterCol = litColor * vec3(0.14, 0.20, 0.38);
       litColor = mix(litColor, nightWaterCol, uNightAmount * 0.88);
-      litColor += vec3(1.25, 0.78, 0.30) * bl * (0.45 + 0.85 * max(uNightAmount, uSunsetAmount * 0.7));
+      litColor += vec3(0.58, 0.36, 0.14) * bl * (0.20 + 0.35 * max(uNightAmount, uSunsetAmount * 0.65));
 
       vec3 wNorm = vec3(0.0, 1.0, 0.0);
       if (uQuality > 0.5) {
@@ -399,7 +399,7 @@ export const WORLD_FS = `
     }
 
     // ACES Filmic Tone Mapping (keeps voxel edges crisp and prevents neon/golden hotspots from blowing out to white)
-    vec3 x = finalRGB * 0.90;
+    vec3 x = finalRGB * 0.84;
     finalRGB = clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
 
     float alpha = (vWater > 0.5 && vWater < 1.5) ? mix(0.68, 0.84, uNightAmount) : 1.0;
