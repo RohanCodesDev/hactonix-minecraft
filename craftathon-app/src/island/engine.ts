@@ -626,7 +626,7 @@ export function initMinecraftWorld(
     customBlocks.push({ x: px, y: py, z: pz, kind });
     if (customBlocks.length > 24) customBlocks.shift();
     try { window.localStorage.setItem("hacktonix_custom_blocks", JSON.stringify(customBlocks)); } catch { /* ignore */ }
-    sfx.click();
+    sfx.blockPlace();
     callbacks.onCustomBlockCount?.(customBlocks.length);
   }
 
@@ -686,6 +686,7 @@ export function initMinecraftWorld(
   });
 
   const onKeyDown = (e: KeyboardEvent) => {
+    sfx.unlock();
     const st = stateRef.current;
     if (e.code === "Escape" && st.siteMode === "world") { callbacks.onExitToHero(); return; }
     if (st.siteMode !== "world") return;
@@ -695,6 +696,13 @@ export function initMinecraftWorld(
       tourTime = 0;
       const nextWalk = !st.walkMode;
       if (nextWalk) resetPlayerForWalk();
+      else {
+        const s = camPresets.overview;
+        cam.yaw = player.yaw + Math.PI; cam.pitch = 0.22; cam.dist = 36;
+        cam.target = [player.x, player.y + 4, player.z];
+        camGoal.yaw = s.yaw; camGoal.pitch = s.pitch; camGoal.dist = s.dist;
+        camGoal.target = [...s.target] as [number, number, number];
+      }
       callbacks.onToggleWalk(nextWalk);
       e.preventDefault();
     } else if (e.code === "KeyE" && st.walkMode) {
@@ -718,6 +726,7 @@ export function initMinecraftWorld(
   let lastMX = 0, lastMY = 0;
   const onContextMenu = (e: MouseEvent) => e.preventDefault();
   const onMouseDown = (e: MouseEvent) => {
+    sfx.unlock();
     tourTime = 0;
     dragMode = stateRef.current.walkMode ? "look" : e.button === 2 || e.shiftKey ? "pan" : "orbit";
     lastMX = e.clientX; lastMY = e.clientY; hasHoverPos = true;
@@ -763,6 +772,7 @@ export function initMinecraftWorld(
   };
   let lastTouchDist = 0;
   const onTouchStart = (e: TouchEvent) => {
+    sfx.unlock();
     tourTime = 0;
     if (e.touches.length === 1) {
       dragMode = stateRef.current.walkMode ? "look" : "orbit";
@@ -807,6 +817,14 @@ export function initMinecraftWorld(
     return false;
   }
 
+  const getUnderSurface = (): "grass" | "sand" | "wood" | "stone" => {
+    const under = getB(Math.floor(player.x), Math.floor(player.y - 0.35), Math.floor(player.z));
+    return under === B.SAND || under === B.SANDSTONE ? "sand"
+      : under === B.OAK_PLANKS || under === B.OAK_LOG ? "wood"
+      : under === B.STONE || under === B.COBBLESTONE || under === B.STONE_BRICKS || under === B.DEEPSLATE_BRICKS ? "stone"
+      : "grass";
+  };
+
   let wasInWater = false;
   let stepAccum = 0;
   function updatePlayer(dt: number) {
@@ -814,6 +832,8 @@ export function initMinecraftWorld(
     const inWater = getB(Math.floor(player.x), Math.floor(player.y + 0.5), Math.floor(player.z)) === B.WATER;
     if (inWater && !wasInWater) sfx.splash();
     wasInWater = inWater;
+    const prevOnGround = player.onGround;
+    const prevVy = player.vy;
     const moveSpeed = inWater ? 3.2 : 5.2;
     let mx = 0, mz = 0;
     const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw);
@@ -848,18 +868,16 @@ export function initMinecraftWorld(
     else if (player.vy > 0 && collidesAt(player.x, nextY, player.z)) { player.vy = 0; }
     else { player.y = Math.max(1.5, nextY); player.onGround = false; }
 
+    if (!prevOnGround && player.onGround && !inWater && prevVy < -3.5) {
+      sfx.land(getUnderSurface(), Math.min(1, -prevVy / 13));
+    }
+
     if (mLen > 0.001 && player.onGround && !inWater) {
       walkBobPhase += dt * 10.5;
       stepAccum += moveSpeed * dt;
       if (stepAccum >= 1.75) {
         stepAccum = 0;
-        const under = getB(Math.floor(player.x), Math.floor(player.y - 0.35), Math.floor(player.z));
-        const surf: "grass" | "sand" | "wood" | "stone" =
-          under === B.SAND || under === B.SANDSTONE ? "sand"
-          : under === B.OAK_PLANKS || under === B.OAK_LOG ? "wood"
-          : under === B.STONE || under === B.COBBLESTONE || under === B.STONE_BRICKS || under === B.DEEPSLATE_BRICKS ? "stone"
-          : "grass";
-        sfx.step(surf);
+        sfx.step(getUnderSurface());
       }
     } else {
       stepAccum = 0.9;
@@ -1127,7 +1145,7 @@ export function initMinecraftWorld(
   resize();
 
   let rafId = 0, lastTime = performance.now(), lastNearId: LandmarkId | null = null;
-  let ambientAccum = 0, humAccum = 0;
+  let ambientAccum = 0, humAccum = 0, thunderCooldown = 0;
 
   // Catmull-Rom Tour Waypoints (6 scenic beats)
   const tourWaypoints = [
@@ -1248,18 +1266,104 @@ export function initMinecraftWorld(
     const projView = mat4Mul(proj, view);
     const invProjView = mat4Invert(projView);
 
-    // Ambient soundscape, Relic collection + Crystalline Proximity Hum, RPG Compass Update
+    // Spatial Web Audio Ambience, Wildlife & Environment Triggers
+    const calcPan = (sx: number, sy: number, sz: number) => {
+      const dx = sx - eye[0], dy = sy - eye[1], dz = sz - eye[2];
+      const d = Math.hypot(dx, dy, dz) || 1;
+      return Math.max(-0.85, Math.min(0.85, (dx * view[0] + dy * view[4] + dz * view[8]) / d));
+    };
+
     if (st.siteMode === "world") {
+      // Nearest Waterfall, Portal & Bee positions for continuous spatial loops
+      let wfDist = 999, wfCoord: [number, number, number] = [110, 14, 57];
+      for (const wp of waterfallPositions) {
+        const d = Math.hypot(wp[0] - eye[0], wp[1] - eye[1], wp[2] - eye[2]);
+        if (d < wfDist) { wfDist = d; wfCoord = [wp[0], wp[1], wp[2]]; }
+      }
+      let pDist = 999, pCoord: [number, number, number] = [46, 13, 82];
+      for (const pp of portalPositions) {
+        const d = Math.hypot(pp[0] - eye[0], pp[1] - eye[1], pp[2] - eye[2]);
+        if (d < pDist) { pDist = d; pCoord = [pp[0], pp[1], pp[2]]; }
+      }
+      let beeDist = 999, beeCoord: [number, number, number] = [52, 13, 57];
+      if (atm.nightT < 0.45 && rainBlend < 0.4) {
+        for (const b of bees) {
+          const d = Math.hypot(b.ax - eye[0], b.ay - eye[1], b.az - eye[2]);
+          if (d < beeDist) { beeDist = d; beeCoord = [b.ax, b.ay, b.az]; }
+        }
+      }
+      const centerHoriz = Math.hypot(eye[0] - 80, eye[2] - 82);
+      const lowAlt = Math.max(0.18, 1 - Math.max(0, eye[1] - 10) / 48);
+      const oceanGain = lowAlt * (centerHoriz > 32 ? 0.85 : 0.40);
+
+      sfx.updateAmbience({
+        active: true,
+        underwater: underwater > 0.5,
+        waterfallGain: Math.max(0, Math.min(1, 1 - (wfDist - 8) / 72)),
+        waterfallPan: calcPan(wfCoord[0], wfCoord[1], wfCoord[2]),
+        oceanGain,
+        rainGain: rainBlend,
+        portalGain: Math.max(0, Math.min(1, 1 - (pDist - 4) / 34)),
+        portalPan: calcPan(pCoord[0], pCoord[1], pCoord[2]),
+        beeGain: Math.max(0, Math.min(1, 1 - (beeDist - 2) / 15)),
+        beePan: calcPan(beeCoord[0], beeCoord[1], beeCoord[2]),
+      });
+
+      thunderCooldown = Math.max(0, thunderCooldown - dt);
       ambientAccum += dt;
-      if (ambientAccum >= 2.2) {
-        ambientAccum = -Math.random() * 0.9;
-        const ax = st.walkMode ? player.x : cam.target[0];
-        const az = st.walkMode ? player.z : cam.target[2];
-        const nearWaterfall = waterfallPositions.some(([wx, , wz]) => Math.hypot(ax - wx, az - wz) < 18);
-        const nearPortal = portalPositions.some(([px, , pz]) => Math.hypot(ax - px, az - pz) < 12);
-        const zone: "ocean" | "forest" | "waterfall" | "portal" =
-          nearWaterfall ? "waterfall" : nearPortal ? "portal" : az > 64 && az < 104 ? "forest" : "ocean";
-        sfx.ambientPulse(zone, atm.nightT > 0.45);
+      if (ambientAccum >= 1.1) {
+        ambientAccum = -Math.random() * 1.1;
+
+        if (underwater > 0.5) {
+          sfx.bubble(0.8);
+        } else {
+          // Nearby Animals (Sheep & Pigs)
+          let closestMob: { kind: string; x: number; y: number; z: number; d: number } | null = null;
+          for (const m of landMobs) {
+            const d = Math.hypot(m.x - eye[0], m.y - eye[1], m.z - eye[2]);
+            if (d < 42 && (!closestMob || d < closestMob.d)) {
+              closestMob = { kind: m.kind, x: m.x, y: m.y, z: m.z, d };
+            }
+          }
+          // Nearby Campfires
+          let closestFire: { x: number; y: number; z: number; d: number } | null = null;
+          for (const [cx, cy, cz] of campfirePositions) {
+            const d = Math.hypot(cx - eye[0], cy - eye[1], cz - eye[2]);
+            if (d < 30 && (!closestFire || d < closestFire.d)) closestFire = { x: cx, y: cy, z: cz, d };
+          }
+          // Nearby Crystals (Sponsors bay / Citadel summit)
+          let closestCrystal: { x: number; y: number; z: number; d: number } | null = null;
+          for (const [qx, qy, qz] of cyanLightPositions) {
+            const d = Math.hypot(qx - eye[0], qy - eye[1], qz - eye[2]);
+            if (d < 28 && (!closestCrystal || d < closestCrystal.d)) closestCrystal = { x: qx, y: qy, z: qz, d };
+          }
+
+          const roll = Math.random();
+          if (rainBlend > 0.55 && thunderCooldown <= 0 && roll < 0.16) {
+            sfx.thunder(0.75 + Math.random() * 0.25);
+            thunderCooldown = 9 + Math.random() * 8;
+          } else if (closestFire && roll < 0.34) {
+            sfx.campfireCrackle(calcPan(closestFire.x, closestFire.y, closestFire.z), Math.max(0.25, 1 - closestFire.d / 30));
+          } else if (closestMob && roll < 0.58) {
+            const vol = Math.max(0.22, 1 - closestMob.d / 42);
+            const pan = calcPan(closestMob.x, closestMob.y, closestMob.z);
+            if (closestMob.kind === "sheep") sfx.sheepBleat(pan, vol);
+            else sfx.pigOink(pan, vol);
+          } else if (closestCrystal && roll < 0.72) {
+            sfx.crystalChime(calcPan(closestCrystal.x, closestCrystal.y, closestCrystal.z), Math.max(0.25, 1 - closestCrystal.d / 28));
+          } else if (atm.nightT >= 0.45 && rainBlend < 0.5) {
+            if (Math.random() < 0.22) sfx.owlHoot((Math.random() - 0.5) * 1.1, 0.75);
+            else sfx.cricket((Math.random() - 0.5) * 1.2, 0.75);
+          } else if (rainBlend < 0.5) {
+            const nearBird = birds[Math.floor(Math.random() * birds.length)];
+            const ba = t * nearBird.speed + nearBird.phase;
+            const bx = nearBird.cx + Math.cos(ba) * nearBird.rx;
+            const bz = nearBird.cz + Math.sin(ba) * nearBird.rz;
+            const pan = calcPan(bx, nearBird.cy, bz);
+            if (eye[1] > 23 || Math.random() < 0.45) sfx.seagull(pan, 0.65);
+            else sfx.birdChirp(pan, 0.75);
+          }
+        }
       }
       if (st.walkMode) {
         let minRelicDist = 999;
@@ -1341,6 +1445,8 @@ export function initMinecraftWorld(
           el.style.pointerEvents = "none";
         }
       }
+    } else {
+      sfx.stopAmbience();
     }
 
     let nearId: LandmarkId | null = null;
@@ -1589,6 +1695,7 @@ export function initMinecraftWorld(
 
   return () => {
     cancelAnimationFrame(rafId);
+    sfx.stopAmbience();
     freeTargets();
     window.removeEventListener("resize", resize);
     window.removeEventListener("keydown", onKeyDown);
