@@ -345,32 +345,29 @@ export const WORLD_FS = `
       litColor = mix(litColor, nightWaterCol, uNightAmount * 0.88);
       litColor += vec3(0.66, 0.44, 0.18) * bl * (0.24 + 0.38 * max(uNightAmount, uSunsetAmount * 0.65));
 
-      vec3 wNorm = vec3(0.0, 1.0, 0.0);
-      if (uQuality > 0.5) {
-        float rx = sin(vWorldPos.x * 2.2 + vTime * 2.5 + vWorldPos.z * 0.9) * 0.048
-                 + cos(vWorldPos.x * 4.3 - vTime * 1.9) * 0.018;
-        float rz = cos(vWorldPos.z * 2.5 - vTime * 2.1 + vWorldPos.x * 0.8) * 0.048
-                 + sin(vWorldPos.z * 4.1 + vTime * 1.7) * 0.018;
-        wNorm = normalize(vec3(rx, 1.0, rz));
-        float fresnel = pow(max(1.0 - max(dot(wNorm, viewDir), 0.0), 0.0001), 2.7);
-        vec3 skyRefl = mix(uFogColor, uSkyTop, 0.34);
-        litColor = mix(litColor, skyRefl, fresnel * 0.68 * (1.0 - uRainAmount * 0.40));
-      } else {
-        float fresnel = pow(max(1.0 - max(dot(wNorm, viewDir), 0.0), 0.0001), 3.2);
-        litColor = mix(litColor, uFogColor, fresnel * 0.44);
-      }
+      float rx = sin(vWorldPos.x * 2.2 + vTime * 2.5 + vWorldPos.z * 0.9) * 0.056
+               + cos(vWorldPos.x * 4.3 - vTime * 1.9) * 0.022;
+      float rz = cos(vWorldPos.z * 2.5 - vTime * 2.1 + vWorldPos.x * 0.8) * 0.056
+               + sin(vWorldPos.z * 4.1 + vTime * 1.7) * 0.022;
+      vec3 wNorm = normalize(vec3(rx, 1.0, rz));
+      float fresnel = pow(max(1.0 - max(dot(wNorm, viewDir), 0.0), 0.0001), 2.5);
+      vec3 skyRefl = mix(uFogColor, uSkyTop, 0.36);
+      litColor = mix(litColor, skyRefl, fresnel * mix(0.54, 0.72, uQuality) * (1.0 - uRainAmount * 0.38));
 
       vec3 H = normalize(normalize(uSunDir) + viewDir);
       float specDot = max(dot(wNorm, H), 0.0);
-      float spec = specDot > 0.001 ? pow(specDot, mix(uQuality > 0.5 ? 72.0 : 48.0, 36.0, uSunsetAmount)) : 0.0;
-      litColor += uSunColor * spec * mix(uQuality > 0.5 ? 0.78 : 0.55, 1.38, uSunsetAmount) * (1.0 - uRainAmount * 0.75);
+      float spec = specDot > 0.001 ? pow(specDot, mix(uQuality > 0.5 ? 64.0 : 44.0, 34.0, uSunsetAmount)) : 0.0;
+      litColor += uSunColor * spec * mix(uQuality > 0.5 ? 0.98 : 0.76, 1.44, uSunsetAmount) * (1.0 - uRainAmount * 0.75);
+      // Subtle shallow wave-crest shimmer so the water surface plane reads unmistakably near piers & beaches
+      float crest = smoothstep(0.62, 0.96, sin(vWorldPos.x * 1.8 - vWorldPos.z * 1.4 + vTime * 2.2) * 0.5 + 0.5);
+      litColor += mix(vec3(0.10, 0.20, 0.24), vec3(0.06, 0.10, 0.18), uNightAmount) * crest * (1.0 - uRainAmount * 0.5);
 
-      // Shoreline foam & night cyan bioluminescent ripples
+      // Crisp 1-voxel shoreline & pier-piling foam collar + night cyan bioluminescent ripples
       if (vFoliage > 0.2) {
-        float foamWave = smoothstep(0.26, 0.86, sin(vWorldPos.x * 3.1 + vWorldPos.z * 2.7 + vTime * 2.4) * 0.5 + 0.5);
-        vec3 dayFoam = vec3(0.92, 0.98, 1.0) * max(uAmbientColor * 2.1, vec3(0.55));
+        float foamWave = 0.36 + 0.64 * smoothstep(0.18, 0.86, sin(vWorldPos.x * 3.1 + vWorldPos.z * 2.7 + vTime * 2.4) * 0.5 + 0.5);
+        vec3 dayFoam = vec3(0.95, 0.99, 1.0) * max(uSunColor * 0.85 + uAmbientColor * 0.55, vec3(0.86));
         vec3 bioFoam = vec3(0.14, 0.98, 0.92);
-        litColor = mix(litColor, mix(dayFoam, bioFoam, uNightAmount * 0.92), vFoliage * foamWave * (0.64 + uNightAmount * 0.34));
+        litColor = mix(litColor, mix(dayFoam, bioFoam, uNightAmount * 0.92), vFoliage * foamWave * (0.76 + uNightAmount * 0.22));
       }
 
       // Rain expanding white ripple rings across water surface
@@ -441,7 +438,7 @@ export const WORLD_FS = `
       finalRGB = mix(finalRGB, finalRGB * vec3(0.62, 0.84, 1.10), 0.55);
     }
 
-    float waterBaseAlpha = mix(0.68, 0.84, uNightAmount);
+    float waterBaseAlpha = clamp(mix(0.74, 0.86, uNightAmount) + vFoliage * 0.16, 0.0, 1.0);
     float alpha = (vWater > 0.5 && vWater < 1.5) ? mix(waterBaseAlpha, 1.0, clamp(oceanExpFog * (1.0 - uUnderwater), 0.0, 1.0)) : 1.0;
     gl_FragColor = vec4(finalRGB, alpha);
   }

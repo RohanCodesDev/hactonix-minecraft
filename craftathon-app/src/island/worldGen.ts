@@ -961,6 +961,7 @@ export function generateIsland(): WorldData {
         if (type === "palm" && dy === 0 && Math.abs(dx) > 0 && Math.abs(dz) > 0 && Math.abs(dx) + Math.abs(dz) > 2) continue;
         const isCorner = Math.abs(dx) === r && Math.abs(dz) === r;
         if (isCorner && (dy === maxDy || rng() < 0.52)) continue;
+        if (type === "cherry" && Math.abs(dx) + Math.abs(dz) >= r * 2 - 1 && rng() < 0.56) continue;
         const cx = curX + dx, cz = curZ + dz;
         if (getB(cx, ly, cz) === B.AIR) {
           const leaf =
@@ -971,7 +972,14 @@ export function generateIsland(): WorldData {
             : type === "ancient" && rng() < 0.34 ? B.AZALEA_LEAVES
             : B.OAK_LEAVES;
           setB(cx, ly, cz, leaf);
-          if (dy === 0 && (type === "ancient" || type === "oak" || type === "cherry" || type === "warped") && (Math.abs(dx) === r || Math.abs(dz) === r) && rng() < 0.25) {
+          if (type === "cherry" && dy === 0 && Math.max(Math.abs(dx), Math.abs(dz)) >= r - 1 && rng() < 0.36) {
+            const dropLen = 1 + (rng() < 0.45 ? 1 : 0);
+            for (let dv = 1; dv <= dropLen; dv++) {
+              if (getB(cx, ly - dv, cz) === B.AIR && ly - dv > WATER_LEVEL + 1) {
+                setB(cx, ly - dv, cz, dv === dropLen ? B.PINK_PETALS : B.CHERRY_LEAVES);
+              } else break;
+            }
+          } else if (dy === 0 && (type === "ancient" || type === "oak" || type === "warped") && (Math.abs(dx) === r || Math.abs(dz) === r) && rng() < 0.25) {
             const vLen = 1 + Math.floor(rng() * 3);
             for (let v = 1; v <= vLen; v++) {
               if (getB(cx, ly - v, cz) === B.AIR && ly - v > WATER_LEVEL + 1) setB(cx, ly - v, cz, B.VINE);
@@ -1061,18 +1069,19 @@ export function generateIsland(): WorldData {
           grassFireflyPositions.push([x + 0.5, topY + 1.6, z + 0.5]);
         }
         const inCherryZone = x >= 28 && x <= 54 && z >= 68 && z <= 95;
+        const isForegroundTerrace = topY >= WATER_LEVEL + 1 && topY <= 16 && z >= 72;
         const r = rng();
-        if (inCherryZone && r < 0.15) setB(x, topY + 1, z, B.PINK_PETALS);
-        else if (r < 0.16) setB(x, topY + 1, z, B.TALL_GRASS);
-        else if (r < 0.25) setB(x, topY + 1, z, B.FERN);
-        else if (r < 0.272) setB(x, topY + 1, z, B.AZALEA_LEAVES);
-        else if (r < 0.285) setB(x, topY + 1, z, B.MOSS);
-        else if (r < 0.305) {
+        if (inCherryZone && r < 0.16) setB(x, topY + 1, z, B.PINK_PETALS);
+        else if (r < (isForegroundTerrace ? 0.20 : 0.16)) setB(x, topY + 1, z, B.TALL_GRASS);
+        else if (r < (isForegroundTerrace ? 0.34 : 0.25)) setB(x, topY + 1, z, B.FERN);
+        else if (r < (isForegroundTerrace ? 0.37 : 0.272)) setB(x, topY + 1, z, B.AZALEA_LEAVES);
+        else if (r < (isForegroundTerrace ? 0.39 : 0.285)) setB(x, topY + 1, z, B.MOSS);
+        else if (r < (isForegroundTerrace ? 0.43 : 0.305)) {
           setB(x, topY + 1, z, B.BLUE_ORCHID);
           if (Math.hypot(x - 68, z - 70) < 16 || Math.hypot(x - 100, z - 66) < 12) cyanLightPositions.push([x, topY + 1, z]);
           flowerPositions.push([x + 0.5, topY + 1.5, z + 0.5]);
-        } else if (r < 0.322) { setB(x, topY + 1, z, B.POPPY); flowerPositions.push([x + 0.5, topY + 1.5, z + 0.5]); }
-        else if (r < 0.338) { setB(x, topY + 1, z, B.DANDELION); flowerPositions.push([x + 0.5, topY + 1.5, z + 0.5]); }
+        } else if (r < (isForegroundTerrace ? 0.47 : 0.322)) { setB(x, topY + 1, z, B.POPPY); flowerPositions.push([x + 0.5, topY + 1.5, z + 0.5]); }
+        else if (r < (isForegroundTerrace ? 0.51 : 0.338)) { setB(x, topY + 1, z, B.DANDELION); flowerPositions.push([x + 0.5, topY + 1.5, z + 0.5]); }
       }
 
       if ((topBlock === B.SAND || topBlock === B.GRAVEL || topBlock === B.CLAY) && topY <= WATER_LEVEL - 1) {

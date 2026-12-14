@@ -543,6 +543,16 @@ export function buildWorldMeshes(gl: WebGLRenderingContext, wd: WorldData) {
     }
     mb.addBox(cx - 1.35, cy - 1.5, cz - 0.05, cx - 1.25, cy - 0.1, cz + 0.05, allT(TILE.DEEPSLATE_BRICKS), 0.85, 0.1);
     mb.addBox(cx - 1.52, cy - 2.05, cz - 0.22, cx - 1.08, cy - 1.5, cz + 0.22, lanternIsleT, 1.0, 1.0);
+    // 4 staggered hanging rock spikes tapering the citadel underside
+    for (const [spX, spZ, spH, spR, spTile] of [
+      [cx - 1.25, cz - 0.65, 2.6, 0.42, TILE.STONE],
+      [cx + 1.20, cz - 0.55, 2.2, 0.38, TILE.MOSSY_COBBLE],
+      [cx - 0.65, cz + 0.95, 3.1, 0.46, TILE.DEEPSLATE_BRICKS],
+      [cx + 0.95, cz + 0.85, 2.5, 0.36, TILE.STONE],
+    ] as [number, number, number, number, number][]) {
+      mb.addBox(spX - spR, cy - spH * 0.55, spZ - spR, spX + spR, cy - 0.4, spZ + spR, allT(spTile), 0.84, 0.0);
+      mb.addBox(spX - spR * 0.52, cy - spH, spZ - spR * 0.52, spX + spR * 0.52, cy - spH * 0.55, spZ + spR * 0.52, allT(TILE.DEEPSLATE_BRICKS), 0.78, 0.0);
+    }
     mb.addBox(cx - 0.9, cy - 4.7, cz + 0.3, cx - 0.2, cy - 3.9, cz + 1.0, allT(TILE.STONE), 0.78, 0.0);
     mb.addBox(cx + 0.3, cy - 5.4, cz - 0.8, cx + 0.9, cy - 4.8, cz - 0.2, allT(TILE.MOSSY_COBBLE), 0.76, 0.0);
   };
@@ -597,9 +607,14 @@ export function buildWorldMeshes(gl: WebGLRenderingContext, wd: WorldData) {
     [53.0, 38.2, 47.0, 0.56, TILE.GOLD_BLOCK],
     [107.0, 38.4, 47.0, 0.56, TILE.DIAMOND_ORE],
   ] as [number, number, number, number, number][]) {
-    skyShardBatch.addBox(sx - rad, sy - rad * 0.9, sz - rad, sx + rad, sy + rad * 0.45, sz + rad, allT(TILE.STONE), 0.85, 0.0);
+    skyShardBatch.addBox(sx - rad, sy - rad * 0.35, sz - rad, sx + rad, sy + rad * 0.45, sz + rad, allT(TILE.MOSSY_COBBLE), 0.88, 0.0);
+    skyShardBatch.addBox(sx - rad * 0.72, sy - rad * 0.95, sz - rad * 0.72, sx + rad * 0.72, sy - rad * 0.35, sz + rad * 0.72, allT(TILE.STONE), 0.82, 0.0);
+    // Staggered tapered hanging rock spikes so shards never read as flat slabs
+    skyShardBatch.addBox(sx - rad * 0.36, sy - rad * 2.15, sz - rad * 0.36, sx + rad * 0.36, sy - rad * 0.95, sz + rad * 0.36, allT(TILE.STONE), 0.78, 0.0);
+    skyShardBatch.addBox(sx - rad * 0.78, sy - rad * 1.55, sz - rad * 0.15, sx - rad * 0.28, sy - rad * 0.55, sz + rad * 0.35, allT(TILE.DEEPSLATE_BRICKS), 0.76, 0.0);
+    skyShardBatch.addBox(sx + rad * 0.24, sy - rad * 1.80, sz - rad * 0.42, sx + rad * 0.68, sy - rad * 0.60, sz + rad * 0.08, allT(TILE.STONE), 0.76, 0.0);
+    skyShardBatch.addBox(sx - rad * 0.14, sy - rad * 2.75, sz - rad * 0.14, sx + rad * 0.14, sy - rad * 2.15, sz + rad * 0.14, allT(TILE.GLOWSTONE), 1.0, 1.0);
     skyShardBatch.addBox(sx - rad * 0.6, sy + rad * 0.45, sz - rad * 0.6, sx + rad * 0.6, sy + rad * 1.45, sz + rad * 0.6, allT(gemTile), 1.0, 0.92);
-    skyShardBatch.addBox(sx - 0.12, sy - rad * 1.55, sz - 0.12, sx + 0.12, sy - rad * 0.9, sz + 0.12, allT(TILE.GLOWSTONE), 1.0, 1.0);
   }
 
   // Glowing Golden Trophy hovering above Prizes Pavilion roof
