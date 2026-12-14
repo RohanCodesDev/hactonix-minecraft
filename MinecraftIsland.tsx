@@ -1931,13 +1931,14 @@ function mulberry32(seed: number) {
       }
       setB(62, WATER_LEVEL + 3, 54, B.EMERALD_BLOCK); setB(63, WATER_LEVEL + 2, 54, B.CRYING_OBSIDIAN);
       setB(61, WATER_LEVEL + 1, 56, B.GLOWSTONE); cyanLightPositions.push([62, WATER_LEVEL + 3, 54], [61, WATER_LEVEL + 1, 56]);
-      // Dark boulders & churning white foam blocks framing the waterfall splash bases
-      for (const [bx, bz, bh] of [[65, 59, 2], [70, 60, 2], [66, 62, 1], [107, 58, 2], [112, 59, 2]]) {
+      // Dark boulders & churning white foam blocks framing the waterfall splash bases & ocean outlet
+      for (const [bx, bz, bh] of [[65, 59, 2], [70, 60, 2], [66, 62, 1], [107, 58, 2], [112, 59, 2], [110, 62, 2], [71, 110, 2], [77, 111, 2]]) {
         for (let y = WATER_LEVEL; y <= WATER_LEVEL + bh; y++) setB(bx, y, bz, (bx + y) % 2 === 0 ? B.DEEPSLATE_BRICKS : B.COBBLESTONE);
       }
-      for (const [fx, fz] of [[66, 59], [67, 60], [68, 60], [69, 59], [108, 58], [109, 59], [110, 59], [111, 58]]) {
+      for (const [fx, fz] of [[66, 59], [67, 60], [68, 60], [69, 59], [108, 58], [109, 59], [110, 59], [111, 58], [73, 111], [75, 111]]) {
         setB(fx, WATER_LEVEL, fz, B.SNOW);
       }
+      waterfallPositions.push([109.5, 9.2, 59.5], [110.5, 9.2, 60.0], [74.5, 9.0, 111.5]);
 
       // 3c. Enterable Glowing Amethyst & Glowberry Cave right beside Main Waterfall Pool (x=76..86, z=56..67)
       for (const [cx, cy, cz, rx, ry, rz] of [
@@ -1997,15 +1998,15 @@ function mulberry32(seed: number) {
         }
       }
 
-      // 4. Wide Beach Harbor Pier (full seabed pilings, crates/barrels, moored boat), Right-Shore Campfire & Sea Stacks
+      // 4. Wide Beach Harbor Pier anchored solidly to dry sand (z=104..123), crates/barrels, moored sailboat & Sea Stacks
       const dockY = WATER_LEVEL + 1;
-      for (let z = 111; z <= 123; z++) {
+      for (let z = 104; z <= 123; z++) {
         for (let x = 78; x <= 81; x++) {
           setB(x, dockY, z, B.OAK_PLANKS);
           setB(x, dockY + 1, z, B.AIR);
         }
       }
-      for (const pz of [112, 115, 118, 121, 123]) {
+      for (const pz of [105, 108, 112, 115, 118, 121, 123]) {
         for (const px of [78, 81]) {
           for (let y = 2; y <= dockY; y++) setB(px, y, pz, B.OAK_LOG);
           if (pz === 112 || pz === 123) {
@@ -2964,39 +2965,35 @@ class MeshBatcher {
       const signWord = "HACKTONIX 27";
       const sUnit = 0.62;
       const signW = (signWord.length * 4 - 1) * sUnit;
-      const signStartX = 80.0 - signW * 0.5;
-      const signBaseY = 44.8;
-      const signZ = 46.0;
-      const whiteT = [TILE.WOOL_WHITE, TILE.WOOL_WHITE, TILE.WOOL_WHITE, TILE.WOOL_WHITE, TILE.WOOL_WHITE, TILE.WOOL_WHITE];
-      const goldT = [TILE.GOLD_BLOCK, TILE.GOLD_BLOCK, TILE.GOLD_BLOCK, TILE.GOLD_BLOCK, TILE.GOLD_BLOCK, TILE.GOLD_BLOCK];
+      const signStartX = -signW * 0.5;
+      const signBaseY = -2.5 * sUnit;
+      const signZ = 0.0;
+      const darkTextT = [TILE.OBSIDIAN, TILE.OBSIDIAN, TILE.OBSIDIAN, TILE.OBSIDIAN, TILE.OBSIDIAN, TILE.OBSIDIAN];
+      const goldPlateT = [TILE.GOLD_BLOCK, TILE.GOLD_BLOCK, TILE.GOLD_BLOCK, TILE.GOLD_BLOCK, TILE.GOLD_BLOCK, TILE.GOLD_BLOCK];
       const woodFrameT = [TILE.CHERRY_LOG_SIDE, TILE.CHERRY_LOG_SIDE, TILE.CHERRY_LOG_SIDE, TILE.CHERRY_LOG_SIDE, TILE.CHERRY_LOG_SIDE, TILE.CHERRY_LOG_SIDE];
-      const corePlateT = [TILE.DEEPSLATE_BRICKS, TILE.DEEPSLATE_BRICKS, TILE.DEEPSLATE_BRICKS, TILE.DEEPSLATE_BRICKS, TILE.DEEPSLATE_BRICKS, TILE.DEEPSLATE_BRICKS];
 
-      // Dark wooden frame + solid backing plate so both sides stay crisp against bright sky
+      // Dark wooden frame + warm golden backing plate + bold dark pixel lettering on BOTH sides
       const padX = 0.65, padY = 0.55;
       const fx0 = signStartX - padX, fx1 = signStartX + signW + padX;
       const fy0 = signBaseY - padY, fy1 = signBaseY + 5 * sUnit + padY;
-      signBatch.addBox(fx0, fy0, signZ - 0.14, fx1, fy1, signZ + 0.14, corePlateT, 0.78, 0.05);
-      signBatch.addBox(fx0 - 0.25, fy1, signZ - 0.34, fx1 + 0.25, fy1 + 0.42, signZ + 0.34, woodFrameT, 0.92, 0.08);
-      signBatch.addBox(fx0 - 0.25, fy0 - 0.42, signZ - 0.34, fx1 + 0.25, fy0, signZ + 0.34, woodFrameT, 0.92, 0.08);
-      signBatch.addBox(fx0 - 0.42, fy0 - 0.42, signZ - 0.34, fx0, fy1 + 0.42, signZ + 0.34, woodFrameT, 0.92, 0.08);
-      signBatch.addBox(fx1, fy0 - 0.42, signZ - 0.34, fx1 + 0.42, fy1 + 0.42, signZ + 0.34, woodFrameT, 0.92, 0.08);
+      signBatch.addBox(fx0, fy0, signZ - 0.14, fx1, fy1, signZ + 0.14, goldPlateT, 0.96, 0.52);
+      signBatch.addBox(fx0 - 0.25, fy1, signZ - 0.32, fx1 + 0.25, fy1 + 0.40, signZ + 0.32, woodFrameT, 0.92, 0.08);
+      signBatch.addBox(fx0 - 0.25, fy0 - 0.40, signZ - 0.32, fx1 + 0.25, fy0, signZ + 0.32, woodFrameT, 0.92, 0.08);
+      signBatch.addBox(fx0 - 0.40, fy0 - 0.40, signZ - 0.32, fx0, fy1 + 0.40, signZ + 0.32, woodFrameT, 0.92, 0.08);
+      signBatch.addBox(fx1, fy0 - 0.40, signZ - 0.32, fx1 + 0.40, fy1 + 0.40, signZ + 0.32, woodFrameT, 0.92, 0.08);
 
       for (let li = 0; li < signWord.length; li++) {
         const glyph = FONT_3X5[signWord[li]];
-        const letterT = li >= 10 ? goldT : whiteT;
         const lxFront = signStartX + li * 4 * sUnit;
         const lxBack  = signStartX + (signWord.length - 1 - li) * 4 * sUnit;
         for (let row = 0; row < 5; row++) {
           for (let col = 0; col < 3; col++) {
             if (glyph[row][col] === "1") {
               const by = signBaseY + (4 - row) * sUnit;
-              // Front (+Z)
               const bxF = lxFront + col * sUnit;
-              signBatch.addBox(bxF, by, signZ + 0.14, bxF + sUnit, by + sUnit, signZ + 0.48, letterT, 1.0, 0.78);
-              // Back (-Z, mirrored horizontally so it reads left-to-right from behind!)
+              signBatch.addBox(bxF, by, signZ + 0.14, bxF + sUnit, by + sUnit, signZ + 0.44, darkTextT, 0.92, 0.0);
               const bxB = lxBack + (2 - col) * sUnit;
-              signBatch.addBox(bxB, by, signZ - 0.48, bxB + sUnit, by + sUnit, signZ - 0.14, letterT, 1.0, 0.78);
+              signBatch.addBox(bxB, by, signZ - 0.44, bxB + sUnit, by + sUnit, signZ - 0.14, darkTextT, 0.92, 0.0);
             }
           }
         }
@@ -3116,10 +3113,11 @@ class MeshBatcher {
       boatBatch.addBox(-0.04, 0.85, -0.75, 0.08, 2.05, 0.75, boatSailT, 1.0, 0.15);
       boatBatch.addBox(-0.55, 0.24, -0.25, -0.15, 0.64, 0.15, [TILE.CHEST_TOP, TILE.CHEST_TOP, TILE.CHEST_FRONT, TILE.CHEST_SIDE, TILE.CHEST_SIDE, TILE.CHEST_SIDE]);
 
-      // Rotating Warm Light Beam for the Mini Sea-Stack Lighthouse (waterFlag = 3.0)
+      // Rotating Soft Gradient Light Beam for Mini Sea-Stack Lighthouse (lights: 1.0 near -> 0.0 at far tip)
       const lighthouseBeamBatch = new MeshBatcher();
-      lighthouseBeamBatch.addQuad([0.3, 0.3, -0.2], [0.3, -0.3, -0.2], [18.0, -2.2, -3.5], [18.0, 2.2, -3.5], [0, 1, 0], TILE.BEACON_BEAM, [1, 1, 1, 1], [1, 1, 1, 1], 3.0);
-      lighthouseBeamBatch.addQuad([0.3, 0.3, 0.2], [0.3, -0.3, 0.2], [18.0, -2.2, 3.5], [18.0, 2.2, 3.5], [0, 1, 0], TILE.BEACON_BEAM, [1, 1, 1, 1], [1, 1, 1, 1], 3.0);
+      lighthouseBeamBatch.addQuad([0.35, 0.25, -0.25], [0.35, -0.25, -0.25], [17.5, -2.0, -3.2], [17.5, 2.0, -3.2], [0, 1, 0], TILE.BEACON_BEAM, [1, 1, 1, 1], [1.0, 1.0, 0.0, 0.0], 3.0);
+      lighthouseBeamBatch.addQuad([0.35, 0.25, 0.25], [0.35, -0.25, 0.25], [17.5, -2.0, 3.2], [17.5, 2.0, 3.2], [0, 1, 0], TILE.BEACON_BEAM, [1, 1, 1, 1], [1.0, 1.0, 0.0, 0.0], 3.0);
+      lighthouseBeamBatch.addQuad([0.35, 0.0, -0.28], [0.35, 0.0, 0.28], [17.5, 0.0, 3.4], [17.5, 0.0, -3.4], [0, 1, 0], TILE.BEACON_BEAM, [1, 1, 1, 1], [1.0, 1.0, 0.0, 0.0], 3.0);
 
       // Royal Galleon Ship (centered at origin, moored in eastern harbor)
       const galleonBatch = new MeshBatcher();
@@ -3413,10 +3411,14 @@ function compileShader(type: number, src: string) {
           return;
         }
 
-        // Sky Beacon Beam glowing cyan/gold override
+        // Lighthouse Warm Rotating Beam (soft tip fade + time-of-day brightness ramp)
         if (vWater > 2.5) {
-          float pulse = 0.82 + 0.18 * sin(vTime * 3.5 + vWorldPos.y * 0.6);
-          gl_FragColor = vec4(tex.rgb * vec3(1.1, 1.35, 1.45) * pulse, 0.34);
+          float tipFade = pow(clamp(vBlockLight, 0.0, 1.0), 1.65);
+          float nightMix = smoothstep(0.32, -0.22, uSunDir.y);
+          float pulse = 0.88 + 0.12 * sin(vTime * 3.0);
+          vec3 beamCol = mix(vec3(1.0, 0.96, 0.78), vec3(1.45, 1.12, 0.46), nightMix) * pulse;
+          float beamAlpha = mix(0.11, 0.44, nightMix) * tipFade;
+          gl_FragColor = vec4(beamCol, beamAlpha);
           return;
         }
 
@@ -4672,8 +4674,8 @@ function compileShader(type: number, src: string) {
   function renderEntities(t: number) {
     const drawPart = (b: UploadedBatch[], m: Float32Array<ArrayBufferLike>) => drawBatches(b, [0, 0, 0], m as Float32Array<ArrayBuffer>);
 
-    // Floating HACKTONIX Sky Crest + Flanking Sky Citadel Ruins & Drifting Crystal Shards
-    drawPart(meshes.sign, mat4Transform(0, Math.sin(t * 1.45) * 0.34, 0, 0, 0, 0));
+    // Floating HACKTONIX 27 Sky Banner angled ~33° toward main island view + Flanking Sky Citadels
+    drawPart(meshes.sign, mat4Transform(80.0, 46.4 + Math.sin(t * 1.45) * 0.34, 46.0, 0, -0.58, 0));
     drawPart(meshes.skyIsleWest, mat4Transform(0, Math.sin(t * 1.15 + 0.9) * 0.42, 0, 0, 0, 0));
     drawPart(meshes.skyIsleEast, mat4Transform(0, Math.sin(t * 1.25 + 2.4) * 0.46, 0, 0, 0, 0));
     drawPart(meshes.skyShards, mat4Transform(0, Math.sin(t * 1.65 + 4.1) * 0.52, 0, 0, 0, 0));
@@ -5054,7 +5056,9 @@ function compileShader(type: number, src: string) {
     gl.depthMask(false);
     drawBatches(meshes.water, [0, 0, 0], IDENTITY_MAT);
     gl.disable(gl.CULL_FACE);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
     drawBatches(meshes.lighthouseBeam, [0, 0, 0], mat4Transform(48.5, 18.5, 121.5, 0, t * 0.75, 0) as Float32Array<ArrayBuffer>);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.enable(gl.CULL_FACE);
 
     if (particles.length > 0) {
