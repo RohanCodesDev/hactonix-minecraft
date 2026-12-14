@@ -28,7 +28,7 @@ const LANDMARKS: LandmarkDef[] = [
     icon: "🟣",
     accent: "#c06cff",
     preset: "portal",
-    pos: [33.5, 16.5, 66.5],
+    pos: [45.5, 16.5, 82.5],
     title: "Problem Statements & Tracks",
     subtitle: "Four themed portals to build across — pick your arena or remix ideas.",
     items: [
@@ -45,7 +45,7 @@ const LANDMARKS: LandmarkDef[] = [
     icon: "🗼",
     accent: "#ffde59",
     preset: "tower",
-    pos: [34.0, 31.0, 44.0],
+    pos: [44.0, 31.0, 57.0],
     title: "36-Hour Hackathon Timeline",
     subtitle: "From opening ceremony to live demos on Hacktonix Island.",
     items: [
@@ -62,7 +62,7 @@ const LANDMARKS: LandmarkDef[] = [
     icon: "🏆",
     accent: "#7ee372",
     preset: "camp",
-    pos: [64.0, 16.5, 66.5],
+    pos: [80.0, 16.5, 82.5],
     title: "Prizes & Swag Loot",
     subtitle: "$10,000+ in cash, pro dev gear, cloud credits, and limited-edition merch.",
     items: [
@@ -79,7 +79,7 @@ const LANDMARKS: LandmarkDef[] = [
     icon: "🛠️",
     accent: "#ffa94d",
     preset: "farm",
-    pos: [82.5, 16.5, 66.5],
+    pos: [101.5, 16.5, 82.5],
     title: "Rules & Team Building",
     subtitle: "Fair play, fresh builds, and friendly collaboration for everyone.",
     items: [
@@ -96,7 +96,7 @@ const LANDMARKS: LandmarkDef[] = [
     icon: "💎",
     accent: "#5ce1e6",
     preset: "cave",
-    pos: [90.0, 15.5, 77.0],
+    pos: [112.0, 15.5, 95.0],
     title: "Sponsors & Mentors",
     subtitle: "Powered by cloud partners, developer platforms, and 20+ live mentors.",
     items: [
@@ -285,6 +285,7 @@ interface EngineActions {
   setVirtualKey: (code: string, pressed: boolean) => void;
   launchFireworks: (count?: number) => void;
   startTour: () => void;
+  placeGlowBlock: () => void;
 }
 
 const MC_ISLAND_CSS = "\n    @import url('https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&display=swap');\n    * { box-sizing: border-box; margin: 0; padding: 0; }\n    .mc-island-root {\n      width: 100%;\n      height: 100%;\n      overflow: hidden;\n      background: #131722;\n      font-family: \"Pixelify Sans\", \"Courier New\", Consolas, monospace;\n      color: #f3f4f6;\n      user-select: none;\n      -webkit-user-select: none;\n    }\n    canvas#gl {\n      display: block;\n      width: 100vw;\n      height: 100vh;\n      cursor: grab;\n    }\n    canvas#gl:active {\n      cursor: grabbing;\n    }\n\n    /* Minecraft-inspired crisp UI */\n    .hud-top {\n      position: fixed;\n      top: 14px;\n      left: 14px;\n      right: 14px;\n      display: flex;\n      justify-content: space-between;\n      align-items: flex-start;\n      pointer-events: none;\n      gap: 12px;\n      z-index: 10;\n    }\n    .mc-panel {\n      pointer-events: auto;\n      background: rgba(20, 20, 24, 0.78);\n      border: 2px solid #555a64;\n      box-shadow:\n        inset 0 0 0 2px rgba(255, 255, 255, 0.08),\n        0 6px 20px rgba(0, 0, 0, 0.45);\n      padding: 10px 14px;\n      backdrop-filter: blur(6px);\n    }\n    .title-badge h1 {\n      font-size: 15px;\n      letter-spacing: 0.5px;\n      color: #ffde59;\n      text-shadow: 2px 2px 0 #2b240b;\n      margin-bottom: 3px;\n    }\n    .title-badge p {\n      font-size: 11px;\n      color: #c7ccd6;\n      text-shadow: 1px 1px 0 #111;\n    }\n\n    .controls-cluster {\n      display: flex;\n      flex-wrap: wrap;\n      gap: 6px;\n      align-items: center;\n      justify-content: flex-end;\n    }\n    .mc-btn {\n      background: #484d56;\n      color: #f3f4f6;\n      border: 2px solid #1e2024;\n      border-top-color: #7c8391;\n      border-left-color: #7c8391;\n      padding: 6px 10px;\n      font-family: inherit;\n      font-size: 12px;\n      font-weight: bold;\n      cursor: pointer;\n      text-shadow: 1px 1px 0 #181a1e;\n      transition: transform 0.06s ease, background 0.12s ease;\n    }\n    .mc-btn:hover {\n      background: #5b626e;\n    }\n    .mc-btn:active {\n      transform: translateY(1px);\n    }\n    .mc-btn.active {\n      background: #3d7a36;\n      border-top-color: #73c468;\n      border-left-color: #73c468;\n      color: #ffffff;\n    }\n\n    .hud-bottom {\n      position: fixed;\n      bottom: 14px;\n      left: 50%;\n      transform: translateX(-50%);\n      display: flex;\n      flex-direction: column;\n      align-items: center;\n      gap: 8px;\n      pointer-events: none;\n      z-index: 10;\n      width: max-content;\n      max-width: calc(100vw - 24px);\n    }\n    .hotbar {\n      pointer-events: auto;\n      display: flex;\n      gap: 4px;\n      padding: 5px;\n      background: rgba(18, 18, 22, 0.85);\n      border: 2px solid #595e68;\n      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);\n      flex-wrap: wrap;\n      justify-content: center;\n    }\n    .hotbar .sep {\n      width: 2px;\n      background: #3f434a;\n      margin: 2px 3px;\n    }\n    .help-strip {\n      background: rgba(15, 16, 20, 0.72);\n      border: 1px solid rgba(255, 255, 255, 0.14);\n      padding: 5px 12px;\n      font-size: 11px;\n      color: #d4d8e0;\n      text-shadow: 1px 1px 0 #000;\n      text-align: center;\n    }\n\n    /* Crosshair subtle center dot while dragging */\n    .error-banner {\n      position: fixed;\n      inset: 0;\n      display: none;\n      align-items: center;\n      justify-content: center;\n      background: #141820;\n      padding: 24px;\n      text-align: center;\n      z-index: 99;\n    }\n\n    /* Mode transitions: Hero Landing vs Interactive World */\n    .hud-top, .hud-bottom {\n      transition: opacity 0.45s ease, transform 0.45s ease;\n    }\n    .mc-island-root.mode-hero .hud-top {\n      opacity: 0;\n      transform: translateY(-14px);\n      pointer-events: none;\n    }\n    .mc-island-root.mode-hero .hud-top * {\n      pointer-events: none !important;\n    }\n    .mc-island-root.mode-hero .hud-bottom {\n      opacity: 0;\n      transform: translate(-50%, 16px);\n      pointer-events: none;\n    }\n    .mc-island-root.mode-hero .hud-bottom * {\n      pointer-events: none !important;\n    }\n\n    /* Hackathon Hero Overlay */\n    .hero-overlay {\n      position: fixed;\n      inset: 0;\n      z-index: 20;\n      display: flex;\n      align-items: center;\n      justify-content: center;\n      padding: 24px;\n      background: radial-gradient(circle at center, rgba(10, 14, 24, 0.22) 0%, rgba(10, 14, 24, 0.56) 100%);\n      transition: opacity 0.5s ease, visibility 0.5s ease;\n    }\n    .mc-island-root.mode-world .hero-overlay {\n      opacity: 0;\n      visibility: hidden;\n      pointer-events: none;\n    }\n    .hero-card {\n      max-width: 680px;\n      width: 100%;\n      text-align: center;\n      background: transparent;\n      border: none;\n      box-shadow: none;\n      padding: 24px 20px;\n    }\n    .hero-pill {\n      display: inline-block;\n      background: #2f5e2a;\n      border: 2px solid #162914;\n      border-top-color: #70c764;\n      border-left-color: #70c764;\n      color: #e9ffe5;\n      font-size: 11px;\n      font-weight: bold;\n      letter-spacing: 1.5px;\n      padding: 5px 12px;\n      margin-bottom: 14px;\n      text-transform: uppercase;\n      text-shadow: 1px 1px 0 #142612;\n    }\n    .hero-title {\n      font-size: clamp(28px, 5vw, 48px);\n      line-height: 1.08;\n      letter-spacing: 2px;\n      color: #ffde59;\n      text-shadow: 4px 4px 0 #2d2206, 0 0 24px rgba(255, 222, 89, 0.25);\n      margin-bottom: 10px;\n    }\n    .hero-sub {\n      font-size: 14px;\n      line-height: 1.55;\n      color: #f4f6fa;\n      max-width: 520px;\n      margin: 0 auto 24px;\n      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9), 1px 1px 0 #0b0d12;\n    }\n\n    /* Countdown Grid */\n    .countdown-label {\n      font-size: 11px;\n      letter-spacing: 1.8px;\n      color: #ffde59;\n      font-weight: bold;\n      margin-bottom: 10px;\n      text-transform: uppercase;\n      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9), 1px 1px 0 #0b0d12;\n    }\n    .countdown-grid {\n      display: grid;\n      grid-template-columns: repeat(4, minmax(64px, 108px));\n      gap: 10px;\n      justify-content: center;\n      margin-bottom: 26px;\n    }\n    .cd-box {\n      background: rgba(24, 28, 36, 0.86);\n      border: 3px solid #16181e;\n      border-top-color: #6b7385;\n      border-left-color: #6b7385;\n      box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.35), 0 8px 20px rgba(0, 0, 0, 0.45);\n      padding: 12px 6px 10px;\n    }\n    .cd-val {\n      font-size: clamp(24px, 3.8vw, 34px);\n      font-weight: bold;\n      color: #ffffff;\n      text-shadow: 2px 2px 0 #111318;\n      line-height: 1;\n      margin-bottom: 6px;\n    }\n    .cd-unit {\n      font-size: 10px;\n      letter-spacing: 1.4px;\n      color: #ffde59;\n      text-transform: uppercase;\n    }\n\n    /* Hero CTA Buttons */\n    .hero-actions {\n      display: flex;\n      flex-wrap: wrap;\n      gap: 12px;\n      justify-content: center;\n      align-items: center;\n    }\n    .mc-cta {\n      font-family: inherit;\n      font-size: 15px;\n      font-weight: bold;\n      letter-spacing: 0.6px;\n      padding: 13px 26px;\n      cursor: pointer;\n      border: 3px solid #181a20;\n      text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.55);\n      transition: transform 0.08s ease, filter 0.15s ease;\n    }\n    .mc-cta:hover { filter: brightness(1.08); transform: translateY(-1px); }\n    .mc-cta:active { transform: translateY(1px); }\n    .mc-cta-primary {\n      background: #3d8c34;\n      color: #ffffff;\n      border-top-color: #7ee372;\n      border-left-color: #7ee372;\n      box-shadow: 0 6px 18px rgba(61, 140, 52, 0.35);\n    }\n    .mc-cta-secondary {\n      background: #6c5234;\n      color: #fff6e5;\n      border-top-color: #a9865c;\n      border-left-color: #a9865c;\n      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);\n    }\n    .hero-meta {\n      margin-top: 18px;\n      font-size: 11px;\n      color: #aeb5c4;\n    }\n\n    /* Registration Modal */\n    .modal-backdrop {\n      position: fixed;\n      inset: 0;\n      z-index: 40;\n      display: none;\n      align-items: center;\n      justify-content: center;\n      padding: 20px;\n      background: rgba(8, 10, 16, 0.78);\n      backdrop-filter: blur(6px);\n    }\n    .modal-backdrop.open { display: flex; }\n    .modal-card {\n      width: 100%;\n      max-width: 440px;\n      background: #232730;\n      border: 3px solid #636875;\n      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);\n      padding: 22px;\n    }\n    .modal-head {\n      display: flex;\n      justify-content: space-between;\n      align-items: center;\n      margin-bottom: 14px;\n    }\n    .modal-head h2 {\n      font-size: 18px;\n      color: #ffde59;\n      text-shadow: 2px 2px 0 #1f1906;\n    }\n    .form-row {\n      margin-bottom: 12px;\n      text-align: left;\n    }\n    .form-row label {\n      display: block;\n      font-size: 11px;\n      color: #c5cbd8;\n      margin-bottom: 5px;\n      text-transform: uppercase;\n      letter-spacing: 0.8px;\n    }\n    .form-row input, .form-row select {\n      width: 100%;\n      padding: 9px 10px;\n      background: #14171d;\n      color: #ffffff;\n      border: 2px solid #4c5260;\n      font-family: inherit;\n      font-size: 13px;\n      outline: none;\n    }\n    .form-row input:focus, .form-row select:focus {\n      border-color: #7ee372;\n    }\n    .reg-success {\n      display: none;\n      text-align: center;\n      padding: 14px 8px 6px;\n    }\n    .reg-success h3 {\n      color: #7ee372;\n      font-size: 16px;\n      margin-bottom: 8px;\n    }\n    .reg-success p {\n      font-size: 13px;\n      color: #d6dbe6;\n      line-height: 1.5;\n      margin-bottom: 16px;\n    }\n\n    /* Touch D-Pad for Mobile Walk Mode */\n    .touch-dpad {\n      position: fixed;\n      bottom: 132px;\n      left: 14px;\n      right: 14px;\n      display: flex;\n      justify-content: space-between;\n      align-items: flex-end;\n      pointer-events: none;\n      z-index: 15;\n    }\n    .dpad-grid {\n      pointer-events: auto;\n      display: grid;\n      grid-template-columns: repeat(3, 44px);\n      grid-template-rows: repeat(2, 44px);\n      gap: 4px;\n    }\n    .dpad-btn {\n      pointer-events: auto;\n      background: rgba(24, 28, 36, 0.78);\n      color: #fff;\n      border: 2px solid #6b7385;\n      font-family: inherit;\n      font-size: 16px;\n      font-weight: bold;\n      display: flex;\n      align-items: center;\n      justify-content: center;\n      touch-action: none;\n      user-select: none;\n    }\n    .dpad-btn:active { background: #3d7a36; }\n    .jump-btn {\n      padding: 12px 18px;\n      font-size: 13px;\n      letter-spacing: 0.5px;\n    }\n\n    /* Mobile Responsiveness */\n    @media (max-width: 720px) {\n      .mc-panel { backdrop-filter: none; background: rgba(18, 20, 26, 0.88); padding: 7px 10px; }\n      .hud-top { top: 8px; left: 8px; right: 8px; flex-direction: column; align-items: stretch; gap: 6px; }\n      .title-badge h1 { font-size: 13px; }\n      .title-badge p { display: none; }\n      .controls-cluster { justify-content: flex-start; gap: 4px; }\n      .mc-btn { padding: 5px 7px; font-size: 11px; }\n      .hud-bottom { bottom: 8px; max-width: calc(100vw - 16px); }\n      .hotbar { flex-wrap: nowrap; overflow-x: auto; max-width: calc(100vw - 16px); justify-content: flex-start; }\n      .hotbar .mc-btn { white-space: nowrap; flex-shrink: 0; }\n      .help-strip { font-size: 10px; padding: 4px 8px; }\n      .hero-card { padding: 14px 10px; }\n      .hero-sub { font-size: 12px; margin-bottom: 16px; }\n      .countdown-grid { grid-template-columns: repeat(4, minmax(54px, 76px)); gap: 6px; margin-bottom: 18px; }\n      .cd-box { padding: 9px 4px 7px; }\n      .mc-cta { padding: 11px 18px; font-size: 13px; }\n      .modal-card { padding: 16px; }\n    }\n\n    /* Floating 3D Landmark Nametags */\n    .landmark-tags-layer {\n      position: fixed;\n      inset: 0;\n      pointer-events: none;\n      z-index: 8;\n      overflow: hidden;\n      transition: opacity 0.35s ease;\n    }\n    .mc-island-root.mode-hero .landmark-tags-layer {\n      opacity: 0;\n      visibility: hidden;\n    }\n    .landmark-tag {\n      position: absolute;\n      top: 0;\n      left: 0;\n      pointer-events: auto;\n      display: flex;\n      align-items: center;\n      gap: 6px;\n      padding: 5px 10px;\n      background: rgba(16, 19, 26, 0.86);\n      border: 2px solid #596070;\n      border-top-color: #8c95a8;\n      border-left-color: #8c95a8;\n      color: #ffffff;\n      font-family: inherit;\n      font-size: 11px;\n      font-weight: bold;\n      cursor: pointer;\n      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);\n      text-shadow: 1px 1px 0 #000;\n      white-space: nowrap;\n      will-change: transform, opacity;\n      transition: border-color 0.15s ease, background 0.15s ease;\n    }\n    .landmark-tag:hover, .landmark-tag.active {\n      background: rgba(34, 62, 32, 0.94);\n      border-color: #7ee372;\n    }\n    .landmark-dot {\n      width: 7px;\n      height: 7px;\n      border-radius: 50%;\n      animation: mcPulse 1.6s infinite ease-in-out;\n    }\n    @keyframes mcPulse {\n      0%, 100% { transform: scale(1); opacity: 1; }\n      50% { transform: scale(1.35); opacity: 0.65; }\n    }\n\n    /* Gorgeous Landmark Info Card Modal */\n    .info-card {\n      width: 100%;\n      max-width: 560px;\n      background: #1f232c;\n      border: 3px solid #686f80;\n      border-top-color: #9ba3b8;\n      border-left-color: #9ba3b8;\n      box-shadow: inset 0 0 0 2px rgba(0,0,0,0.35), 0 24px 60px rgba(0,0,0,0.8);\n      padding: 22px;\n    }\n    .info-badge {\n      display: inline-block;\n      font-size: 10px;\n      font-weight: bold;\n      letter-spacing: 1.4px;\n      padding: 3px 8px;\n      background: rgba(0, 0, 0, 0.4);\n      border: 1px solid rgba(255, 255, 255, 0.2);\n      margin-bottom: 8px;\n    }\n    .info-sub {\n      font-size: 12px;\n      color: #c5cbd8;\n      line-height: 1.5;\n      margin-bottom: 16px;\n    }\n    .info-grid {\n      display: grid;\n      grid-template-columns: repeat(2, minmax(0, 1fr));\n      gap: 10px;\n      margin-bottom: 18px;\n    }\n    .info-item {\n      background: #151820;\n      border: 2px solid #353b48;\n      padding: 10px 12px;\n      text-align: left;\n    }\n    .info-item h4 {\n      font-size: 12px;\n      color: #ffde59;\n      margin-bottom: 4px;\n    }\n    .info-item p {\n      font-size: 11px;\n      color: #d0d6e2;\n      line-height: 1.45;\n    }\n    .info-footer {\n      display: flex;\n      justify-content: space-between;\n      align-items: center;\n      gap: 8px;\n      flex-wrap: wrap;\n    }\n    @media (max-width: 580px) {\n      .info-grid { grid-template-columns: 1fr; }\n    }\n\n    /* Walk-Mode Proximity Auto-Prompt Toast */\n    .proximity-toast {\n      position: fixed;\n      bottom: 132px;\n      left: 50%;\n      transform: translateX(-50%);\n      z-index: 16;\n      display: flex;\n      align-items: center;\n      gap: 9px;\n      padding: 8px 14px;\n      background: rgba(16, 20, 26, 0.92);\n      border: 2px solid #596070;\n      border-top-color: #ffde59;\n      border-left-color: #ffde59;\n      color: #ffffff;\n      font-family: inherit;\n      font-size: 12px;\n      font-weight: bold;\n      cursor: pointer;\n      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);\n      text-shadow: 1px 1px 0 #000;\n      white-space: nowrap;\n      animation: mcToastPop 0.18s ease-out;\n    }\n    .proximity-toast:hover { background: rgba(34, 62, 32, 0.95); border-color: #7ee372; }\n    .keycap {\n      display: inline-block;\n      padding: 2px 6px;\n      background: #2f3542;\n      border: 2px solid #16181e;\n      border-top-color: #8c95a8;\n      border-left-color: #8c95a8;\n      color: #ffde59;\n      font-size: 11px;\n    }\n    @keyframes mcToastPop {\n      from { opacity: 0; transform: translate(-50%, 8px); }\n      to   { opacity: 1; transform: translate(-50%, 0); }\n    }\n\n    /* Collapsible Right-Side Settings Drawer */\n    .settings-drawer {\n      position: fixed;\n      top: 72px;\n      right: 14px;\n      width: 248px;\n      max-width: calc(100vw - 28px);\n      background: rgba(18, 20, 26, 0.92);\n      border: 2px solid #555a64;\n      border-top-color: #8c95a8;\n      border-left-color: #8c95a8;\n      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);\n      padding: 14px;\n      z-index: 25;\n      transform: translateX(calc(100% + 28px));\n      opacity: 0;\n      pointer-events: none;\n      transition: transform 0.22s ease, opacity 0.22s ease;\n    }\n    .settings-drawer.open {\n      transform: translateX(0);\n      opacity: 1;\n      pointer-events: auto;\n    }\n    .mc-island-root.mode-hero .settings-drawer {\n      opacity: 0;\n      pointer-events: none;\n      transform: translateX(calc(100% + 28px));\n    }\n    .settings-head {\n      display: flex;\n      justify-content: space-between;\n      align-items: center;\n      margin-bottom: 12px;\n      padding-bottom: 8px;\n      border-bottom: 1px solid #353a46;\n    }\n    .settings-head span {\n      font-size: 13px;\n      font-weight: bold;\n      color: #ffde59;\n      letter-spacing: 0.6px;\n    }\n    .settings-group {\n      margin-bottom: 12px;\n    }\n    .settings-group:last-child {\n      margin-bottom: 0;\n    }\n    .settings-label {\n      font-size: 10px;\n      text-transform: uppercase;\n      letter-spacing: 1.2px;\n      color: #9ca4b4;\n      margin-bottom: 6px;\n    }\n    .settings-grid-2 {\n      display: grid;\n      grid-template-columns: repeat(2, 1fr);\n      gap: 6px;\n    }\n    .settings-stack {\n      display: flex;\n      flex-direction: column;\n      gap: 6px;\n    }\n    .walk-crosshair {\n      position: fixed;\n      top: 50%;\n      left: 50%;\n      width: 18px;\n      height: 18px;\n      transform: translate(-50%, -50%);\n      pointer-events: none;\n      z-index: 14;\n    }\n    .walk-crosshair::before, .walk-crosshair::after {\n      content: '';\n      position: absolute;\n      background: rgba(255, 255, 255, 0.88);\n      box-shadow: 0 0 2px rgba(0, 0, 0, 0.85);\n    }\n    .walk-crosshair::before { left: 8px; top: 2px; width: 2px; height: 14px; }\n    .walk-crosshair::after { top: 8px; left: 2px; height: 2px; width: 14px; }\n    .pass-chip {\n      margin-top: 6px;\n      display: inline-flex;\n      align-items: center;\n      gap: 6px;\n      padding: 4px 10px;\n      background: rgba(34, 62, 32, 0.88);\n      border: 2px solid #7ee372;\n      color: #e9ffe5;\n      font-size: 11px;\n      font-weight: bold;\n      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);\n    }\n    .settings-range {\n      width: 100%;\n      accent-color: #7ee372;\n      cursor: pointer;\n    }\n  ";
@@ -432,6 +433,8 @@ function mulberry32(seed: number) {
       SNOW: 81,
       BIRD_BODY: 82,
       BIRD_WING: 83,
+      CHERRY_LEAVES: 84,
+      CHERRY_LOG_SIDE: 85,
     };
 
     function createTextureAtlas() {
@@ -1427,15 +1430,37 @@ function mulberry32(seed: number) {
         for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) set(x, y, x > 10 ? 196 : 238, x > 10 ? 206 : 242, x > 10 ? 222 : 248);
       });
 
+      // 84..85: Cherry Blossom Leaves & Bark
+      drawTile(TILE.CHERRY_LEAVES, (set, rng) => {
+        for (let y = 0; y < 16; y++) {
+          for (let x = 0; x < 16; x++) {
+            if (rng() < 0.16) { set(x, y, 0, 0, 0, 0); continue; }
+            const r = rng();
+            if (r < 0.25) set(x, y, 255, 212, 228, 255);
+            else if (r < 0.68) set(x, y, 246, 166, 202, 255);
+            else set(x, y, 224, 134, 176, 255);
+          }
+        }
+      });
+      drawTile(TILE.CHERRY_LOG_SIDE, (set, rng) => {
+        for (let y = 0; y < 16; y++) {
+          for (let x = 0; x < 16; x++) {
+            const stripe = y % 4 === 1 && rng() < 0.45;
+            if (stripe) set(x, y, 108, 70, 82);
+            else { const d = (rng() - 0.5) * 14; set(x, y, 66 + d, 42 + d, 52 + d); }
+          }
+        }
+      });
+
       return canvas;
     }
 
     // =========================================================================
-    // 3. BLOCK DEFINITIONS & VOXEL WORLD DATA (128 x 56 x 128 HACKTONIX ISLAND)
+    // 3. BLOCK DEFINITIONS & VOXEL WORLD DATA (160 x 64 x 160 HACKTONIX ISLAND)
     // =========================================================================
-    const WX = 128;
-    const WY = 56;
-    const WZ = 128;
+    const WX = 160;
+    const WY = 64;
+    const WZ = 160;
     const WATER_LEVEL = 8;
 
     const B = {
@@ -1505,10 +1530,12 @@ function mulberry32(seed: number) {
       FERN: 60,
       BLUE_ORCHID: 61,
       SNOW: 62,
+      CHERRY_LEAVES: 63,
+      CHERRY_LOG: 64,
     };
 
-    const isSolid = (id: number): boolean => ((id >= 1 && id <= 39) || id === B.PODZOL || id === B.PINE_LEAVES || id === B.SNOW) && id !== B.WATER;
-    const isOpaque = (id: number): boolean => isSolid(id) && id !== B.OAK_LEAVES && id !== B.BIRCH_LEAVES && id !== B.AZALEA_LEAVES && id !== B.PINE_LEAVES;
+    const isSolid = (id: number): boolean => ((id >= 1 && id <= 39) || id === B.PODZOL || id === B.PINE_LEAVES || id === B.SNOW || id === B.CHERRY_LEAVES || id === B.CHERRY_LOG) && id !== B.WATER;
+    const isOpaque = (id: number): boolean => isSolid(id) && id !== B.OAK_LEAVES && id !== B.BIRCH_LEAVES && id !== B.AZALEA_LEAVES && id !== B.PINE_LEAVES && id !== B.CHERRY_LEAVES;
     const isPlant = (id: number): boolean => (id >= B.TALL_GRASS && id <= B.WHEAT) || id === B.BAMBOO || id === B.REEDS || id === B.FERN || id === B.BLUE_ORCHID;
 
     function getBlockTextures(id: number): number[] {
@@ -1556,6 +1583,8 @@ function mulberry32(seed: number) {
         case B.PODZOL: return [TILE.PODZOL, TILE.DIRT, TILE.PODZOL, TILE.PODZOL, TILE.PODZOL, TILE.PODZOL];
         case B.PINE_LEAVES: return [TILE.PINE_LEAVES, TILE.PINE_LEAVES, TILE.PINE_LEAVES, TILE.PINE_LEAVES, TILE.PINE_LEAVES, TILE.PINE_LEAVES];
         case B.SNOW: return [TILE.SNOW, TILE.STONE, TILE.SNOW, TILE.SNOW, TILE.SNOW, TILE.SNOW];
+        case B.CHERRY_LEAVES: return [TILE.CHERRY_LEAVES, TILE.CHERRY_LEAVES, TILE.CHERRY_LEAVES, TILE.CHERRY_LEAVES, TILE.CHERRY_LEAVES, TILE.CHERRY_LEAVES];
+        case B.CHERRY_LOG: return [TILE.OAK_LOG_TOP, TILE.OAK_LOG_TOP, TILE.CHERRY_LOG_SIDE, TILE.CHERRY_LOG_SIDE, TILE.CHERRY_LOG_SIDE, TILE.CHERRY_LOG_SIDE];
         default: return [TILE.STONE, TILE.STONE, TILE.STONE, TILE.STONE, TILE.STONE, TILE.STONE];
       }
     }
@@ -1573,7 +1602,7 @@ function mulberry32(seed: number) {
     const portalPositions: [number, number, number][] = [];
     const flowerPositions: [number, number, number][] = [];
     const cyanLightPositions: [number, number, number][] = [];
-    const fireflyPositions: [number, number, number][] = [];
+    const cherryPetalPositions: [number, number, number][] = [];
     const waterfallPositions: [number, number, number][] = [];
 
     function generateIsland() {
@@ -1585,13 +1614,13 @@ function mulberry32(seed: number) {
       portalPositions.length = 0;
       flowerPositions.length = 0;
       cyanLightPositions.length = 0;
-      fireflyPositions.length = 0;
+      cherryPetalPositions.length = 0;
       waterfallPositions.length = 0;
       const rng = mulberry32(1337);
       const heightMap = new Int32Array(WX * WZ);
 
-      // 1. Sculpt Expansive 3-Zone Natural Island (128x56x128):
-      //    Wide Crescent Beach (+Z) -> Lush Dense Forest Valley (Center) -> 360° Rising Misty Mountains (-Z)
+      // 1. Sculpt Expansive 3-Zone Natural Island (160x64x160):
+      //    Coral Atoll & Crescent Beach (+Z) -> Cherry Grove + Dense Forest Valley (Center) -> 360° Rising Misty Mountains (-Z)
       const gaussianHill = (x: number, z: number, cx: number, cz: number, rx: number, rz: number, amp: number) => {
         const d2 = ((x - cx) / rx) ** 2 + ((z - cz) / rz) ** 2;
         return amp * Math.exp(-d2);
@@ -1599,41 +1628,41 @@ function mulberry32(seed: number) {
 
       for (let z = 0; z < WZ; z++) {
         for (let x = 0; x < WX; x++) {
-          const n = fbm2(x * 0.048, z * 0.048, 4, 1337);
-          const detail = fbm2(x * 0.13, z * 0.13, 3, 4242);
-          const mNoise = fbm2(x * 0.09, z * 0.09, 3, 909);
+          const n = fbm2(x * 0.044, z * 0.044, 4, 1337);
+          const detail = fbm2(x * 0.12, z * 0.12, 3, 4242);
+          const mNoise = fbm2(x * 0.085, z * 0.085, 3, 909);
 
-          // Wide organic island footprint centered at (64, 62), spanning ~90x84 blocks
-          const ang = Math.atan2(z - 62.0, x - 64.0);
+          // Wide organic island footprint centered at (80, 78)
+          const ang = Math.atan2(z - 78.0, x - 80.0);
           const lobe = 1.0 + 0.12 * Math.sin(ang * 2.0 + 0.5) + 0.08 * Math.cos(ang * 3.0 - 0.6);
-          const dist = Math.hypot((x - 64.0) / (45.0 * lobe), (z - 62.0) / (41.0 * lobe));
+          const dist = Math.hypot((x - 80.0) / (58.0 * lobe), (z - 78.0) / (52.0 * lobe));
 
           // Wide front sandy crescent beach cove & gentle back cove
-          const southCove = gaussianHill(x, z, 64.0, 96.5, 13.0, 7.5, 0.22);
+          const southCove = gaussianHill(x, z, 80.0, 118.0, 16.0, 8.5, 0.22);
           const radial = Math.max(0, 1.0 - dist * 0.96 - southCove);
 
           // Smooth beach -> forest valley elevation
-          let h = 2.6 + smooth(Math.min(1, radial * 1.15)) * 8.2 + (n - 0.45) * 4.0 + (detail - 0.5) * 1.6;
+          let h = 2.6 + smooth(Math.min(1, radial * 1.15)) * 8.4 + (n - 0.45) * 4.2 + (detail - 0.5) * 1.6;
 
-          // Lush rolling forest hills across middle valley (z=50..78)
+          // Lush rolling Cherry Blossom & Forest hills across middle valley
           if (radial > 0.22) {
-            h += gaussianHill(x, z, 42.0, 66.0, 14.0, 11.0, 2.8);
-            h += gaussianHill(x, z, 86.0, 65.0, 14.0, 11.0, 2.5);
+            h += gaussianHill(x, z, 46.0, 82.0, 16.0, 12.0, 3.0);
+            h += gaussianHill(x, z, 114.0, 81.0, 16.0, 12.0, 2.8);
           }
 
-          // Sweeping Mountain Range behind forest (360° continuous down the northern back to z=18!)
+          // Sweeping Mountain Range behind forest (360° continuous down the northern back!)
           const ridgeMask = radial > 0.10 ? smooth(Math.min(1, (radial - 0.10) / 0.24)) : 0;
           if (ridgeMask > 0) {
-            const centerPeak = gaussianHill(x, z, 64.0, 35.0, 20.0, 13.0, 25.5);
-            const westPeak   = gaussianHill(x, z, 34.0, 40.0, 13.0, 11.0, 18.5);
-            const eastPeak   = gaussianHill(x, z, 94.0, 40.0, 13.0, 11.0, 17.5);
-            const foothills  = gaussianHill(x, z, 64.0, 47.0, 29.0, 9.0, 6.8);
-            const peakAdd = Math.max(centerPeak, westPeak, eastPeak) + foothills * 0.35 + (mNoise - 0.45) * 5.0 * Math.min(1, centerPeak / 12);
+            const centerPeak = gaussianHill(x, z, 80.0, 46.0, 24.0, 15.0, 29.5);
+            const westPeak   = gaussianHill(x, z, 42.0, 51.0, 16.0, 13.0, 21.5);
+            const eastPeak   = gaussianHill(x, z, 118.0, 51.0, 16.0, 13.0, 20.5);
+            const foothills  = gaussianHill(x, z, 80.0, 59.0, 36.0, 11.0, 7.5);
+            const peakAdd = Math.max(centerPeak, westPeak, eastPeak) + foothills * 0.35 + (mNoise - 0.45) * 5.4 * Math.min(1, centerPeak / 14);
             h += peakAdd * ridgeMask;
           }
 
           const borderDist = Math.min(x, WX - 1 - x, z, WZ - 1 - z);
-          const borderFade = borderDist < 8 ? smooth(borderDist / 8.0) : 1.0;
+          const borderFade = borderDist < 10 ? smooth(borderDist / 10.0) : 1.0;
           h = 2.0 + (h - 2.0) * borderFade;
           heightMap[z * WX + x] = Math.max(2, Math.min(WY - 10, Math.round(h)));
         }
@@ -1649,8 +1678,8 @@ function mulberry32(seed: number) {
             h - heightMap[z * WX + Math.max(0, x - 1)],
             h - heightMap[z * WX + Math.min(WX - 1, x + 1)]
           );
-          const isCliffSide = h >= 14 && neighborDrop >= 2;
-          const isBeachSide = z >= 78 || h <= WATER_LEVEL + 2;
+          const isCliffSide = h >= 15 && neighborDrop >= 2;
+          const isBeachSide = z >= 96 || h <= WATER_LEVEL + 2;
 
           for (let y = 0; y <= h; y++) {
             if (y === 0) { setB(x, y, z, B.STONE); continue; }
@@ -1662,13 +1691,13 @@ function mulberry32(seed: number) {
                 else setB(x, y, z, B.SAND);
               } else if (y >= h - 2) setB(x, y, z, B.SAND);
               else setB(x, y, z, B.STONE);
-            } else if (h <= WATER_LEVEL + 2 && isBeachSide && (z >= 76 || z <= 27 || Math.abs(x - 64) > 36)) {
+            } else if (h <= WATER_LEVEL + 2 && isBeachSide && (z >= 94 || z <= 32 || Math.abs(x - 80) > 46)) {
               if (y >= h - 2) setB(x, y, z, B.SAND);
               else if (y === h - 3) setB(x, y, z, B.SANDSTONE);
               else setB(x, y, z, B.STONE);
-            } else if (h >= 30 && y === h) {
-              setB(x, y, z, (h >= 31 && !isCliffSide) || rng() < 0.45 ? B.SNOW : B.STONE);
-            } else if (h >= 22) {
+            } else if (h >= 33 && y === h) {
+              setB(x, y, z, (h >= 34 && !isCliffSide) || rng() < 0.45 ? B.SNOW : B.STONE);
+            } else if (h >= 24) {
               if (y === h) setB(x, y, z, isCliffSide ? (rng() < 0.3 ? B.COBBLESTONE : B.STONE) : (rng() < 0.45 ? B.MOSS : B.STONE));
               else setB(x, y, z, B.STONE);
             } else if (isCliffSide && y >= h - 2) {
@@ -1773,30 +1802,30 @@ function mulberry32(seed: number) {
       };
 
       const mainPoolZ = buildMountainWaterfall(
-        51, 2, 39,
+        67, 2, 50,
         [
-          { topY: 26, botY: 20, ledgeLen: 2 },
-          { topY: 20, botY: 14, ledgeLen: 2 },
-          { topY: 14, botY: WATER_LEVEL, ledgeLen: 2 },
-        ],
-        5.2
-      );
-      const eastPoolZ = buildMountainWaterfall(
-        87, 2, 41,
-        [
-          { topY: 23, botY: 15, ledgeLen: 2 },
+          { topY: 29, botY: 22, ledgeLen: 2 },
+          { topY: 22, botY: 15, ledgeLen: 2 },
           { topY: 15, botY: WATER_LEVEL, ledgeLen: 2 },
         ],
-        4.4
+        5.8
+      );
+      const eastPoolZ = buildMountainWaterfall(
+        109, 2, 52,
+        [
+          { topY: 25, botY: 16, ledgeLen: 2 },
+          { topY: 16, botY: WATER_LEVEL, ledgeLen: 2 },
+        ],
+        4.6
       );
       // Tributary stream winding from East Peak splash pool into the central river
-      for (let t = 0; t <= 36; t++) {
-        const u = t / 36;
-        const sx = 87.5 * (1 - u) + 52.5 * u;
-        const sz = eastPoolZ + u * (59.0 - eastPoolZ) + Math.sin(u * Math.PI) * 3.0;
-        for (let x = Math.floor(sx - 1.6); x <= Math.ceil(sx + 1.6); x++) {
-          for (let z = Math.floor(sz - 1.6); z <= Math.ceil(sz + 1.6); z++) {
-            if (Math.hypot(x - sx, z - sz) <= 1.65) {
+      for (let t = 0; t <= 44; t++) {
+        const u = t / 44;
+        const sx = 109.5 * (1 - u) + 69.5 * u;
+        const sz = eastPoolZ + u * (74.0 - eastPoolZ) + Math.sin(u * Math.PI) * 3.5;
+        for (let x = Math.floor(sx - 1.7); x <= Math.ceil(sx + 1.7); x++) {
+          for (let z = Math.floor(sz - 1.7); z <= Math.ceil(sz + 1.7); z++) {
+            if (Math.hypot(x - sx, z - sz) <= 1.75) {
               setB(x, WATER_LEVEL - 1, z, B.SAND);
               setB(x, WATER_LEVEL, z, B.WATER);
               for (let y = WATER_LEVEL + 1; y <= WATER_LEVEL + 4; y++) setB(x, y, z, B.AIR);
@@ -1805,9 +1834,9 @@ function mulberry32(seed: number) {
         }
       }
 
-      for (let z = Math.floor(mainPoolZ); z <= 92; z++) {
-        const rx = 51.5 + Math.sin((z - 54) * 0.22) * 3.4 + (z - 54) * 0.22;
-        const rad = z > 84 ? 3.4 : 2.1;
+      for (let z = Math.floor(mainPoolZ); z <= 113; z++) {
+        const rx = 67.5 + Math.sin((z - 68) * 0.18) * 3.8 + (z - 68) * 0.22;
+        const rad = z > 102 ? 3.8 : 2.2;
         for (let x = Math.floor(rx - rad); x <= Math.ceil(rx + rad); x++) {
           if (Math.abs(x - rx) <= rad) {
             setB(x, WATER_LEVEL - 1, z, B.SAND);
@@ -1816,139 +1845,187 @@ function mulberry32(seed: number) {
           }
         }
       }
-      // Arched Wooden Forest Bridge crossing the River (x=48..57, z=72..74)
-      for (let x = 48; x <= 57; x++) {
-        const t = (x - 48) / 9;
+
+      // 3b. Enterable Glowing Amethyst & Glowberry Cave right beside Main Waterfall Pool (x=76..86, z=56..67)
+      for (const [cx, cy, cz, rx, ry, rz] of [
+        [81, 11, 61, 4.2, 3.2, 4.4],
+        [80, 11, 65, 3.2, 2.8, 3.0],
+        [81, 11, 57, 3.0, 2.6, 2.8],
+      ]) {
+        for (let dy = -Math.ceil(ry); dy <= Math.ceil(ry); dy++) {
+          for (let dz = -Math.ceil(rz); dz <= Math.ceil(rz); dz++) {
+            for (let dx = -Math.ceil(rx); dx <= Math.ceil(rx); dx++) {
+              if ((dx / rx) ** 2 + (dy / ry) ** 2 + (dz / rz) ** 2 <= 1.0 && cy + dy >= WATER_LEVEL + 1) {
+                setB(cx + dx, cy + dy, cz + dz, B.AIR);
+              }
+            }
+          }
+        }
+      }
+      // Cave stone archway + glowing underground spring + amethyst/emerald crystals + glowberries
+      for (let x = 79; x <= 83; x++) for (let z = 58; z <= 62; z++) {
+        setB(x, WATER_LEVEL - 1, z, B.SAND);
+        setB(x, WATER_LEVEL, z, B.WATER);
+      }
+      for (const [ax, ay, az, mat] of [
+        [78, 12, 58, B.CRYING_OBSIDIAN], [78, 13, 58, B.CRYING_OBSIDIAN],
+        [84, 11, 59, B.CRYING_OBSIDIAN], [84, 12, 59, B.CRYING_OBSIDIAN],
+        [80, 13, 55, B.EMERALD_BLOCK], [82, 12, 56, B.DIAMOND_ORE],
+      ] as [number, number, number, number][]) {
+        setB(ax, ay, az, mat);
+        cyanLightPositions.push([ax, ay, az]);
+      }
+      for (const [gx, gz] of [[79, 60], [82, 61], [80, 64], [83, 63]]) {
+        setB(gx, 13, gz, B.VINE);
+        setB(gx, 12, gz, B.GLOWSTONE);
+        lanternFlickerPositions.push([gx, 12, gz]);
+      }
+      setB(78, 9, 65, B.LANTERN); setB(83, 9, 65, B.LANTERN);
+      lanternFlickerPositions.push([78, 9, 65], [83, 9, 65]);
+
+      // Arched Wooden Forest Bridge crossing the River (x=64..75, z=88..90)
+      for (let x = 64; x <= 75; x++) {
+        const t = (x - 64) / 11;
         const arch = Math.round(Math.sin(t * Math.PI) * 1.5);
         const by = WATER_LEVEL + 2 + arch;
-        for (let z = 72; z <= 74; z++) {
-          setB(x, by, z, z === 73 ? B.OAK_PLANKS : B.OAK_LOG);
+        for (let z = 88; z <= 90; z++) {
+          setB(x, by, z, z === 89 ? B.OAK_PLANKS : B.OAK_LOG);
           for (let cy = by + 1; cy <= by + 4; cy++) setB(x, cy, z, B.AIR);
-          if (z !== 73 && x % 2 === 0) {
+          if (z !== 89 && x % 2 === 0) {
             setB(x, by + 1, z, B.FENCE);
-            if (x === 48 || x === 52 || x === 57) {
+            if (x === 64 || x === 69 || x === 75) {
               setB(x, by + 2, z, B.LANTERN);
               lanternFlickerPositions.push([x, by + 2, z]);
             }
           }
         }
-        if (x === 48 || x === 57) {
-          for (let py = 5; py < by; py++) { setB(x, py, 72, B.OAK_LOG); setB(x, py, 74, B.OAK_LOG); }
+        if (x === 64 || x === 75) {
+          for (let py = 5; py < by; py++) { setB(x, py, 88, B.OAK_LOG); setB(x, py, 90, B.OAK_LOG); }
         }
       }
 
-      // 4. Wide Beach Harbor Pier, Campfires & Driftwood (Front Cove: x=62..65, z=91..101)
+      // 4. Wide Beach Harbor Pier, Campfires, Sunken Coral Atoll Ruins & Driftwood
       const dockY = WATER_LEVEL + 1;
-      for (let z = 91; z <= 101; z++) {
-        for (let x = 62; x <= 65; x++) {
+      for (let z = 111; z <= 123; z++) {
+        for (let x = 78; x <= 81; x++) {
           setB(x, dockY, z, B.OAK_PLANKS);
           setB(x, dockY + 1, z, B.AIR);
         }
       }
-      for (const [px, pz] of [[62, 92], [65, 92], [62, 101], [65, 101]]) {
+      for (const [px, pz] of [[78, 112], [81, 112], [78, 123], [81, 123]]) {
         for (let y = 3; y <= dockY; y++) setB(px, y, pz, B.OAK_LOG);
         setB(px, dockY + 1, pz, B.FENCE);
         setB(px, dockY + 2, pz, B.LANTERN);
         lanternFlickerPositions.push([px, dockY + 2, pz]);
       }
-      setB(70, dockY, 89, B.SAND);
-      setB(70, dockY + 1, 89, B.CAMPFIRE); campfirePositions.push([70, dockY + 1, 89]);
-      setB(68, dockY + 1, 89, B.OAK_LOG); setB(70, dockY + 1, 91, B.OAK_LOG);
-      for (const [dx, dz] of [[42, 91], [43, 91], [84, 88], [85, 88]]) {
+      setB(86, dockY, 109, B.SAND);
+      setB(86, dockY + 1, 109, B.CAMPFIRE); campfirePositions.push([86, dockY + 1, 109]);
+      setB(84, dockY + 1, 109, B.OAK_LOG); setB(86, dockY + 1, 111, B.OAK_LOG);
+      for (const [dx, dz] of [[54, 112], [55, 112], [104, 108], [105, 108]]) {
         const top = heightMap[dz * WX + dx];
         if (top >= WATER_LEVEL && top <= WATER_LEVEL + 2) setB(dx, top + 1, dz, B.OAK_LOG);
       }
+      // Sunken Harbour Ruin Arches underwater in outer southern Coral Atoll
+      for (const [rx, rz] of [[60, 124], [98, 123]]) {
+        for (let y = 4; y <= 7; y++) {
+          setB(rx - 2, y, rz, B.MOSSY_COBBLE);
+          setB(rx + 2, y, rz, B.STONE_BRICKS);
+        }
+        for (let ax = rx - 2; ax <= rx + 2; ax++) setB(ax, 7, rz, ax % 2 === 0 ? B.MOSSY_COBBLE : B.STONE_BRICKS);
+        setB(rx, 5, rz + 1, B.SEA_PICKLE);
+        cyanLightPositions.push([rx, 5, rz + 1]);
+      }
 
-      // 5. Landmarks Integrated Naturally Across the Expanded Island
-      // 5a. PRIZES: Forest Explorer Royal Camp Pavilion beside Lagoon (x=61..67, z=64..69, y=12)
+      // 5. Landmarks Integrated Naturally Across the Widened Island
+      // 5a. PRIZES: Forest Explorer Royal Camp Pavilion beside Lagoon (x=76..84, z=79..85, y=12)
       const campY = 12;
-      for (let z = 63; z <= 69; z++) {
-        for (let x = 60; x <= 68; x++) {
+      for (let z = 79; z <= 85; z++) {
+        for (let x = 76; x <= 84; x++) {
           for (let y = 8; y < campY; y++) setB(x, y, z, y === campY - 1 ? B.COBBLESTONE : B.DIRT);
           for (let y = campY; y <= campY + 6; y++) setB(x, y, z, B.AIR);
         }
       }
-      for (const [px, pz] of [[61, 64], [67, 64], [61, 68], [67, 68]]) {
+      for (const [px, pz] of [[77, 80], [83, 80], [77, 84], [83, 84]]) {
         for (let y = campY; y <= campY + 3; y++) setB(px, y, pz, B.OAK_LOG);
       }
-      for (let x = 61; x <= 67; x++) for (let z = 64; z <= 68; z++) setB(x, campY + 4, z, (x + z) % 2 === 0 ? B.OAK_PLANKS : B.ROYAL_BANNER);
-      setB(62, campY, 65, B.CHEST); setB(63, campY, 65, B.CHEST);
-      setB(66, campY, 65, B.CRAFTING); setB(66, campY, 66, B.FURNACE); lanternFlickerPositions.push([66, campY, 66]);
-      setB(64, campY, 67, B.CAMPFIRE); campfirePositions.push([64, campY, 67]);
-      setB(60, campY + 1, 69, B.LANTERN); lanternFlickerPositions.push([60, campY + 1, 69]);
-      setB(68, campY + 1, 69, B.LANTERN); lanternFlickerPositions.push([68, campY + 1, 69]);
-      setB(63, campY + 2, 63, B.ROYAL_BANNER); setB(65, campY + 2, 63, B.ROYAL_BANNER);
+      for (let x = 77; x <= 83; x++) for (let z = 80; z <= 84; z++) setB(x, campY + 4, z, (x + z) % 2 === 0 ? B.OAK_PLANKS : B.ROYAL_BANNER);
+      setB(78, campY, 81, B.CHEST); setB(79, campY, 81, B.CHEST);
+      setB(82, campY, 81, B.CRAFTING); setB(82, campY, 82, B.FURNACE); lanternFlickerPositions.push([82, campY, 82]);
+      setB(80, campY, 83, B.CAMPFIRE); campfirePositions.push([80, campY, 83]);
+      setB(76, campY + 1, 85, B.LANTERN); lanternFlickerPositions.push([76, campY + 1, 85]);
+      setB(84, campY + 1, 85, B.LANTERN); lanternFlickerPositions.push([84, campY + 1, 85]);
+      setB(79, campY + 2, 79, B.ROYAL_BANNER); setB(81, campY + 2, 79, B.ROYAL_BANNER);
 
-      // 5b. SCHEDULE: Mountain Cliff Watchtower on West Spur (x=33..35, z=43..45)
-      const twBaseY = 22;
-      for (let x = 33; x <= 35; x++) {
-        for (let z = 43; z <= 45; z++) {
+      // 5b. SCHEDULE: Mountain Cliff Watchtower on West Spur (x=43..45, z=56..58)
+      const twBaseY = 23;
+      for (let x = 43; x <= 45; x++) {
+        for (let z = 56; z <= 58; z++) {
           for (let y = 10; y <= twBaseY; y++) setB(x, y, z, (x + y + z) % 4 === 0 ? B.DEEPSLATE_BRICKS : B.STONE_BRICKS);
           for (let y = twBaseY + 1; y <= twBaseY + 9; y++) setB(x, y, z, B.AIR);
         }
       }
       for (let y = twBaseY + 1; y <= twBaseY + 5; y++) {
-        setB(33, y, 43, B.OAK_LOG); setB(35, y, 43, B.OAK_LOG);
-        setB(33, y, 45, B.OAK_LOG); setB(35, y, 45, B.OAK_LOG);
+        setB(43, y, 56, B.OAK_LOG); setB(45, y, 56, B.OAK_LOG);
+        setB(43, y, 58, B.OAK_LOG); setB(45, y, 58, B.OAK_LOG);
       }
-      for (let x = 33; x <= 35; x++) for (let z = 43; z <= 45; z++) { setB(x, twBaseY + 4, z, B.STONE_BRICKS); setB(x, twBaseY + 7, z, B.DEEPSLATE_BRICKS); }
-      setB(34, twBaseY + 5, 43, B.FENCE); setB(34, twBaseY + 5, 45, B.FENCE);
-      setB(33, twBaseY + 5, 44, B.FENCE); setB(35, twBaseY + 5, 44, B.FENCE);
-      setB(34, twBaseY + 5, 44, B.GLOWSTONE); setB(34, twBaseY + 6, 44, B.GLOWSTONE);
-      lanternFlickerPositions.push([34, twBaseY + 5, 44], [34, twBaseY + 6, 44]);
-      setB(33, twBaseY + 6, 43, B.LANTERN); setB(35, twBaseY + 6, 45, B.LANTERN);
-      setB(34, twBaseY + 8, 44, B.GOLD_BLOCK);
+      for (let x = 43; x <= 45; x++) for (let z = 56; z <= 58; z++) { setB(x, twBaseY + 4, z, B.STONE_BRICKS); setB(x, twBaseY + 7, z, B.DEEPSLATE_BRICKS); }
+      setB(44, twBaseY + 5, 56, B.FENCE); setB(44, twBaseY + 5, 58, B.FENCE);
+      setB(43, twBaseY + 5, 57, B.FENCE); setB(45, twBaseY + 5, 57, B.FENCE);
+      setB(44, twBaseY + 5, 57, B.GLOWSTONE); setB(44, twBaseY + 6, 57, B.GLOWSTONE);
+      lanternFlickerPositions.push([44, twBaseY + 5, 57], [44, twBaseY + 6, 57]);
+      setB(43, twBaseY + 6, 56, B.LANTERN); setB(45, twBaseY + 6, 58, B.LANTERN);
+      setB(44, twBaseY + 8, 57, B.GOLD_BLOCK);
 
-      // 5c. TRACKS: Mossy Ruined Nether Portal Shrine in Western Forest Glade (x=31..36, z=65..69)
+      // 5c. TRACKS: Mossy Ruined Nether Portal Shrine in Western Glade (x=43..48, z=81..84)
       const rpY = 12;
-      for (let x = 31; x <= 36; x++) {
-        for (let z = 65; z <= 68; z++) {
+      for (let x = 43; x <= 48; x++) {
+        for (let z = 81; z <= 84; z++) {
           for (let y = 7; y < rpY; y++) setB(x, y, z, rng() < 0.35 ? B.MOSSY_COBBLE : B.STONE_BRICKS);
           for (let y = rpY; y <= rpY + 6; y++) setB(x, y, z, B.AIR);
         }
       }
-      setB(31, rpY, 66, B.GOLD_BLOCK);
-      for (let x = 32; x <= 35; x++) setB(x, rpY, 66, x === 33 ? B.CRYING_OBSIDIAN : B.OBSIDIAN);
+      setB(43, rpY, 82, B.GOLD_BLOCK);
+      for (let x = 44; x <= 47; x++) setB(x, rpY, 82, x === 45 ? B.CRYING_OBSIDIAN : B.OBSIDIAN);
       for (let y = rpY + 1; y <= rpY + 4; y++) {
-        setB(32, y, 66, y === rpY + 3 ? B.CRYING_OBSIDIAN : B.OBSIDIAN);
-        if (y <= rpY + 3) setB(35, y, 66, B.OBSIDIAN);
+        setB(44, y, 82, y === rpY + 3 ? B.CRYING_OBSIDIAN : B.OBSIDIAN);
+        if (y <= rpY + 3) setB(47, y, 82, B.OBSIDIAN);
       }
-      setB(32, rpY + 4, 66, B.CRYING_OBSIDIAN); setB(33, rpY + 4, 66, B.OBSIDIAN); setB(34, rpY + 4, 66, B.CRYING_OBSIDIAN);
-      for (let x = 33; x <= 34; x++) for (let y = rpY + 1; y <= rpY + 3; y++) { setB(x, y, 66, B.NETHER_PORTAL); portalPositions.push([x, y, 66]); }
-      setB(32, rpY, 68, B.LANTERN); setB(35, rpY, 68, B.LANTERN); lanternFlickerPositions.push([32, rpY, 68], [35, rpY, 68]);
+      setB(44, rpY + 4, 82, B.CRYING_OBSIDIAN); setB(45, rpY + 4, 82, B.OBSIDIAN); setB(46, rpY + 4, 82, B.CRYING_OBSIDIAN);
+      for (let x = 45; x <= 46; x++) for (let y = rpY + 1; y <= rpY + 3; y++) { setB(x, y, 82, B.NETHER_PORTAL); portalPositions.push([x, y, 82]); }
+      setB(44, rpY, 84, B.LANTERN); setB(47, rpY, 84, B.LANTERN); lanternFlickerPositions.push([44, rpY, 84], [47, rpY, 84]);
 
-      // 5d. RULES: Sunlit Woodland Farm Meadow (x=80..85, z=64..69)
+      // 5d. RULES: Sunlit Woodland Farm Meadow (x=99..104, z=80..85)
       const fmY = 12;
-      for (let z = 64; z <= 69; z++) {
-        for (let x = 80; x <= 85; x++) {
+      for (let z = 80; z <= 85; z++) {
+        for (let x = 99; x <= 104; x++) {
           for (let y = 8; y < fmY; y++) setB(x, y, z, y === fmY - 1 ? B.GRASS : B.DIRT);
           for (let y = fmY; y <= fmY + 4; y++) setB(x, y, z, B.AIR);
         }
       }
-      for (let x = 80; x <= 85; x++) { if (x !== 82) setB(x, fmY, 64, B.FENCE); setB(x, fmY, 69, B.FENCE); }
-      for (let z = 65; z <= 68; z++) { setB(80, fmY, z, B.FENCE); if (z !== 66) setB(85, fmY, z, B.FENCE); }
-      for (let x = 81; x <= 84; x++) {
-        setB(x, fmY - 1, 66, B.WATER);
-        setB(x, fmY - 1, 65, B.FARMLAND); setB(x, fmY, 65, B.WHEAT);
-        setB(x, fmY - 1, 67, B.FARMLAND); setB(x, fmY, 67, B.WHEAT);
+      for (let x = 99; x <= 104; x++) { if (x !== 101) setB(x, fmY, 80, B.FENCE); setB(x, fmY, 85, B.FENCE); }
+      for (let z = 81; z <= 84; z++) { setB(99, fmY, z, B.FENCE); if (z !== 82) setB(104, fmY, z, B.FENCE); }
+      for (let x = 100; x <= 103; x++) {
+        setB(x, fmY - 1, 82, B.WATER);
+        setB(x, fmY - 1, 81, B.FARMLAND); setB(x, fmY, 81, B.WHEAT);
+        setB(x, fmY - 1, 83, B.FARMLAND); setB(x, fmY, 83, B.WHEAT);
       }
-      setB(81, fmY, 68, B.MELON); setB(82, fmY, 68, B.MELON);
-      setB(84, fmY, 68, B.HAY_BALE); setB(84, fmY + 1, 68, B.HAY_BALE);
-      setB(83, fmY, 68, B.FENCE); setB(83, fmY + 1, 68, B.OAK_PLANKS); setB(83, fmY + 2, 68, B.PUMPKIN);
-      setB(80, fmY, 64, B.CRAFTING); setB(85, fmY + 1, 64, B.LANTERN); lanternFlickerPositions.push([85, fmY + 1, 64]);
+      setB(100, fmY, 84, B.MELON); setB(101, fmY, 84, B.MELON);
+      setB(103, fmY, 84, B.HAY_BALE); setB(103, fmY + 1, 84, B.HAY_BALE);
+      setB(102, fmY, 84, B.FENCE); setB(102, fmY + 1, 84, B.OAK_PLANKS); setB(102, fmY + 2, 84, B.PUMPKIN);
+      setB(99, fmY, 80, B.CRAFTING); setB(104, fmY + 1, 80, B.LANTERN); lanternFlickerPositions.push([104, fmY + 1, 80]);
 
-      // 5e. SPONSORS: Crystal Sea Cave Grotto on Eastern Coastal Cliff (x=88..94, z=75..80)
-      for (const [cx, cy, cz, rad] of [[89, 11, 77, 2.3], [91, 11, 77, 2.2], [92, 10, 78, 2.2]]) {
+      // 5e. SPONSORS: Crystal Sea Cave Grotto on Eastern Coastal Cliff (x=110..116, z=93..98)
+      for (const [cx, cy, cz, rad] of [[111, 11, 95, 2.3], [113, 11, 95, 2.2], [114, 10, 96, 2.2]]) {
         for (let dy = -2; dy <= 2; dy++) for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) {
           if (Math.hypot(dx, dy * 1.15, dz) <= rad && cy + dy >= WATER_LEVEL + 1) setB(cx + dx, cy + dy, cz + dz, B.AIR);
         }
       }
-      for (const [ox, oy, oz, ore] of [[89, 13, 75, B.DIAMOND_ORE], [91, 12, 75, B.GOLD_ORE], [90, 10, 75, B.IRON_ORE]] as [number, number, number, number][]) {
+      for (const [ox, oy, oz, ore] of [[111, 13, 93, B.DIAMOND_ORE], [113, 12, 93, B.GOLD_ORE], [112, 10, 93, B.IRON_ORE]] as [number, number, number, number][]) {
         if (isSolid(getB(ox, oy, oz))) setB(ox, oy, oz, ore);
       }
-      setB(89, 10, 76, B.TORCH); setB(91, 10, 76, B.TORCH); torchPositions.push([89, 10, 76], [91, 10, 76]);
+      setB(111, 10, 94, B.TORCH); setB(113, 10, 94, B.TORCH); torchPositions.push([111, 10, 94], [113, 10, 94]);
 
-      // Stepping-Stone Forest Trails
+      // Stepping-Stone Forest Trails & Alpine Summit Overlook Stairway
       const pavePath = (x0: number, z0: number, x1: number, z1: number) => {
         const steps = Math.max(Math.abs(x1 - x0), Math.abs(z1 - z0));
         for (let i = 0; i <= steps; i++) {
@@ -1966,12 +2043,40 @@ function mulberry32(seed: number) {
           }
         }
       };
-      pavePath(63, 91, 64, 70);
-      pavePath(48, 73, 36, 68);
-      pavePath(68, 67, 80, 67);
+      pavePath(79, 111, 80, 86);
+      pavePath(64, 89, 48, 84);
+      pavePath(84, 83, 99, 83);
+      pavePath(47, 81, 45, 59);
+      // Alpine Rope & Plank Ridge Trail from Watchtower Spur (45, 57) up to Summit Overlook Balcony (78..82, 51..53)
+      for (let i = 0; i <= 34; i++) {
+        const u = i / 34;
+        const sx = Math.round(46 + u * 34);
+        const sz = Math.round(57 - u * 6 + Math.sin(u * Math.PI) * 1.5);
+        const sy = Math.round(23 + u * 7);
+        for (let zOff = 0; zOff <= 1; zOff++) {
+          setB(sx, sy, sz + zOff, B.OAK_PLANKS);
+          for (let ay = sy + 1; ay <= sy + 4; ay++) setB(sx, ay, sz + zOff, B.AIR);
+          if (sy > 24 && i % 4 === 0 && zOff === 0) {
+            setB(sx, sy + 1, sz, B.FENCE);
+            if (i % 8 === 0) { setB(sx, sy + 2, sz, B.LANTERN); lanternFlickerPositions.push([sx, sy + 2, sz]); }
+          }
+          for (let py = sy - 1; py >= sy - 5 && !isSolid(getB(sx, py, sz + zOff)); py--) {
+            setB(sx, py, sz + zOff, i % 3 === 0 ? B.STONE_BRICKS : B.OAK_LOG);
+          }
+        }
+      }
+      // Summit Overlook Balcony directly facing floating HACKTONIX crest
+      for (let x = 78; x <= 83; x++) {
+        for (let z = 50; z <= 52; z++) {
+          setB(x, 30, z, B.DEEPSLATE_BRICKS);
+          for (let ay = 31; ay <= 35; ay++) setB(x, ay, z, B.AIR);
+        }
+      }
+      setB(78, 31, 50, B.LANTERN); setB(83, 31, 50, B.LANTERN);
+      lanternFlickerPositions.push([78, 31, 50], [83, 31, 50]);
 
-      // 6. EXPANSIVE DENSE FOREST (48+ Multi-Species Trees across Valley + 360° Mountain Foothills)
-      function placeTree(tx: number, tz: number, type: "oak" | "birch" | "ancient" | "palm" | "pine" = "oak") {
+      // 6. EXPANSIVE DENSE FOREST + WESTERN CHERRY BLOSSOM GROVE + 360° ALPINE PINES
+      function placeTree(tx: number, tz: number, type: "oak" | "birch" | "ancient" | "palm" | "pine" | "cherry" = "oak") {
         let topY = -1;
         for (let y = WY - 8; y > WATER_LEVEL; y--) {
           const b = getB(tx, y, tz);
@@ -1979,8 +2084,8 @@ function mulberry32(seed: number) {
         }
         if (topY < 0) return;
 
-        const logId = type === "birch" ? B.BIRCH_LOG : B.OAK_LOG;
-        const trunkH = type === "ancient" ? 6 + Math.floor(rng() * 2) : (type === "pine" ? 6 + Math.floor(rng() * 3) : (type === "palm" ? 5 : 4 + Math.floor(rng() * 2)));
+        const logId = type === "birch" ? B.BIRCH_LOG : (type === "cherry" ? B.CHERRY_LOG : B.OAK_LOG);
+        const trunkH = type === "ancient" ? 6 + Math.floor(rng() * 2) : (type === "cherry" ? 5 + Math.floor(rng() * 2) : (type === "pine" ? 6 + Math.floor(rng() * 3) : (type === "palm" ? 5 : 4 + Math.floor(rng() * 2))));
 
         for (let y = 1; y <= trunkH + 2; y++) {
           if (getB(tx, topY + y, tz) !== B.AIR) return;
@@ -1993,7 +2098,8 @@ function mulberry32(seed: number) {
         }
         let curX = tx, curZ = tz;
         for (let y = 1; y <= trunkH; y++) {
-          if (type === "palm" && y > 2 && y % 2 === 0) curX += tx < 64 ? -1 : 1;
+          if (type === "palm" && y > 2 && y % 2 === 0) curX += tx < 80 ? -1 : 1;
+          if (type === "cherry" && y === 3) curX += rng() < 0.5 ? 1 : -1;
           setB(curX, topY + y, curZ, logId);
         }
 
@@ -2014,10 +2120,10 @@ function mulberry32(seed: number) {
         }
 
         const crownStart = topY + trunkH - (type === "palm" ? 1 : 2);
-        const maxDy = type === "palm" ? 1 : (type === "ancient" ? 4 : 3);
+        const maxDy = type === "palm" ? 1 : (type === "ancient" || type === "cherry" ? 4 : 3);
         for (let dy = 0; dy <= maxDy; dy++) {
           const ly = crownStart + dy;
-          const r = type === "palm" ? (dy === 0 ? 3 : 1) : (type === "ancient" ? (dy <= 2 ? 3 : 2) : (dy <= 1 ? 2 : 1));
+          const r = type === "palm" ? (dy === 0 ? 3 : 1) : ((type === "ancient" || type === "cherry") ? (dy <= 2 ? 3 : 2) : (dy <= 1 ? 2 : 1));
           for (let dz = -r; dz <= r; dz++) {
             for (let dx = -r; dx <= r; dx++) {
               if (dx === 0 && dz === 0 && dy < maxDy) continue;
@@ -2026,9 +2132,9 @@ function mulberry32(seed: number) {
               if (isCorner && (dy === maxDy || rng() < 0.52)) continue;
               const cx = curX + dx, cz = curZ + dz;
               if (getB(cx, ly, cz) === B.AIR) {
-                const leaf = type === "birch" ? B.BIRCH_LEAVES : (type === "ancient" && rng() < 0.34 ? B.AZALEA_LEAVES : B.OAK_LEAVES);
+                const leaf = type === "birch" ? B.BIRCH_LEAVES : (type === "cherry" ? B.CHERRY_LEAVES : (type === "ancient" && rng() < 0.34 ? B.AZALEA_LEAVES : B.OAK_LEAVES));
                 setB(cx, ly, cz, leaf);
-                if (dy === 0 && (type === "ancient" || type === "oak") && (Math.abs(dx) === r || Math.abs(dz) === r) && rng() < 0.25) {
+                if (dy === 0 && (type === "ancient" || type === "oak" || type === "cherry") && (Math.abs(dx) === r || Math.abs(dz) === r) && rng() < 0.25) {
                   const vLen = 1 + Math.floor(rng() * 3);
                   for (let v = 1; v <= vLen; v++) {
                     if (getB(cx, ly - v, cz) === B.AIR && ly - v > WATER_LEVEL + 1) setB(cx, ly - v, cz, B.VINE);
@@ -2039,38 +2145,42 @@ function mulberry32(seed: number) {
             }
           }
         }
-        setB(curX, crownStart + maxDy, curZ, type === "birch" ? B.BIRCH_LEAVES : B.OAK_LEAVES);
-        if (type === "ancient") fireflyPositions.push([curX + 0.5, crownStart - 0.5, curZ + 0.5]);
+        setB(curX, crownStart + maxDy, curZ, type === "birch" ? B.BIRCH_LEAVES : (type === "cherry" ? B.CHERRY_LEAVES : B.OAK_LEAVES));
+        if (type === "cherry") cherryPetalPositions.push([curX + 0.5, crownStart + 1.0, curZ + 0.5]);
       }
 
       // Beachfront Coconut Palms (Zone 1)
-      for (const [px, pz] of [[34, 86], [44, 88], [56, 88], [76, 86], [86, 84], [27, 78], [97, 72], [92, 82], [32, 82]]) {
+      for (const [px, pz] of [[42, 108], [56, 109], [72, 108], [92, 107], [106, 104], [34, 96], [122, 90], [116, 101], [40, 101], [62, 106], [98, 102]]) {
         placeTree(px, pz, "palm");
+      }
+
+      // Western Cherry Blossom Grove (Sakura Sanctuary)
+      for (const [cx, cz] of [[32, 74], [38, 80], [34, 88], [41, 70], [49, 73], [29, 82], [39, 91], [51, 90]]) {
+        placeTree(cx, cz, "cherry");
       }
 
       // Expansive Dense Forest Belt (Zone 2)
       const forestTrees: [number, number, "oak" | "birch" | "ancient"][] = [
-        [26, 58, "oak"], [28, 72, "birch"], [35, 76, "ancient"], [38, 60, "oak"],
-        [41, 52, "birch"], [42, 77, "oak"], [57, 79, "birch"], [72, 78, "ancient"],
-        [75, 72, "oak"], [74, 60, "birch"], [89, 57, "ancient"], [94, 66, "oak"],
-        [96, 56, "birch"], [36, 54, "ancient"], [59, 58, "oak"], [69, 56, "birch"],
-        [45, 62, "birch"], [71, 65, "oak"], [58, 73, "ancient"], [82, 74, "birch"],
-        [24, 66, "ancient"], [88, 50, "oak"], [66, 81, "oak"], [36, 81, "oak"],
-        [29, 51, "oak"], [45, 70, "birch"], [79, 59, "ancient"], [92, 62, "birch"],
-        [100, 62, "oak"], [22, 61, "birch"], [52, 82, "oak"], [77, 80, "birch"],
+        [54, 68, "birch"], [56, 95, "oak"], [72, 97, "birch"], [90, 96, "ancient"],
+        [94, 88, "oak"], [92, 74, "birch"], [108, 70, "ancient"], [116, 82, "oak"],
+        [118, 69, "birch"], [51, 66, "ancient"], [74, 72, "oak"], [86, 70, "birch"],
+        [60, 78, "birch"], [88, 80, "oak"], [73, 91, "ancient"], [102, 92, "birch"],
+        [106, 63, "oak"], [82, 99, "oak"], [50, 99, "oak"], [60, 86, "birch"],
+        [96, 73, "ancient"], [112, 76, "birch"], [124, 76, "oak"], [66, 100, "oak"],
+        [94, 99, "birch"], [59, 63, "oak"], [104, 77, "ancient"], [120, 86, "oak"],
       ];
       for (const [tx, tz, kind] of forestTrees) placeTree(tx, tz, kind);
 
       // Mountain Foothills & 360° Backside Alpine Pines (Zone 3 Front + Back continuity!)
       const alpinePines: [number, number][] = [
-        [26, 48], [39, 46], [46, 50], [58, 49], [72, 48], [85, 48], [98, 50], [102, 54],
-        [31, 28], [39, 24], [47, 21], [55, 20], [64, 19], [73, 20], [81, 22], [89, 25], [96, 29],
-        [24, 34], [43, 28], [84, 28], [100, 36], [52, 24], [76, 24],
+        [32, 60], [50, 58], [60, 62], [75, 62], [90, 60], [105, 60], [120, 62], [126, 66],
+        [38, 36], [48, 32], [58, 28], [68, 26], [80, 25], [92, 26], [102, 28], [112, 32], [121, 37],
+        [30, 44], [54, 36], [104, 36], [126, 46], [64, 31], [96, 31], [42, 42], [118, 42],
       ];
       for (const [px, pz] of alpinePines) placeTree(px, pz, "pine");
 
-      // 7. Dense Forest Floor: Ferns, Tall Grass, Flowers, Orchids, Bamboo, Reeds, Lily Pads & Coral Reef
-      for (const [bx, bz] of [[75, 56], [77, 58], [74, 60], [45, 57], [44, 59]]) {
+      // 7. Dense Forest Floor: Ferns, Tall Grass, Flowers, Orchids, Bamboo, Reeds, Lily Pads & Coral Atoll
+      for (const [bx, bz] of [[93, 70], [95, 72], [92, 74], [58, 71], [57, 73]]) {
         const bTop = heightMap[bz * WX + bx];
         if (bTop > WATER_LEVEL) {
           const bh = 3 + Math.floor(rng() * 3);
@@ -2110,18 +2220,18 @@ function mulberry32(seed: number) {
             else if (r < 0.285) setB(x, topY + 1, z, B.MOSS);
             else if (r < 0.305) {
               setB(x, topY + 1, z, B.BLUE_ORCHID);
-              if (Math.hypot(x - 52, z - 56) < 14 || Math.hypot(x - 78, z - 53) < 10) cyanLightPositions.push([x, topY + 1, z]);
+              if (Math.hypot(x - 68, z - 70) < 16 || Math.hypot(x - 100, z - 66) < 12) cyanLightPositions.push([x, topY + 1, z]);
               flowerPositions.push([x + 0.5, topY + 1.5, z + 0.5]);
             } else if (r < 0.322) { setB(x, topY + 1, z, B.POPPY); flowerPositions.push([x + 0.5, topY + 1.5, z + 0.5]); }
             else if (r < 0.338) { setB(x, topY + 1, z, B.DANDELION); flowerPositions.push([x + 0.5, topY + 1.5, z + 0.5]); }
           }
 
           if ((topBlock === B.SAND || topBlock === B.GRAVEL || topBlock === B.CLAY) && topY <= WATER_LEVEL - 1) {
-            const inLagoon = Math.hypot(x - 51.5, z - 55) < 7 || Math.hypot(x - 78.5, z - 52) < 5;
+            const inLagoon = Math.hypot(x - 68.0, z - 64) < 8 || Math.hypot(x - 109.5, z - 62) < 5.5;
             if (inLagoon && topY <= WATER_LEVEL - 1 && getB(x, WATER_LEVEL + 1, z) === B.AIR && rng() < 0.22) {
               setB(x, WATER_LEVEL + 1, z, rng() < 0.32 ? B.LOTUS : B.LILY_PAD);
             } else if (topY <= WATER_LEVEL - 2) {
-              const inReef = (x >= 68 && x <= 90 && z >= 88 && z <= 104) || (x >= 36 && x <= 56 && z >= 88 && z <= 104);
+              const inReef = (x >= 84 && x <= 114 && z >= 108 && z <= 132) || (x >= 44 && x <= 74 && z >= 108 && z <= 132);
               if (inReef && rng() < 0.26) {
                 const corals = [B.CORAL_PINK, B.CORAL_BLUE, B.CORAL_ORANGE];
                 const coral = corals[Math.floor(rng() * corals.length)];
@@ -2478,7 +2588,7 @@ class MeshBatcher {
 
             // Standard Solid / Leaf Block with Per-Vertex AO & smooth shore / snow slope bevels
             const tex = getBlockTextures(id);
-            const isLeaf = id === B.OAK_LEAVES || id === B.BIRCH_LEAVES || id === B.AZALEA_LEAVES || id === B.PINE_LEAVES;
+            const isLeaf = id === B.OAK_LEAVES || id === B.BIRCH_LEAVES || id === B.AZALEA_LEAVES || id === B.PINE_LEAVES || id === B.CHERRY_LEAVES;
             const wf = isLeaf ? 0.24 : 0.0;
             const blockTopOffset = (bx: number, by: number, bz: number): number => {
               const bid = getB(bx, by, bz);
@@ -2596,9 +2706,9 @@ class MeshBatcher {
       const signBatch = new MeshBatcher();
       const signWord = "HACKTONIX";
       const sUnit = 0.80;
-      const signStartX = 50.0;
-      const signBaseY = 40.4;
-      const signZ = 34.5;
+      const signStartX = 66.0;
+      const signBaseY = 44.8;
+      const signZ = 46.0;
       const whiteT = [TILE.WOOL_WHITE, TILE.WOOL_WHITE, TILE.WOOL_WHITE, TILE.WOOL_WHITE, TILE.WOOL_WHITE, TILE.WOOL_WHITE];
       const darkRimT = [TILE.OBSIDIAN, TILE.OBSIDIAN, TILE.OBSIDIAN, TILE.OBSIDIAN, TILE.OBSIDIAN, TILE.OBSIDIAN];
 
@@ -2661,23 +2771,65 @@ class MeshBatcher {
         mb.addBox(cx - 1.52, cy - 2.05, cz - 0.22, cx - 1.08, cy - 1.5, cz + 0.22, lanternIsleT, 1.0, 1.0);
       };
 
-      addSkyCitadelIsle(skyIsleWestBatch, 42.2, 39.4, 34.6, "emerald");
-      addSkyCitadelIsle(skyIsleEastBatch, 85.8, 39.7, 34.6, "amethyst");
+      addSkyCitadelIsle(skyIsleWestBatch, 58.0, 43.8, 46.2, "emerald");
+      addSkyCitadelIsle(skyIsleEastBatch, 102.0, 44.1, 46.2, "amethyst");
 
       // Small drifting emerald/amethyst crystal rocks framing HACKTONIX
       const shardSpecs: [number, number, number, number, number][] = [
-        [46.8, 38.2, 35.1, 0.62, TILE.EMERALD_BLOCK],
-        [81.2, 38.5, 34.5, 0.62, TILE.CRYING_OBSIDIAN],
-        [45.6, 44.5, 34.1, 0.48, TILE.CRYING_OBSIDIAN],
-        [82.4, 44.7, 34.1, 0.48, TILE.EMERALD_BLOCK],
-        [37.2, 37.2, 35.4, 0.56, TILE.GOLD_BLOCK],
-        [90.8, 37.4, 35.4, 0.56, TILE.DIAMOND_ORE],
+        [62.8, 42.6, 46.7, 0.62, TILE.EMERALD_BLOCK],
+        [97.2, 42.9, 46.1, 0.62, TILE.CRYING_OBSIDIAN],
+        [61.6, 48.9, 45.7, 0.48, TILE.CRYING_OBSIDIAN],
+        [98.4, 49.1, 45.7, 0.48, TILE.EMERALD_BLOCK],
+        [53.0, 41.6, 47.0, 0.56, TILE.GOLD_BLOCK],
+        [107.0, 41.8, 47.0, 0.56, TILE.DIAMOND_ORE],
       ];
       for (const [sx, sy, sz, rad, gemTile] of shardSpecs) {
         skyShardBatch.addBox(sx - rad, sy - rad * 0.9, sz - rad, sx + rad, sy + rad * 0.45, sz + rad, allT(TILE.STONE), 0.85, 0.0);
         skyShardBatch.addBox(sx - rad * 0.6, sy + rad * 0.45, sz - rad * 0.6, sx + rad * 0.6, sy + rad * 1.45, sz + rad * 0.6, allT(gemTile), 1.0, 0.92);
         skyShardBatch.addBox(sx - 0.12, sy - rad * 1.55, sz - 0.12, sx + 0.12, sy - rad * 0.9, sz + 0.12, allT(TILE.GLOWSTONE), 1.0, 1.0);
       }
+
+      // Translucent Rainbow Arc arching gracefully above the Main Waterfall Lagoon
+      const rainbowBatch = new MeshBatcher();
+      const rbSegs = 20;
+      const rbBaseR = 11.8;
+      for (let bi = 0; bi < 5; bi++) {
+        const rIn = rbBaseR + bi * 0.42;
+        const rOut = rIn + 0.42;
+        const bandT = bi / 4;
+        for (let si = 0; si < rbSegs; si++) {
+          const a0 = Math.PI * (0.08 + (si / rbSegs) * 0.84);
+          const a1 = Math.PI * (0.08 + ((si + 1) / rbSegs) * 0.84);
+          const l0 = Math.sin((si / rbSegs) * Math.PI);
+          const l1 = Math.sin(((si + 1) / rbSegs) * Math.PI);
+          const x00 = 68.0 - Math.cos(a0) * rIn,  y00 = 15.0 + Math.sin(a0) * rIn;
+          const x01 = 68.0 - Math.cos(a0) * rOut, y01 = 15.0 + Math.sin(a0) * rOut;
+          const x10 = 68.0 - Math.cos(a1) * rIn,  y10 = 15.0 + Math.sin(a1) * rIn;
+          const x11 = 68.0 - Math.cos(a1) * rOut, y11 = 15.0 + Math.sin(a1) * rOut;
+          rainbowBatch.addQuad(
+            [x00, y00, 62.5], [x01, y01, 62.5], [x11, y11, 62.5], [x10, y10, 62.5],
+            [0, 0, 1], TILE.CLOUD, [1, 1, 1, 1], [l0, l0, l1, l1], 5.0, false, null, bandT
+          );
+        }
+      }
+
+      // Collectible Floating Emerald Relic Gem + Player-Placed Glow Blocks
+      const relicBatch = new MeshBatcher();
+      relicBatch.addBox(-0.34, -0.34, -0.34, 0.34, 0.34, 0.34, allT(TILE.EMERALD_BLOCK), 1.0, 1.0);
+      relicBatch.addBox(-0.22, 0.34, -0.22, 0.22, 0.56, 0.22, allT(TILE.GOLD_BLOCK), 1.0, 1.0);
+      relicBatch.addBox(-0.22, -0.56, -0.22, 0.22, -0.34, 0.22, allT(TILE.GLOWSTONE), 1.0, 1.0);
+
+      const makeGlowBlock = (tile: number) => {
+        const gb = new MeshBatcher();
+        gb.addBox(-0.5, 0, -0.5, 0.5, 1.0, 0.5, allT(tile), 1.0, 0.95);
+        return gb.upload(gl);
+      };
+      const glowBlockBatches = [
+        makeGlowBlock(TILE.EMERALD_BLOCK),
+        makeGlowBlock(TILE.GOLD_BLOCK),
+        makeGlowBlock(TILE.CRYING_OBSIDIAN),
+        makeGlowBlock(TILE.LANTERN_SIDE),
+      ];
 
       // Dynamic Boat (centered at origin)
       const boatBatch = new MeshBatcher();
@@ -2759,7 +2911,7 @@ class MeshBatcher {
       };
 
       // Extend water ocean & seabed skirt seamlessly toward horizon fog (4 clean quads, zero stretched noise)
-      const far = 128;
+      const far = 160;
       const wy = WATER_LEVEL + 0.86;
       const addSkirt = (x0: number, z0: number, x1: number, z1: number) => {
         solidBatcher.addQuad(
@@ -2779,6 +2931,9 @@ class MeshBatcher {
       return {
         solid: solidBatcher.upload(gl),
         water: waterBatcher.upload(gl),
+        rainbow: rainbowBatch.upload(gl),
+        relic: relicBatch.upload(gl),
+        glowBlocks: glowBlockBatches,
         sign: signBatch.upload(gl),
         skyIsleWest: skyIsleWestBatch.upload(gl),
         skyIsleEast: skyIsleEastBatch.upload(gl),
@@ -2811,6 +2966,8 @@ function initMinecraftWorld(
     onNearLandmark: (id: LandmarkId | null) => void;
     onInspectNear: () => void;
     onSelectLandmarkIdx: (idx: number) => void;
+    onRelicCount?: (collected: number, total: number, unlockedNow?: boolean) => void;
+    onCustomBlockCount?: (count: number) => void;
     onExitToHero: () => void;
     onWebGLError: () => void;
     onRegisterActions: (actions: EngineActions) => void;
@@ -2882,7 +3039,7 @@ function compileShader(type: number, src: string) {
       void main() {
         vec4 wp = uModel * vec4(aPos, 1.0) + vec4(uOffset, 0.0);
         if (aWaterFlag > 0.5 && aWaterFlag < 1.5) {
-          float edgeFade = clamp(min(min(wp.x, 128.0 - wp.x), min(wp.z, 128.0 - wp.z)) * 0.25, 0.0, 1.0);
+          float edgeFade = clamp(min(min(wp.x, 160.0 - wp.x), min(wp.z, 160.0 - wp.z)) * 0.25, 0.0, 1.0);
           wp.y += (sin(wp.x * 1.4 + uTime * 2.3) * 0.035 + cos(wp.z * 1.6 + uTime * 1.9) * 0.035) * edgeFade;
         }
         if (aWindFlag > 0.05 && aWaterFlag < 0.5) {
@@ -2939,6 +3096,18 @@ function compileShader(type: number, src: string) {
 
         vec4 tex = texture2D(uAtlas, uv);
         if (tex.a < 0.5 && vWater < 0.5) discard;
+
+        // Translucent Sunlit Rainbow Arc above the Main Waterfall Lagoon
+        if (vWater > 4.5) {
+          float sunVis = clamp((uSunDir.y - 0.08) * 3.0, 0.0, 1.0) * (1.0 - uRainAmount * 0.65);
+          if (sunVis < 0.02) discard;
+          vec3 c1 = mix(vec3(1.0, 0.36, 0.38), vec3(1.0, 0.88, 0.34), clamp(vFoliage * 2.2, 0.0, 1.0));
+          vec3 c2 = mix(vec3(0.36, 0.94, 0.58), vec3(0.56, 0.56, 1.0), clamp((vFoliage - 0.45) * 1.85, 0.0, 1.0));
+          vec3 rbCol = mix(c1, c2, smoothstep(0.25, 0.7, vFoliage));
+          float arcFade = smoothstep(0.0, 0.28, vBlockLight);
+          gl_FragColor = vec4(rbCol, 0.28 * sunVis * arcFade);
+          return;
+        }
 
         // Animated Waterfall Cascade (white foam + misty aqua glow)
         if (vWater > 3.5) {
@@ -3028,19 +3197,22 @@ function compileShader(type: number, src: string) {
           litColor += uSunColor * spec * (uQuality > 0.5 ? 0.78 : 0.55) * (1.0 - uRainAmount * 0.75);
           if (vFoliage > 0.2) {
             float foamWave = smoothstep(0.45, 0.92, sin(vWorldPos.x * 3.1 + vWorldPos.z * 2.7 + vTime * 2.4) * 0.5 + 0.5);
-            litColor = mix(litColor, vec3(0.88, 0.96, 0.95) * max(uAmbientColor * 1.9, vec3(0.42)), vFoliage * foamWave * 0.48);
+            float nightBio = smoothstep(0.18, -0.15, uSunDir.y);
+            vec3 dayFoam = vec3(0.88, 0.96, 0.95) * max(uAmbientColor * 1.9, vec3(0.42));
+            vec3 bioFoam = vec3(0.16, 0.96, 0.92);
+            litColor = mix(litColor, mix(dayFoam, bioFoam, nightBio * 0.85), vFoliage * foamWave * (0.48 + nightBio * 0.34));
           }
           // River current foam streaks heading south toward the cove
-          if (vWorldPos.x > 46.0 && vWorldPos.x < 68.0 && vWorldPos.z > 50.0 && vWorldPos.z < 92.0) {
+          if (vWorldPos.x > 62.0 && vWorldPos.x < 86.0 && vWorldPos.z > 62.0 && vWorldPos.z < 114.0) {
             float streak = smoothstep(0.62, 0.95, sin(vWorldPos.z * 2.1 - vTime * 3.8 + sin(vWorldPos.x * 1.6)) * 0.5 + 0.5);
             litColor = mix(litColor, vec3(0.86, 0.96, 0.98) * max(uAmbientColor * 1.8, vec3(0.45)), streak * 0.34);
           }
           // Twin Waterfall concentric splash foam rings
-          float dw1 = length(vWorldPos.xz - vec2(51.5, 47.0));
-          float dw2 = length(vWorldPos.xz - vec2(87.5, 46.5));
+          float dw1 = length(vWorldPos.xz - vec2(67.5, 60.0));
+          float dw2 = length(vWorldPos.xz - vec2(109.5, 59.5));
           float wSplash = max(
-            smoothstep(4.2, 0.4, dw1) * smoothstep(0.35, 0.92, sin(dw1 * 4.4 - vTime * 6.5) * 0.5 + 0.5),
-            smoothstep(4.2, 0.4, dw2) * smoothstep(0.35, 0.92, sin(dw2 * 4.4 - vTime * 6.5) * 0.5 + 0.5)
+            smoothstep(4.6, 0.4, dw1) * smoothstep(0.35, 0.92, sin(dw1 * 4.4 - vTime * 6.5) * 0.5 + 0.5),
+            smoothstep(4.4, 0.4, dw2) * smoothstep(0.35, 0.92, sin(dw2 * 4.4 - vTime * 6.5) * 0.5 + 0.5)
           );
           if (wSplash > 0.01) {
             litColor = mix(litColor, vec3(0.92, 0.98, 1.0) * max(uAmbientColor * 2.0, vec3(0.55)), wSplash * 0.72);
@@ -3049,8 +3221,8 @@ function compileShader(type: number, src: string) {
 
         // Crisp clear Beach & Dense Forest + Misty High Mountains & Distance Horizon
         float dist = length(uCamPos - vWorldPos);
-        float fogStart = mix(56.0, 3.5, uUnderwater);
-        float fogSpan  = mix(115.0, 28.0, uUnderwater);
+        float fogStart = mix(72.0, 3.5, uUnderwater);
+        float fogSpan  = mix(145.0, 28.0, uUnderwater);
         float horizonFog = clamp((dist - fogStart) / fogSpan, 0.0, 1.0);
         float mountainMist = smoothstep(19.0, 33.0, vWorldPos.y) * smoothstep(24.0, 58.0, dist) * 0.26 * (1.0 - uUnderwater);
         float fogFactor = clamp(max(horizonFog, mountainMist), 0.0, 1.0);
@@ -3326,9 +3498,10 @@ function compileShader(type: number, src: string) {
     // Animated Land Mobs (Sheep & Pig)
     const mobRng = mulberry32(777);
     const landMobs = [
-      { kind: "sheep", x: 57.5, z: 73.5, y: 12, yaw: 0.4, phase: 0, walkTime: 1.5, pauseTime: 0 },
-      { kind: "sheep", x: 75.5, z: 71.5, y: 12, yaw: 2.1, phase: 1.7, walkTime: 2.2, pauseTime: 0 },
-      { kind: "pig",   x: 43.5, z: 71.5, y: 12, yaw: -1.1, phase: 0.8, walkTime: 1.8, pauseTime: 0 },
+      { kind: "sheep", x: 74.5, z: 90.5, y: 12, yaw: 0.4, phase: 0, walkTime: 1.5, pauseTime: 0 },
+      { kind: "sheep", x: 94.5, z: 89.5, y: 12, yaw: 2.1, phase: 1.7, walkTime: 2.2, pauseTime: 0 },
+      { kind: "pig",   x: 56.5, z: 88.5, y: 12, yaw: -1.1, phase: 0.8, walkTime: 1.8, pauseTime: 0 },
+      { kind: "sheep", x: 42.5, z: 82.5, y: 13, yaw: 1.3, phase: 2.9, walkTime: 1.6, pauseTime: 0 },
     ];
     for (const m of landMobs) {
       let sy = getSurfaceY(m.x, m.z);
@@ -3373,7 +3546,7 @@ function compileShader(type: number, src: string) {
         const curBlock = getB(Math.floor(nx), ny - 1, Math.floor(nz));
         const aboveBlock = getB(Math.floor(nx), ny, Math.floor(nz));
         const valid =
-          nx > 22 && nx < 106 && nz > 52 && nz < 90 &&
+          nx > 26 && nx < 134 && nz > 64 && nz < 110 &&
           (curBlock === B.GRASS || curBlock === B.MOSS || curBlock === B.PODZOL || curBlock === B.SAND || curBlock === B.OAK_PLANKS) &&
           aboveBlock !== B.WATER && Math.abs(ny - m.y) <= 1.05;
 
@@ -3389,35 +3562,66 @@ function compileShader(type: number, src: string) {
       }
     }
 
-    // Underwater Fish & Squid across wider southern crescent beach & lagoon
+    // Underwater Fish & Squid across wider southern crescent beach & coral atoll
     const swimmers = [
-      { kind: "fish", cx: 63, cz: 96, r: 4.5, y: 6.8, speed: 0.55, phase: 0.0 },
-      { kind: "fish", cx: 69, cz: 94, r: 3.6, y: 6.4, speed: -0.68, phase: 1.8 },
-      { kind: "fish", cx: 52, cz: 56, r: 2.2, y: 7.0, speed: 0.65, phase: 3.1 },
-      { kind: "fish", cx: 75, cz: 95, r: 3.4, y: 6.8, speed: 0.72, phase: 4.2 },
-      { kind: "squid", cx: 56, cz: 97, r: 3.8, y: 5.8, speed: 0.28, phase: 0.7 },
-      { kind: "squid", cx: 79, cz: 94, r: 3.4, y: 5.6, speed: -0.25, phase: 2.6 },
+      { kind: "fish", cx: 79, cz: 118, r: 4.8, y: 6.8, speed: 0.55, phase: 0.0 },
+      { kind: "fish", cx: 87, cz: 115, r: 3.8, y: 6.4, speed: -0.68, phase: 1.8 },
+      { kind: "fish", cx: 68, cz: 66, r: 2.4, y: 7.0, speed: 0.65, phase: 3.1 },
+      { kind: "fish", cx: 95, cz: 117, r: 3.8, y: 6.8, speed: 0.72, phase: 4.2 },
+      { kind: "squid", cx: 64, cz: 120, r: 4.2, y: 5.8, speed: 0.28, phase: 0.7 },
+      { kind: "squid", cx: 100, cz: 118, r: 3.6, y: 5.6, speed: -0.25, phase: 2.6 },
     ];
 
-    // Soaring Island Birds (circling widened beach, dense forest, waterfalls & mountains)
+    // Soaring Island Birds (circling widened beach, cherry grove, dense forest, waterfalls & mountains)
     const birds = [
-      { cx: 64, cy: 30, cz: 58, rx: 24, rz: 18, speed: 0.44, phase: 0.0 },
-      { cx: 64, cy: 32, cz: 54, rx: 27, rz: 20, speed: 0.40, phase: 0.7 },
-      { cx: 48, cy: 24, cz: 62, rx: 14, rz: 11, speed: -0.52, phase: 1.9 },
-      { cx: 80, cy: 25, cz: 64, rx: 15, rz: 12, speed: 0.48, phase: 2.8 },
-      { cx: 64, cy: 18, cz: 92, rx: 18, rz: 9,  speed: 0.58, phase: 3.7 },
-      { cx: 40, cy: 27, cz: 46, rx: 12, rz: 10, speed: -0.50, phase: 4.4 },
-      { cx: 88, cy: 26, cz: 48, rx: 13, rz: 10, speed: 0.46, phase: 5.1 },
+      { cx: 80, cy: 33, cz: 74, rx: 30, rz: 22, speed: 0.42, phase: 0.0 },
+      { cx: 80, cy: 35, cz: 70, rx: 34, rz: 24, speed: 0.38, phase: 0.7 },
+      { cx: 56, cy: 25, cz: 78, rx: 16, rz: 13, speed: -0.50, phase: 1.9 },
+      { cx: 102, cy: 26, cz: 80, rx: 17, rz: 14, speed: 0.46, phase: 2.8 },
+      { cx: 80, cy: 19, cz: 114, rx: 22, rz: 10, speed: 0.56, phase: 3.7 },
+      { cx: 48, cy: 29, cz: 58, rx: 14, rz: 11, speed: -0.48, phase: 4.4 },
+      { cx: 112, cy: 28, cz: 60, rx: 15, rz: 11, speed: 0.45, phase: 5.1 },
     ];
 
     // Friendly Explorer NPCs with glowing lanterns beside each landmark
     const npcs = [
-      { x: 35.5, z: 68.5, yaw: 0.55, phase: 0.2 },
-      { x: 36.2, z: 44.5, yaw: -0.8, phase: 1.4 },
-      { x: 66.0, z: 67.5, yaw: -0.3, phase: 2.5 },
-      { x: 84.5, z: 67.5, yaw: -0.9, phase: 3.7 },
-      { x: 88.2, z: 78.2, yaw: 0.65, phase: 4.9 },
+      { x: 47.5, z: 84.5, yaw: 0.55, phase: 0.2 },
+      { x: 46.2, z: 57.5, yaw: -0.8, phase: 1.4 },
+      { x: 82.0, z: 83.5, yaw: -0.3, phase: 2.5 },
+      { x: 103.5, z: 83.5, yaw: -0.9, phase: 3.7 },
+      { x: 110.2, z: 96.2, yaw: 0.65, phase: 4.9 },
     ].map((n) => ({ ...n, y: getSurfaceY(n.x, n.z) }));
+
+    // 5 Hidden Emerald Relics for Walk Mode Quest (saved in localStorage)
+    const relicCoords: [number, number, number][] = [
+      [80.5, 10.6, 60.0],  // Inside Glowing Amethyst Cave
+      [44.0, 31.2, 57.0],  // Watchtower Summit
+      [80.5, 31.2, 51.0],  // Mountain Summit Overlook Balcony
+      [38.5, 13.8, 80.5],  // Cherry Blossom Grove
+      [79.5, 10.6, 121.5], // South Pier Bow
+    ];
+    let savedRelicIds: number[] = [];
+    try {
+      const rawR = window.localStorage.getItem("hacktonix_relics");
+      if (rawR) savedRelicIds = JSON.parse(rawR);
+    } catch { /* ignore */ }
+    const relics = relicCoords.map((pos, id) => ({
+      id,
+      x: pos[0],
+      y: id === 0 ? 10.4 : getSurfaceY(pos[0], pos[2]) + 1.1,
+      z: pos[2],
+      collected: savedRelicIds.includes(id),
+    }));
+    callbacks.onRelicCount?.(relics.filter((r) => r.collected).length, relics.length, false);
+
+    // Player-Placed Custom Glow Blocks (persisted in localStorage, max 24)
+    interface CustomBlock { x: number; y: number; z: number; kind: number; }
+    let customBlocks: CustomBlock[] = [];
+    try {
+      const rawB = window.localStorage.getItem("hacktonix_custom_blocks");
+      if (rawB) customBlocks = JSON.parse(rawB);
+    } catch { /* ignore */ }
+    callbacks.onCustomBlockCount?.(customBlocks.length);
 
     // Bees buzzing near meadow flowers
     const beeAnchors = flowerPositions.length ? flowerPositions.slice(0, 4) : [[52.5, 13.2, 57.5], [64.5, 13.5, 58.5], [48.5, 14.5, 55.5]];
@@ -3454,9 +3658,9 @@ function compileShader(type: number, src: string) {
       ];
       for (let i = 0; i < count; i++) {
         fireworks.push({
-          x: 50 + Math.random() * 28,
-          y: 41,
-          z: 32.5 + Math.random() * 4,
+          x: 66 + Math.random() * 28,
+          y: 45,
+          z: 44.0 + Math.random() * 4,
           vy: 12 + Math.random() * 4,
           color: palette[Math.floor(Math.random() * palette.length)],
           fuse: 0.72 + Math.random() * 0.35,
@@ -3495,37 +3699,52 @@ function compileShader(type: number, src: string) {
             spawnParticle(wx + (Math.random() - 0.5) * 0.6, wy + Math.random() * 0.4, wz + (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.5, 0.55 + Math.random() * 0.6, 0.35 + Math.random() * 0.4, 0.85, 0.88, 0.97, 1.0, 0.62, 18);
           }
         }
-        // Enchanted Magic Forest Fireflies & Glowing Spores
-        const ffChance = stateRef.current.timeMode === "night" ? 0.34 : 0.16;
-        for (const [fx, fy, fz] of fireflyPositions) {
-          if (Math.random() < ffChance) {
-            const isCyan = stateRef.current.timeMode === "night" && Math.random() < 0.35;
+        // Slow-Drifting Cherry Blossom Petals in the Western Sakura Grove
+        for (const [px, py, pz] of cherryPetalPositions) {
+          if (Math.random() < 0.16) {
             spawnParticle(
-              fx + (Math.random() - 0.5) * 2.2,
-              fy + (Math.random() - 0.5) * 1.4,
-              fz + (Math.random() - 0.5) * 2.2,
-              (Math.random() - 0.5) * 0.42,
-              0.12 + (Math.random() - 0.5) * 0.3,
-              (Math.random() - 0.5) * 0.42,
-              2.2 + Math.random() * 1.4,
-              isCyan ? 0.45 : 0.92,
+              px + (Math.random() - 0.5) * 4.5,
+              py + Math.random() * 1.4,
+              pz + (Math.random() - 0.5) * 4.5,
+              0.22 + (Math.random() - 0.5) * 0.25,
+              -0.38 - Math.random() * 0.22,
+              0.15 + (Math.random() - 0.5) * 0.25,
+              3.2 + Math.random() * 1.4,
               1.0,
-              isCyan ? 0.95 : 0.42,
-              0.92,
-              11
+              0.68 + Math.random() * 0.14,
+              0.84 + Math.random() * 0.10,
+              0.88,
+              12
             );
           }
         }
+        // Night Sky Lanterns gently rising over the Beach & Lagoon past Mount Hacktonix
+        if (stateRef.current.timeMode === "night" && Math.random() < 0.14) {
+          spawnParticle(
+            62 + Math.random() * 36,
+            11 + Math.random() * 2,
+            92 + Math.random() * 20,
+            (Math.random() - 0.5) * 0.28,
+            0.95 + Math.random() * 0.55,
+            -0.32 + (Math.random() - 0.5) * 0.22,
+            8.5 + Math.random() * 3.5,
+            1.0,
+            0.66 + Math.random() * 0.18,
+            0.22,
+            0.96,
+            24
+          );
+        }
         // Floating Sky Citadel Emerald/Amethyst Shrine Dust
         const skySporeSpots: [number, number, number, [number, number, number]][] = [
-          [42.2, 41.2, 34.6, [0.35, 0.98, 0.62]],
-          [85.8, 41.5, 34.6, [0.78, 0.42, 1.0]],
-          [64.0, 42.0, 34.8, [1.0, 0.90, 0.52]],
+          [58.0, 45.6, 46.2, [0.35, 0.98, 0.62]],
+          [102.0, 45.9, 46.2, [0.78, 0.42, 1.0]],
+          [80.0, 46.4, 46.2, [1.0, 0.90, 0.52]],
         ];
         for (const [sx, sy, sz, col] of skySporeSpots) {
           if (Math.random() < 0.24) {
             spawnParticle(
-              sx + (Math.random() - 0.5) * (sx === 64 ? 14 : 3.4),
+              sx + (Math.random() - 0.5) * (sx === 80 ? 14 : 3.4),
               sy + (Math.random() - 0.5) * 1.6,
               sz + (Math.random() - 0.5) * 2.0,
               (Math.random() - 0.5) * 0.25,
@@ -3603,14 +3822,14 @@ function compileShader(type: number, src: string) {
     
 
   const camPresets: Record<CamPresetKey, { yaw: number; pitch: number; dist: number; target: [number, number, number] }> = {
-    overview: { yaw: 0.05, pitch: 0.33, dist: 76, target: [64.0, 19.0, 62.0] },
-    sign:     { yaw: 0.04, pitch: 0.11, dist: 48, target: [64.0, 41.0, 34.5] },
-    cove:     { yaw: 0.32, pitch: 0.30, dist: 26, target: [64.0, 10.5, 92.0] },
-    cave:     { yaw: 0.72, pitch: 0.28, dist: 22, target: [90.0, 12.0, 77.0] },
-    tower:    { yaw: 2.35, pitch: 0.28, dist: 24, target: [34.0, 25.0, 44.0] },
-    portal:   { yaw: -2.20, pitch: 0.30, dist: 21, target: [33.5, 13.5, 66.5] },
-    farm:     { yaw: 0.65, pitch: 0.34, dist: 23, target: [82.5, 13.5, 66.5] },
-    camp:     { yaw: 0.42, pitch: 0.32, dist: 22, target: [64.0, 13.5, 66.5] },
+    overview: { yaw: 0.05, pitch: 0.34, dist: 94, target: [80.0, 21.0, 78.0] },
+    sign:     { yaw: 0.04, pitch: 0.11, dist: 50, target: [80.0, 45.2, 46.0] },
+    cove:     { yaw: 0.32, pitch: 0.30, dist: 28, target: [80.0, 10.5, 114.0] },
+    cave:     { yaw: 0.72, pitch: 0.28, dist: 24, target: [112.0, 12.0, 95.0] },
+    tower:    { yaw: 2.35, pitch: 0.28, dist: 25, target: [44.0, 25.5, 57.0] },
+    portal:   { yaw: -2.20, pitch: 0.30, dist: 22, target: [45.5, 13.5, 82.5] },
+    farm:     { yaw: 0.65, pitch: 0.34, dist: 24, target: [101.5, 13.5, 82.5] },
+    camp:     { yaw: 0.42, pitch: 0.32, dist: 24, target: [80.0, 13.5, 82.5] },
   };
 
   const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
@@ -3621,17 +3840,31 @@ function compileShader(type: number, src: string) {
   let cycleAngle = 0.9;
   let tourTime = 0;
 
-  const player = { x: 63.5, y: 10.1, z: 100.5, vy: 0, yaw: 3.1416, pitch: 0.14, onGround: false };
+  const player = { x: 79.5, y: 10.1, z: 122.0, vy: 0, yaw: 3.1416, pitch: 0.14, onGround: false };
 
   function resetPlayerForWalk() {
-    player.x = 63.5;
-    player.z = 100.5;
+    player.x = 79.5;
+    player.z = 122.0;
     player.y = getSurfaceY(player.x, player.z) + 0.1;
     player.vy = 0;
     player.yaw = 3.1416;
     player.pitch = 0.14;
     hasHoverPos = false;
     hoverEdgeTurn = 0;
+  }
+
+  function placeGlowBlock() {
+    const px = Math.floor(player.x + Math.sin(player.yaw) * 2.2) + 0.5;
+    const pz = Math.floor(player.z + Math.cos(player.yaw) * 2.2) + 0.5;
+    const py = getSurfaceY(px, pz);
+    const kind = customBlocks.length % 4;
+    customBlocks.push({ x: px, y: py, z: pz, kind });
+    if (customBlocks.length > 24) customBlocks.shift();
+    try {
+      window.localStorage.setItem("hacktonix_custom_blocks", JSON.stringify(customBlocks));
+    } catch { /* ignore */ }
+    sfx.click();
+    callbacks.onCustomBlockCount?.(customBlocks.length);
   }
 
   function applyPreset(name: CamPresetKey) {
@@ -3673,6 +3906,7 @@ function compileShader(type: number, src: string) {
     startTour: () => {
       tourTime = 14.0;
     },
+    placeGlowBlock,
   });
 
   const keys = new Set<string>();
@@ -3694,6 +3928,9 @@ function compileShader(type: number, src: string) {
       e.preventDefault();
     } else if (e.code === "KeyE" && st.walkMode) {
       callbacks.onInspectNear();
+      e.preventDefault();
+    } else if (e.code === "KeyB" && st.walkMode) {
+      placeGlowBlock();
       e.preventDefault();
     } else if (e.code === "Space" && !st.walkMode) {
       callbacks.onToggleAutoOrbit(!st.autoOrbit);
@@ -4042,9 +4279,17 @@ function compileShader(type: number, src: string) {
     drawPart(meshes.skyShards, mat4Transform(0, Math.sin(t * 1.65 + 4.1) * 0.52, 0, 0, 0, 0));
 
     const bobY = WATER_LEVEL + 0.72 + Math.sin(t * 2.1) * 0.055;
-    drawPart(meshes.boat, mat4Transform(66.5, bobY, 98.5, Math.sin(t * 1.7) * 0.04, 0.15, Math.cos(t * 1.4) * 0.045));
+    drawPart(meshes.boat, mat4Transform(82.5, bobY, 120.5, Math.sin(t * 1.7) * 0.04, 0.15, Math.cos(t * 1.4) * 0.045));
     const galY = WATER_LEVEL + 0.72 + Math.sin(t * 1.4 + 1.0) * 0.08;
-    drawPart(meshes.galleon, mat4Transform(36.0, galY, 95.0, Math.sin(t * 1.1) * 0.025, -0.55 + Math.sin(t * 0.5) * 0.04, Math.cos(t * 0.9) * 0.03));
+    drawPart(meshes.galleon, mat4Transform(46.0, galY, 118.0, Math.sin(t * 1.1) * 0.025, -0.55 + Math.sin(t * 0.5) * 0.04, Math.cos(t * 0.9) * 0.03));
+
+    for (const rel of relics) {
+      if (rel.collected) continue;
+      drawPart(meshes.relic, mat4Transform(rel.x, rel.y + Math.sin(t * 2.4 + rel.id) * 0.25, rel.z, 0.25, t * 1.8 + rel.id, 0.25));
+    }
+    for (const cb of customBlocks) {
+      drawPart(meshes.glowBlocks[cb.kind % meshes.glowBlocks.length], mat4Transform(cb.x, cb.y, cb.z, 0, 0, 0));
+    }
 
     for (const npc of npcs) {
       const lookYaw = npc.yaw + Math.sin(t * 0.8 + npc.phase) * 0.32;
@@ -4224,10 +4469,10 @@ function compileShader(type: number, src: string) {
         tourTime = Math.max(0, tourTime - dt);
         const prog = 1 - tourTime / 14.0;
         const wps = [
-          { yaw: 0.25, pitch: 0.26, dist: 34, target: [64.0, 12.0, 92.0] },
-          { yaw: -0.35, pitch: 0.28, dist: 28, target: [64.0, 15.0, 68.0] },
-          { yaw: 0.38, pitch: 0.22, dist: 29, target: [52.0, 20.0, 52.0] },
-          { yaw: 0.05, pitch: 0.11, dist: 48, target: [64.0, 41.0, 34.5] },
+          { yaw: 0.25, pitch: 0.26, dist: 38, target: [80.0, 12.0, 114.0] },
+          { yaw: -0.45, pitch: 0.28, dist: 32, target: [42.0, 15.0, 82.0] },
+          { yaw: 0.35, pitch: 0.22, dist: 34, target: [68.0, 21.0, 62.0] },
+          { yaw: 0.05, pitch: 0.11, dist: 50, target: [80.0, 45.2, 46.0] },
         ];
         const seg = Math.min(wps.length - 2, Math.floor(prog * (wps.length - 1)));
         const u = Math.max(0, Math.min(1, prog * (wps.length - 1) - seg));
@@ -4263,7 +4508,7 @@ function compileShader(type: number, src: string) {
     }
 
     const underwater = eye[1] < WATER_LEVEL + 0.86 ? 1.0 : 0.0;
-    const proj = mat4Perspective((st.walkMode ? 65 : 48) * Math.PI / 180, canvas.width / Math.max(1, canvas.height), 0.2, 320);
+    const proj = mat4Perspective((st.walkMode ? 65 : 48) * Math.PI / 180, canvas.width / Math.max(1, canvas.height), 0.2, 420);
     const view = mat4LookAt(eye, target, [0, 1, 0]);
     const projView = mat4Mul(proj, view);
     const invProjView = mat4Invert(projView);
@@ -4276,11 +4521,28 @@ function compileShader(type: number, src: string) {
         ambientAccum = -Math.random() * 0.9;
         const ax = st.walkMode ? player.x : cam.target[0];
         const az = st.walkMode ? player.z : cam.target[2];
-        const nearWaterfall = waterfallPositions.some(([wx, , wz]) => Math.hypot(ax - wx, az - wz) < 16);
-        const nearPortal = portalPositions.some(([px, , pz]) => Math.hypot(ax - px, az - pz) < 11);
+        const nearWaterfall = waterfallPositions.some(([wx, , wz]) => Math.hypot(ax - wx, az - wz) < 18);
+        const nearPortal = portalPositions.some(([px, , pz]) => Math.hypot(ax - px, az - pz) < 12);
         const zone: "ocean" | "forest" | "waterfall" | "portal" =
-          nearWaterfall ? "waterfall" : nearPortal ? "portal" : (az > 50 && az < 84 ? "forest" : "ocean");
+          nearWaterfall ? "waterfall" : nearPortal ? "portal" : (az > 64 && az < 104 ? "forest" : "ocean");
         sfx.ambientPulse(zone, atm.nightT > 0.45);
+      }
+      if (st.walkMode) {
+        for (const rel of relics) {
+          if (!rel.collected && Math.hypot(player.x - rel.x, player.z - rel.z) < 2.8 && Math.abs(player.y + 1.0 - rel.y) < 3.5) {
+            rel.collected = true;
+            const collectedCount = relics.filter((r) => r.collected).length;
+            const ids = relics.filter((r) => r.collected).map((r) => r.id);
+            try { window.localStorage.setItem("hacktonix_relics", JSON.stringify(ids)); } catch { /* ignore */ }
+            sfx.achievement();
+            for (let s = 0; s < 24; s++) {
+              spawnParticle(rel.x, rel.y, rel.z, (Math.random() - 0.5) * 3.5, 1.5 + Math.random() * 2.5, (Math.random() - 0.5) * 3.5, 0.9, 0.35, 0.98, 0.55, 1.0, 16, 4.0);
+            }
+            const finishedAll = collectedCount === relics.length;
+            if (finishedAll) launchFireworks(8);
+            callbacks.onRelicCount?.(collectedCount, relics.length, finishedAll);
+          }
+        }
       }
     }
 
@@ -4383,6 +4645,9 @@ function compileShader(type: number, src: string) {
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);
     drawBatches(meshes.water, [0, 0, 0], IDENTITY_MAT);
+    gl.disable(gl.CULL_FACE);
+    drawBatches(meshes.rainbow, [0, 0, 0], IDENTITY_MAT);
+    gl.enable(gl.CULL_FACE);
 
     if (particles.length > 0) {
       for (let i = 0; i < 8; i++) gl.disableVertexAttribArray(i);
@@ -4482,6 +4747,10 @@ export default function MinecraftIsland({
   const [gfxPref, setGfxPref] = useState<"auto" | "high" | "fast">("auto");
   const [lookSens, setLookSens] = useState(1.0);
   const [savedPass, setSavedPass] = useState<string | null>(null);
+  const [relicCount, setRelicCount] = useState(0);
+  const [relicTotal, setRelicTotal] = useState(5);
+  const [explorerBanner, setExplorerBanner] = useState(false);
+  const [customBlockCount, setCustomBlockCount] = useState(0);
   const [activeLandmark, setActiveLandmark] = useState<LandmarkId | null>(null);
   const [nearLandmark, setNearLandmark] = useState<LandmarkId | null>(null);
   const nearLandmarkRef = useRef<LandmarkId | null>(null);
@@ -4584,6 +4853,15 @@ export default function MinecraftIsland({
           setActiveLandmark(lm.id);
         }
       },
+      onRelicCount: (collected, total, unlockedNow) => {
+        setRelicCount(collected);
+        setRelicTotal(total);
+        if (unlockedNow) {
+          setExplorerBanner(true);
+          window.setTimeout(() => setExplorerBanner(false), 6000);
+        }
+      },
+      onCustomBlockCount: (count) => setCustomBlockCount(count),
       onExitToHero: () => {
         setWalkMode(false);
         setActiveLandmark(null);
@@ -4793,7 +5071,7 @@ export default function MinecraftIsland({
           <button type="button" className="mc-btn" onClick={handleBackHome}>&larr; Home</button>
           <div>
             <h1>{title} ISLAND</h1>
-            <p>Seed #1337 &bull; Voxel AO &bull; Live World</p>
+            <p>Seed #1337 &bull; Voxel AO &bull; 💎 Relics: {relicCount}/{relicTotal}{customBlockCount > 0 ? ` • 🧱 ${customBlockCount}` : ""}</p>
             {savedPass && <div className="pass-chip">🎟️ {savedPass}</div>}
           </div>
         </div>
@@ -4946,14 +5224,27 @@ export default function MinecraftIsland({
 
       {/* World HUD Bottom */}
       <div className="hud-bottom">
-        <button
-          type="button"
-          className={`mc-cta ${walkMode ? "mc-cta-secondary" : "mc-cta-primary"}`}
-          style={{ pointerEvents: "auto", padding: "9px 20px", fontSize: 13 }}
-          onClick={handleToggleWalk}
-        >
-          {walkMode ? "Exit Walk Mode" : "Walk Around"}
-        </button>
+        <div style={{ display: "flex", gap: 8, pointerEvents: "auto", flexWrap: "wrap", justifyContent: "center" }}>
+          <button
+            type="button"
+            className={`mc-cta ${walkMode ? "mc-cta-secondary" : "mc-cta-primary"}`}
+            style={{ padding: "9px 20px", fontSize: 13 }}
+            onClick={handleToggleWalk}
+          >
+            {walkMode ? "Exit Walk Mode" : "Walk Around"}
+          </button>
+          {walkMode && (
+            <button
+              type="button"
+              className="mc-cta mc-cta-primary"
+              style={{ padding: "9px 16px", fontSize: 12 }}
+              onClick={() => actionsRef.current?.placeGlowBlock()}
+              title="Drop a glowing monument block ahead of you (Key: B)"
+            >
+              + Glow Block (B)
+            </button>
+          )}
+        </div>
         <div className="hotbar">
           <button
             type="button"
@@ -4982,12 +5273,19 @@ export default function MinecraftIsland({
         </div>
         <div className="help-strip">
           {walkMode ? (
-            <>Walk Mode: <b>Move Mouse</b> Look &bull; <b>WASD</b> Move &bull; <b>Space</b> Jump/Swim &bull; <b>1–5</b> Cards &bull; <b>F</b> Exit</>
+            <>Walk Mode: <b>Move Mouse</b> Look &bull; <b>WASD</b> Move &bull; <b>B</b> Place Block &bull; <b>Space</b> Jump &bull; <b>F</b> Exit</>
           ) : (
             <>Click any glowing tag or press <b>1–5</b> (<b>Tracks, Schedule, Prizes, Rules, Sponsors</b>) &bull; Drag: Orbit &bull; F: Walk</>
           )}
         </div>
       </div>
+
+      {siteMode === "world" && explorerBanner && (
+        <div className="proximity-toast" style={{ bottom: 180, borderColor: "#7ee372" }}>
+          <span>🏆</span>
+          <span><b>Realm Explorer Unlocked!</b> All {relicTotal} Emerald Relics found!</span>
+        </div>
+      )}
 
       {siteMode === "world" && walkMode && nearLandmarkDef && !currentLandmark && (
         <button
