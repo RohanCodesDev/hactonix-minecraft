@@ -454,9 +454,14 @@ export function generateIsland(): WorldData {
   setB(62, WATER_LEVEL + 3, 54, B.EMERALD_BLOCK); setB(63, WATER_LEVEL + 2, 54, B.CRYING_OBSIDIAN);
   setB(61, WATER_LEVEL + 1, 56, B.GLOWSTONE); cyanLightPositions.push([62, WATER_LEVEL + 3, 54], [61, WATER_LEVEL + 1, 56]);
 
-  for (const [bx, bz, bh] of [[65, 59, 2], [70, 60, 2], [66, 62, 1], [107, 58, 2], [112, 59, 2], [110, 62, 2], [71, 110, 2], [77, 111, 2]]) {
-    for (let y = WATER_LEVEL; y <= WATER_LEVEL + bh; y++) setB(bx, y, bz, (bx + y) % 2 === 0 ? B.DEEPSLATE_BRICKS : B.COBBLESTONE);
+  for (const [bx, bz, bh] of [[65, 59, 2], [70, 60, 2], [66, 62, 1], [107, 58, 2], [112, 59, 2], [110, 62, 2], [77, 111, 2]]) {
+    for (let y = 2; y <= WATER_LEVEL + bh; y++) setB(bx, y, bz, (bx + y) % 2 === 0 ? B.DEEPSLATE_BRICKS : B.COBBLESTONE);
   }
+  // Grounded harbor channel mooring buoy / post with warm lantern cap off the left pier cove
+  for (let y = 2; y <= WATER_LEVEL + 1; y++) setB(71, y, 110, B.OAK_LOG);
+  setB(71, WATER_LEVEL + 2, 110, B.FENCE);
+  setB(71, WATER_LEVEL + 3, 110, B.LANTERN);
+  lanternFlickerPositions.push([71, WATER_LEVEL + 3, 110]);
   for (const [fx, fz] of [[66, 59], [67, 60], [68, 60], [69, 59], [108, 58], [109, 59], [110, 59], [111, 58], [111, 59], [109, 60], [110, 60], [72, 110], [73, 111], [74, 112], [75, 111], [76, 110]]) {
     setB(fx, WATER_LEVEL, fz, B.SNOW);
   }
@@ -551,6 +556,7 @@ export function generateIsland(): WorldData {
       }
     }
   }
+  for (let y = 2; y < dockY; y++) { setB(77, y, 111, B.OAK_LOG); setB(77, y, 112, B.OAK_LOG); setB(82, y, 111, B.OAK_LOG); }
   setB(77, dockY, 111, B.SAND); setB(77, dockY + 1, 111, B.CHEST);
   setB(77, dockY, 112, B.OAK_PLANKS); setB(77, dockY + 1, 112, B.CRAFTING);
   setB(78, dockY + 1, 116, B.CHEST); setB(81, dockY + 1, 120, B.CHEST);

@@ -541,8 +541,8 @@ export function buildWorldMeshes(gl: WebGLRenderingContext, wd: WorldData) {
     mb.addBox(cx + 0.3, cy - 5.4, cz - 0.8, cx + 0.9, cy - 4.8, cz - 0.2, allT(TILE.MOSSY_COBBLE), 0.76, 0.0);
   };
 
-  addSkyCitadelIsle(skyIsleWestBatch, 58.0, 43.8, 46.2, "emerald");
-  addSkyCitadelIsle(skyIsleEastBatch, 102.0, 44.1, 46.2, "amethyst");
+  addSkyCitadelIsle(skyIsleWestBatch, 58.0, 40.4, 46.2, "emerald");
+  addSkyCitadelIsle(skyIsleEastBatch, 102.0, 40.7, 46.2, "amethyst");
 
   const findTerrainAnchorY = (tx: number, tz: number, fallbackY: number): number => {
     const ix = Math.max(0, Math.min(WX - 1, Math.floor(tx)));
@@ -578,17 +578,17 @@ export function buildWorldMeshes(gl: WebGLRenderingContext, wd: WorldData) {
     solidBatcher.addBox(x1 - 0.45, groundY - 1.2, z1 - 0.45, x1 + 0.45, groundY + 0.55, z1 + 0.45, allT(TILE.DEEPSLATE_BRICKS), 0.92, 0.08);
     solidBatcher.addBox(x1 - 0.28, groundY + 0.55, z1 - 0.28, x1 + 0.28, groundY + 0.92, z1 + 0.28, allT(gemTile), 1.0, 0.88);
   };
-  addAnchorTether(57.8, 41.4, 46.2, 44.5, 31.0, 56.5, TILE.EMERALD_BLOCK);
-  addAnchorTether(58.2, 41.2, 46.2, 67.0, 34.0, 46.0, TILE.EMERALD_BLOCK);
-  addAnchorTether(101.8, 41.5, 46.2, 93.0, 31.5, 47.0, TILE.CRYING_OBSIDIAN);
+  addAnchorTether(57.8, 38.0, 46.2, 44.5, 31.0, 56.5, TILE.EMERALD_BLOCK);
+  addAnchorTether(58.2, 37.8, 46.2, 67.0, 34.0, 46.0, TILE.EMERALD_BLOCK);
+  addAnchorTether(101.8, 38.1, 46.2, 93.0, 31.5, 47.0, TILE.CRYING_OBSIDIAN);
 
   for (const [sx, sy, sz, rad, gemTile] of [
-    [62.8, 42.6, 46.7, 0.62, TILE.EMERALD_BLOCK],
-    [97.2, 42.9, 46.1, 0.62, TILE.CRYING_OBSIDIAN],
-    [61.6, 48.9, 45.7, 0.48, TILE.CRYING_OBSIDIAN],
-    [98.4, 49.1, 45.7, 0.48, TILE.EMERALD_BLOCK],
-    [53.0, 41.6, 47.0, 0.56, TILE.GOLD_BLOCK],
-    [107.0, 41.8, 47.0, 0.56, TILE.DIAMOND_ORE],
+    [62.8, 39.2, 46.7, 0.62, TILE.EMERALD_BLOCK],
+    [97.2, 39.5, 46.1, 0.62, TILE.CRYING_OBSIDIAN],
+    [61.6, 45.5, 45.7, 0.48, TILE.CRYING_OBSIDIAN],
+    [98.4, 45.7, 45.7, 0.48, TILE.EMERALD_BLOCK],
+    [53.0, 38.2, 47.0, 0.56, TILE.GOLD_BLOCK],
+    [107.0, 38.4, 47.0, 0.56, TILE.DIAMOND_ORE],
   ] as [number, number, number, number, number][]) {
     skyShardBatch.addBox(sx - rad, sy - rad * 0.9, sz - rad, sx + rad, sy + rad * 0.45, sz + rad, allT(TILE.STONE), 0.85, 0.0);
     skyShardBatch.addBox(sx - rad * 0.6, sy + rad * 0.45, sz - rad * 0.6, sx + rad * 0.6, sy + rad * 1.45, sz + rad * 0.6, allT(gemTile), 1.0, 0.92);

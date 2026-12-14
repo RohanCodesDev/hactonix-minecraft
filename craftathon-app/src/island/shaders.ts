@@ -565,7 +565,7 @@ export const PART_VS = `
   void main() {
     vec4 vp = uView * vec4(aPos, 1.0);
     gl_Position = uProj * vp;
-    gl_PointSize = clamp(aSize * uPixelRatio / max(0.8, -vp.z), 2.0, 28.0);
+    gl_PointSize = clamp(aSize * uPixelRatio / max(0.8, -vp.z), 2.0, 36.0);
     vColor = aColor;
   }
 `;

@@ -355,7 +355,7 @@ export function initMinecraftWorld(
     vx: number; vy: number; vz: number;
     life: number; maxLife: number;
     r: number; g: number; b: number; a: number;
-    size: number; grav?: number; trail?: boolean;
+    size: number; grav?: number; trail?: boolean; flutter?: boolean; phase?: number;
   }
   interface FireworkRocket {
     x: number; y: number; z: number; vy: number;
@@ -395,10 +395,10 @@ export function initMinecraftWorld(
     x: number, y: number, z: number,
     vx: number, vy: number, vz: number,
     life: number, r: number, g: number, b: number, a: number, size: number,
-    grav = 0, trail = false
+    grav = 0, trail = false, flutter = false
   ) {
     if (particles.length >= MAX_PARTICLES) return;
-    particles.push({ x, y, z, vx, vy, vz, life, maxLife: life, r, g, b, a, size, grav, trail });
+    particles.push({ x, y, z, vx, vy, vz, life, maxLife: life, r, g, b, a, size, grav, trail, flutter, phase: Math.random() * 6.283 });
   }
 
   function launchFireworks(count = 6) {
@@ -408,7 +408,7 @@ export function initMinecraftWorld(
     for (let i = 0; i < count; i++) {
       fireworks.push({
         x: 66 + Math.random() * 28,
-        y: 44,
+        y: 40.5,
         z: 44.0 + Math.random() * 6,
         vy: 12 + Math.random() * 4,
         color: palette[Math.floor(Math.random() * palette.length)],
@@ -419,7 +419,7 @@ export function initMinecraftWorld(
     }
   }
 
-  function updateParticles(dt: number, atm: { nightT: number; sunsetT: number; duskProgress: number }) {
+  function updateParticles(dt: number, t: number, atm: { nightT: number; sunsetT: number; duskProgress: number }) {
     const st = stateRef.current;
     partAccum += dt;
     while (partAccum >= 0.045) {
@@ -458,10 +458,23 @@ export function initMinecraftWorld(
           spawnParticle(px + (Math.random() - 0.5) * 4.5, py + Math.random() * 1.4, pz + (Math.random() - 0.5) * 4.5, 0.24 + (Math.random() - 0.5) * 0.25, -0.38 - Math.random() * 0.22, 0.15 + (Math.random() - 0.5) * 0.25, 3.2 + Math.random() * 1.4, 1.0, 0.68 + Math.random() * 0.14, 0.84 + Math.random() * 0.10, 0.88, 12);
         }
       }
-      // Weather: Sakura Drift blowing diagonally across the whole island
+      // Weather: Sakura Drift blowing diagonally across the whole island (soft blush pink + deeper rose, fluttering!)
       if (st.weatherMode === "sakura") {
-        for (let k = 0; k < 3; k++) {
-          spawnParticle(30 + Math.random() * 98, 22 + Math.random() * 18, 42 + Math.random() * 82, 1.85 + Math.random() * 0.9, -1.35 - Math.random() * 0.5, 1.15 + Math.random() * 0.6, 4.6 + Math.random() * 1.8, 1.0, 0.66 + Math.random() * 0.16, 0.84 + Math.random() * 0.12, 0.92, 13);
+        for (let k = 0; k < 5; k++) {
+          const deepRose = k % 2 === 1;
+          const r = deepRose ? 0.94 : 1.0;
+          const g = deepRose ? 0.34 + Math.random() * 0.12 : 0.76 + Math.random() * 0.12;
+          const b = deepRose ? 0.62 + Math.random() * 0.10 : 0.88 + Math.random() * 0.08;
+          spawnParticle(
+            24 + Math.random() * 110,
+            15 + Math.random() * 23,
+            40 + Math.random() * 84,
+            1.75 + Math.random() * 0.95,
+            -1.15 - Math.random() * 0.45,
+            1.05 + Math.random() * 0.65,
+            4.8 + Math.random() * 1.9,
+            r, g, b, 0.96, 19 + Math.random() * 6, 0, false, true
+          );
         }
       }
       // Weather: Golden Mist curling gently over Cove & Grotto Pool
@@ -488,7 +501,7 @@ export function initMinecraftWorld(
       if (atm.nightT > 0.55 && Math.random() < 0.14) {
         spawnParticle(62 + Math.random() * 36, 11 + Math.random() * 2, 92 + Math.random() * 20, (Math.random() - 0.5) * 0.28, 0.95 + Math.random() * 0.55, -0.32 + (Math.random() - 0.5) * 0.22, 8.5 + Math.random() * 3.5, 1.0, 0.66 + Math.random() * 0.18, 0.22, 0.96, 24);
       }
-      for (const [sx, sy, sz, col] of [[58.0, 45.6, 46.2, [0.35, 0.98, 0.62]], [102.0, 45.9, 46.2, [0.78, 0.42, 1.0]], [80.0, 46.4, 46.2, [1.0, 0.90, 0.52]]] as [number, number, number, [number, number, number]][]) {
+      for (const [sx, sy, sz, col] of [[58.0, 42.2, 46.2, [0.35, 0.98, 0.62]], [102.0, 42.5, 46.2, [0.78, 0.42, 1.0]], [80.0, 42.8, 46.2, [1.0, 0.90, 0.52]]] as [number, number, number, [number, number, number]][]) {
         if (Math.random() < 0.24) {
           spawnParticle(sx + (Math.random() - 0.5) * (sx === 80 ? 14 : 3.4), sy + (Math.random() - 0.5) * 1.6, sz + (Math.random() - 0.5) * 2.0, (Math.random() - 0.5) * 0.25, 0.18 + Math.random() * 0.25, (Math.random() - 0.5) * 0.25, 1.9 + Math.random(), col[0], col[1], col[2], 0.85, 11);
         }
@@ -527,9 +540,16 @@ export function initMinecraftWorld(
       p.life -= dt;
       if (p.life <= 0) { particles.splice(i, 1); continue; }
       if (p.grav) p.vy -= p.grav * dt;
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      p.z += p.vz * dt;
+      if (p.flutter) {
+        const ph = p.phase ?? 0;
+        p.x += (p.vx + Math.sin(t * 5.2 + ph) * 1.15) * dt;
+        p.y += (p.vy + Math.cos(t * 4.1 + ph) * 0.42) * dt;
+        p.z += (p.vz + Math.cos(t * 4.8 + ph) * 0.85) * dt;
+      } else {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.z += p.vz * dt;
+      }
       if (p.trail && Math.random() < 0.25 && particles.length < MAX_PARTICLES - 2) {
         spawnParticle(p.x, p.y, p.z, 0, -0.3, 0, 0.28, p.r, p.g, p.b, 0.6, p.size * 0.48, 0, false);
       }
@@ -560,8 +580,8 @@ export function initMinecraftWorld(
   const rainBuf = gl.createBuffer();
 
   const camPresets: Record<CamPresetKey, { yaw: number; pitch: number; dist: number; target: [number, number, number] }> = {
-    overview: { yaw: 0.05, pitch: 0.34, dist: 94, target: [80.0, 21.0, 78.0] },
-    sign: { yaw: 0.04, pitch: 0.11, dist: 50, target: [80.0, 45.2, 46.0] },
+    overview: { yaw: 0.05, pitch: 0.30, dist: 106, target: [80.0, 22.8, 78.0] },
+    sign: { yaw: 0.04, pitch: 0.11, dist: 54, target: [80.0, 41.8, 46.0] },
     cove: { yaw: 0.32, pitch: 0.30, dist: 28, target: [80.0, 10.5, 114.0] },
     cave: { yaw: 0.72, pitch: 0.28, dist: 24, target: [112.0, 12.0, 95.0] },
     tower: { yaw: 2.35, pitch: 0.28, dist: 25, target: [44.0, 25.5, 57.0] },
@@ -943,7 +963,7 @@ export function initMinecraftWorld(
   function renderEntities(t: number, dayT: number) {
     const drawPart = (b: UploadedBatch[], m: Float32Array<ArrayBufferLike>) => drawBatches(b, [0, 0, 0], m as Float32Array<ArrayBuffer>);
 
-    drawPart(meshes.sign, mat4Transform(80.0, 46.4 + Math.sin(t * 1.45) * 0.34, 46.0, 0, -0.58, 0));
+    drawPart(meshes.sign, mat4Transform(80.0, 42.8 + Math.sin(t * 1.45) * 0.34, 46.0, 0, -0.58, 0));
     drawPart(meshes.skyIsleWest, mat4Transform(0, Math.sin(t * 1.15 + 0.9) * 0.42, 0, 0, 0, 0));
     drawPart(meshes.skyIsleEast, mat4Transform(0, Math.sin(t * 1.25 + 2.4) * 0.46, 0, 0, 0, 0));
     drawPart(meshes.skyShards, mat4Transform(0, Math.sin(t * 1.65 + 4.1) * 0.52, 0, 0, 0, 0));
@@ -1085,7 +1105,7 @@ export function initMinecraftWorld(
     { yaw: 0.12, pitch: 0.30, dist: 24, target: [80.8, 12.5, 62.0] },
     { yaw: 0.48, pitch: 0.28, dist: 28, target: [82.0, 16.5, 82.5] },
     { yaw: 0.72, pitch: 0.24, dist: 32, target: [108.0, 22.0, 62.0] },
-    { yaw: 0.05, pitch: 0.11, dist: 50, target: [80.0, 45.2, 46.0] },
+    { yaw: 0.05, pitch: 0.11, dist: 54, target: [80.0, 41.8, 46.0] },
   ];
 
   function frame(now: number) {
@@ -1120,7 +1140,7 @@ export function initMinecraftWorld(
     const atm = getAtmosphere(dt);
 
     updateLandMobs(dt);
-    updateParticles(dt, atm);
+    updateParticles(dt, t, atm);
 
     let eye: number[], target: number[];
     if (st.walkMode) {
