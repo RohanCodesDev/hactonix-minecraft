@@ -374,6 +374,10 @@ function mulberry32(seed: number) {
       WATERFALL: 74,
       MOSS: 75,
       AZALEA_LEAVES: 76,
+      PODZOL: 77,
+      PINE_LEAVES: 78,
+      FERN: 79,
+      BLUE_ORCHID: 80,
     };
 
     function createTextureAtlas() {
@@ -405,14 +409,14 @@ function mulberry32(seed: number) {
         return [base[0] + d, base[1] + d, base[2] + d];
       };
 
-      // 0: Grass Top (classic plains green mottling)
+      // 0: Grass Top (rich lush forest-emerald mottling)
       drawTile(TILE.GRASS_TOP, (set, rng) => {
         const palette = [
-          [116, 184, 79],
-          [104, 171, 69],
-          [129, 194, 88],
-          [94, 158, 61],
-          [136, 200, 96],
+          [88, 156, 66],
+          [78, 144, 58],
+          [102, 168, 72],
+          [72, 134, 52],
+          [108, 174, 78],
         ];
         for (let y = 0; y < 16; y++) {
           for (let x = 0; x < 16; x++) {
@@ -442,8 +446,8 @@ function mulberry32(seed: number) {
           for (let x = 0; x < 16; x++) {
             const oh = overhang[x];
             if (y < oh) {
-              const g = rng() < 0.5 ? [116, 184, 79] : [99, 165, 65];
-              if (y === oh - 1) set(x, y, g[0] - 18, g[1] - 20, g[2] - 12);
+              const g = rng() < 0.5 ? [92, 158, 66] : [76, 138, 56];
+              if (y === oh - 1) set(x, y, g[0] - 16, g[1] - 18, g[2] - 10);
               else set(x, y, g[0], g[1], g[2]);
             } else if (y === oh) {
               set(x, y, 96, 68, 46); // shadow under grass lip
@@ -1297,6 +1301,58 @@ function mulberry32(seed: number) {
         }
       });
 
+      // 77: Forest Podzol (rich earthy leaf-litter & mossy soil)
+      drawTile(TILE.PODZOL, (set, rng) => {
+        for (let y = 0; y < 16; y++) {
+          for (let x = 0; x < 16; x++) {
+            const r = rng();
+            if (r < 0.14) set(x, y, 74, 114, 44);
+            else if (r < 0.45) set(x, y, 92, 62, 38);
+            else if (r < 0.80) set(x, y, 112, 74, 44);
+            else set(x, y, 126, 86, 52);
+          }
+        }
+      });
+
+      // 78: Evergreen Pine / Spruce Needles (deep emerald mountain foliage)
+      drawTile(TILE.PINE_LEAVES, (set, rng) => {
+        for (let y = 0; y < 16; y++) {
+          for (let x = 0; x < 16; x++) {
+            if (rng() < 0.14) { set(x, y, 0, 0, 0, 0); continue; }
+            const r = rng();
+            if (r < 0.35) set(x, y, 36, 84, 44, 255);
+            else if (r < 0.78) set(x, y, 48, 106, 54, 255);
+            else set(x, y, 62, 124, 64, 255);
+          }
+        }
+      });
+
+      // 79: Woodland Fern
+      drawTile(TILE.FERN, (set, rng) => {
+        for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) set(x, y, 0, 0, 0, 0);
+        for (const [cx, lean] of [[4, -1], [8, 0], [12, 1]] as [number, number][]) {
+          for (let y = 4; y < 16; y++) {
+            const px = Math.max(0, Math.min(15, cx + (y < 9 ? lean : 0)));
+            set(px, y, 64 + rng() * 18, 146 + rng() * 24, 54 + rng() * 12, 255);
+            if (y % 2 === 0 && y < 14) {
+              set(Math.max(0, px - 1), y, 84, 166, 66, 255);
+              set(Math.min(15, px + 1), y, 52, 128, 44, 255);
+            }
+          }
+        }
+      });
+
+      // 80: Glowing Cyan-Blue Swamp/Magic Forest Orchid
+      drawTile(TILE.BLUE_ORCHID, (set, rng) => {
+        for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) set(x, y, 0, 0, 0, 0);
+        for (let y = 7; y < 16; y++) set(8, y, 58, 128, 52, 255);
+        set(7, 12, 74, 146, 62, 255); set(9, 11, 74, 146, 62, 255);
+        for (const [px, py] of [[6,4],[7,3],[8,4],[9,3],[10,4],[6,6],[7,5],[8,6],[9,5],[10,6],[7,7],[9,7]]) {
+          set(px, py, 72 + rng() * 26, 212 + rng() * 34, 248, 255);
+        }
+        set(8, 5, 224, 252, 255, 255);
+      });
+
       return canvas;
     }
 
@@ -1370,11 +1426,15 @@ function mulberry32(seed: number) {
       VINE: 55,
       LILY_PAD: 56,
       WATERFALL: 57,
+      PODZOL: 58,
+      PINE_LEAVES: 59,
+      FERN: 60,
+      BLUE_ORCHID: 61,
     };
 
-    const isSolid = (id: number): boolean => id >= 1 && id <= 39 && id !== B.WATER;
-    const isOpaque = (id: number): boolean => isSolid(id) && id !== B.OAK_LEAVES && id !== B.BIRCH_LEAVES && id !== B.AZALEA_LEAVES;
-    const isPlant = (id: number): boolean => (id >= B.TALL_GRASS && id <= B.WHEAT) || id === B.BAMBOO || id === B.REEDS;
+    const isSolid = (id: number): boolean => ((id >= 1 && id <= 39) || id === B.PODZOL || id === B.PINE_LEAVES) && id !== B.WATER;
+    const isOpaque = (id: number): boolean => isSolid(id) && id !== B.OAK_LEAVES && id !== B.BIRCH_LEAVES && id !== B.AZALEA_LEAVES && id !== B.PINE_LEAVES;
+    const isPlant = (id: number): boolean => (id >= B.TALL_GRASS && id <= B.WHEAT) || id === B.BAMBOO || id === B.REEDS || id === B.FERN || id === B.BLUE_ORCHID;
 
     function getBlockTextures(id: number): number[] {
       // [top, bottom, +Z, -Z, +X, -X]
@@ -1418,6 +1478,8 @@ function mulberry32(seed: number) {
         case B.EMERALD_BLOCK: return [TILE.EMERALD_BLOCK, TILE.EMERALD_BLOCK, TILE.EMERALD_BLOCK, TILE.EMERALD_BLOCK, TILE.EMERALD_BLOCK, TILE.EMERALD_BLOCK];
         case B.MOSS: return [TILE.MOSS, TILE.MOSS, TILE.MOSS, TILE.MOSS, TILE.MOSS, TILE.MOSS];
         case B.AZALEA_LEAVES: return [TILE.AZALEA_LEAVES, TILE.AZALEA_LEAVES, TILE.AZALEA_LEAVES, TILE.AZALEA_LEAVES, TILE.AZALEA_LEAVES, TILE.AZALEA_LEAVES];
+        case B.PODZOL: return [TILE.PODZOL, TILE.DIRT, TILE.PODZOL, TILE.PODZOL, TILE.PODZOL, TILE.PODZOL];
+        case B.PINE_LEAVES: return [TILE.PINE_LEAVES, TILE.PINE_LEAVES, TILE.PINE_LEAVES, TILE.PINE_LEAVES, TILE.PINE_LEAVES, TILE.PINE_LEAVES];
         default: return [TILE.STONE, TILE.STONE, TILE.STONE, TILE.STONE, TILE.STONE, TILE.STONE];
       }
     }
@@ -1483,7 +1545,14 @@ function mulberry32(seed: number) {
           lift = Math.max(lift, islandPeak(x, z, 96.0, 96.0, 4.8, 4.5, 5.2, 0.6));
           lift = Math.max(lift, islandPeak(x, z, 17.0, 96.0, 4.5, 4.5, 4.6, 0.6));
 
-          let h = 2.8 + lift + (n - 0.45) * 4.6 + (detail - 0.5) * 1.8;
+          // Shallow turquoise sandbar ridges between islands + mossy sea-stack rocks
+          lift = Math.max(lift, islandPeak(x, z, 72.0, 66.0, 7.0, 5.5, 4.0, 0.4));
+          lift = Math.max(lift, islandPeak(x, z, 37.0, 66.0, 6.5, 5.0, 3.8, 0.4));
+          lift = Math.max(lift, islandPeak(x, z, 71.0, 56.0, 2.6, 2.4, 6.2, 0.5));
+          lift = Math.max(lift, islandPeak(x, z, 40.0, 73.0, 2.5, 2.5, 6.4, 0.5));
+          lift = Math.max(lift, islandPeak(x, z, 39.0, 32.0, 2.8, 2.6, 6.6, 0.5));
+
+          let h = 2.8 + lift + (n - 0.45) * 4.8 + (detail - 0.5) * 2.0;
 
           // Gentle flattening for Royal Citadel courtyard (51..60, 46..56)
           const campD = Math.hypot((x - 55.5) / 7.0, (z - 51.0) / 7.0);
@@ -1492,7 +1561,6 @@ function mulberry32(seed: number) {
             h = h * (1 - blend * 0.76) + 14.0 * (blend * 0.76);
           }
 
-          if (h > 7.2 && h < 9.3) h = 8.4 + (h - 8.2) * 0.45;
           const borderDist = Math.min(x, WX - 1 - x, z, WZ - 1 - z);
           const borderFade = borderDist < 7 ? smooth(borderDist / 7.0) : 1.0;
           h = 2.0 + (h - 2.0) * borderFade;
@@ -1532,10 +1600,12 @@ function mulberry32(seed: number) {
               if (y === h) setB(x, y, z, rng() < 0.4 ? B.MOSSY_COBBLE : (rng() < 0.65 ? B.DEEPSLATE_BRICKS : B.COBBLESTONE));
               else setB(x, y, z, y >= h - 2 ? B.DEEPSLATE_BRICKS : B.STONE);
             } else if (isCliffSide && y >= h - 2) {
-              setB(x, y, z, rng() < 0.25 ? B.MOSSY_COBBLE : B.STONE);
+              setB(x, y, z, rng() < 0.34 ? B.MOSSY_COBBLE : (y === h - 2 && rng() < 0.35 ? B.SANDSTONE : B.STONE));
             } else {
-              if (y === h) setB(x, y, z, (inMangrove || rng() < 0.22) ? B.MOSS : B.GRASS);
-              else if (y >= h - 3) setB(x, y, z, B.DIRT);
+              if (y === h) {
+                const floorB = inMangrove ? (rng() < 0.35 ? B.PODZOL : B.MOSS) : (rng() < 0.14 ? B.PODZOL : (rng() < 0.28 ? B.MOSS : B.GRASS));
+                setB(x, y, z, floorB);
+              } else if (y >= h - 3) setB(x, y, z, B.DIRT);
               else setB(x, y, z, B.STONE);
             }
           }
@@ -1568,6 +1638,42 @@ function mulberry32(seed: number) {
             for (let y = WATER_LEVEL + 1; y <= WATER_LEVEL + 5; y++) setB(x, y, z, B.AIR);
           }
         }
+      }
+      // Second scenic Waterfall cascading from NW Lighthouse Cliff into Galleon Bay
+      for (const [wx, yTop, yBot, wz] of [[29, 14, 9, 41], [30, 14, 9, 41]] as [number, number, number, number][]) {
+        setB(wx, yTop, wz - 1, B.MOSSY_COBBLE);
+        setB(wx, yTop, wz, B.WATER);
+        for (let y = yTop; y >= yBot; y--) {
+          setB(wx, y, wz + 1, B.WATERFALL);
+          setB(wx, y, wz, B.STONE);
+        }
+        waterfallPositions.push([wx + 0.5, yBot + 0.5, wz + 1.4]);
+      }
+
+      // Natural Winding Stepping-Stone Paths & Beach Driftwood Logs
+      const pavePath = (x0: number, z0: number, x1: number, z1: number) => {
+        const steps = Math.max(Math.abs(x1 - x0), Math.abs(z1 - z0));
+        for (let i = 0; i <= steps; i++) {
+          const t = i / Math.max(1, steps);
+          const px = Math.round(x0 + (x1 - x0) * t + Math.sin(t * Math.PI) * 1.2);
+          const pz = Math.round(z0 + (z1 - z0) * t);
+          for (let dx = 0; dx <= 1; dx++) {
+            for (let y = WY - 6; y > WATER_LEVEL; y--) {
+              const b = getB(px + dx, y, pz);
+              if (b === B.GRASS || b === B.MOSS || b === B.PODZOL || b === B.SAND) {
+                setB(px + dx, y, pz, (px + pz + dx) % 3 === 0 ? B.MOSSY_COBBLE : B.COBBLESTONE);
+                break;
+              }
+            }
+          }
+        }
+      };
+      pavePath(56, 62, 68, 63); // Staircase -> SE Mangrove Bridge
+      pavePath(53, 62, 43, 67); // Staircase -> SW Portal Viaduct
+      pavePath(52, 65, 55, 65); // Beach Driftwood & Campfire Walk
+      for (const [dx, dz] of [[52, 66], [53, 66], [75, 81], [76, 81]]) {
+        const top = heightMap[dz * WX + dx];
+        if (top >= WATER_LEVEL && top <= WATER_LEVEL + 2) setB(dx, top + 1, dz, B.OAK_LOG);
       }
 
       // 4. Center Island Dock & Wooden Suspension Bridges Linking Neighboring Islands
@@ -1918,26 +2024,54 @@ function mulberry32(seed: number) {
         }
       }
 
-      // 7. Layered Ancient, Oak, Birch & Palm Trees across all islands
-      function placeTree(tx: number, tz: number, type: "oak" | "birch" | "ancient" | "palm" = "oak") {
+      // 7. Layered Ancient, Alpine Pine, Oak, Birch & Palm Trees + Podzol Forest Floor
+      function placeTree(tx: number, tz: number, type: "oak" | "birch" | "ancient" | "palm" | "pine" = "oak") {
         let topY = -1;
         for (let y = WY - 8; y > WATER_LEVEL; y--) {
           const b = getB(tx, y, tz);
-          if (b === B.GRASS || b === B.MOSS || (type === "palm" && b === B.SAND)) { topY = y; break; }
+          if (b === B.GRASS || b === B.MOSS || b === B.PODZOL || (type === "palm" && b === B.SAND)) { topY = y; break; }
         }
         if (topY < 0) return;
 
         const logId = type === "birch" ? B.BIRCH_LOG : B.OAK_LOG;
-        const trunkH = type === "ancient" ? 6 + Math.floor(rng() * 2) : (type === "palm" ? 5 : 4 + Math.floor(rng() * 2));
+        const trunkH = type === "ancient" ? 6 + Math.floor(rng() * 2) : (type === "pine" ? 6 + Math.floor(rng() * 2) : (type === "palm" ? 5 : 4 + Math.floor(rng() * 2)));
 
         for (let y = 1; y <= trunkH + 2; y++) {
           if (getB(tx, topY + y, tz) !== B.AIR) return;
         }
         setB(tx, topY, tz, B.DIRT);
+        // Natural forest podzol ring under trees
+        if (type === "ancient" || type === "pine") {
+          for (let dz = -2; dz <= 2; dz++) {
+            for (let dx = -2; dx <= 2; dx++) {
+              if (Math.hypot(dx, dz) <= 2.2 && getB(tx + dx, topY, tz + dz) === B.GRASS && rng() < 0.7) {
+                setB(tx + dx, topY, tz + dz, B.PODZOL);
+              }
+            }
+          }
+        }
         let curX = tx, curZ = tz;
         for (let y = 1; y <= trunkH; y++) {
           if (type === "palm" && y > 2 && y % 2 === 0) curX += rng() < 0.5 ? 1 : 0;
           setB(curX, topY + y, curZ, logId);
+        }
+
+        if (type === "pine") {
+          for (let dy = 0; dy <= 5; dy++) {
+            const ly = topY + 2 + dy;
+            const r = dy === 0 ? 2 : (dy === 1 ? 2 : (dy <= 3 ? 1 : 0));
+            for (let dz = -r; dz <= r; dz++) {
+              for (let dx = -r; dx <= r; dx++) {
+                if (dx === 0 && dz === 0 && dy < 4) continue;
+                if (Math.abs(dx) === 2 && Math.abs(dz) === 2) continue;
+                if (dy % 2 === 1 && Math.abs(dx) === r && Math.abs(dz) === r && r > 0) continue;
+                if (getB(curX + dx, ly, curZ + dz) === B.AIR) setB(curX + dx, ly, curZ + dz, B.PINE_LEAVES);
+              }
+            }
+          }
+          setB(curX, topY + trunkH + 1, curZ, B.PINE_LEAVES);
+          setB(curX, topY + trunkH + 2, curZ, B.PINE_LEAVES);
+          return;
         }
 
         const crownStart = topY + trunkH - (type === "palm" ? 1 : 2);
@@ -1955,7 +2089,7 @@ function mulberry32(seed: number) {
               if (getB(cx, ly, cz) === B.AIR) {
                 const leaf = type === "birch" ? B.BIRCH_LEAVES : (type === "ancient" && rng() < 0.28 ? B.AZALEA_LEAVES : B.OAK_LEAVES);
                 setB(cx, ly, cz, leaf);
-                if (dy === 0 && (type === "ancient" || type === "oak") && (Math.abs(dx) === r || Math.abs(dz) === r) && rng() < 0.22) {
+                if (dy === 0 && (type === "ancient" || type === "oak") && (Math.abs(dx) === r || Math.abs(dz) === r) && rng() < 0.24) {
                   const vLen = 1 + Math.floor(rng() * 3);
                   for (let v = 1; v <= vLen; v++) {
                     if (getB(cx, ly - v, cz) === B.AIR && ly - v > WATER_LEVEL + 1) setB(cx, ly - v, cz, B.VINE);
@@ -1970,32 +2104,37 @@ function mulberry32(seed: number) {
         if (type === "ancient") fireflyPositions.push([curX + 0.5, crownStart - 0.5, curZ + 0.5]);
       }
 
-      // Main IslandLush Trees (flanking Citadel & Summit without blocking HACKTONIX)
+      // Main Island Lush Trees & Alpine Pines flanking cliffs behind Summit
       placeTree(46, 56, "ancient");
       placeTree(65, 53, "ancient");
-      placeTree(67, 41, "oak");
+      placeTree(67, 41, "pine");
+      placeTree(40, 39, "pine");
+      placeTree(71, 36, "pine");
       placeTree(42, 46, "birch");
       placeTree(51, 63, "oak");
       placeTree(64, 59, "birch");
       // Satellite Island Trees
-      placeTree(24, 42, "oak");    // NW Isle
+      placeTree(24, 42, "pine");   // NW Isle
       placeTree(30, 34, "birch");  // NW Isle
+      placeTree(21, 36, "oak");    // NW Isle
       placeTree(79, 43, "ancient");// NE Meadow Isle
       placeTree(90, 44, "birch");  // NE Meadow Isle
+      placeTree(76, 35, "pine");   // NE Meadow Isle
       placeTree(78, 70, "oak");    // SE Mangrove Isle
       placeTree(91, 79, "oak");    // SE Mangrove Isle
+      placeTree(26, 80, "pine");   // SW Portal Cliff
       // Distant Sea Islet Palms
       placeTree(15, 16, "palm");
       placeTree(97, 16, "palm");
       placeTree(96, 96, "palm");
       placeTree(17, 96, "palm");
 
-      // 8. Overgrown Greenery, Bushes, Reeds, Lily Pads, Lotus, Moss Boulders & Coral Reefs
+      // 8. Overgrown Greenery, Woodland Ferns, Glowing Blue Orchids, Reeds, Lily Pads & Reefs
       const pumpkinSpots = [[50, 56], [51, 57], [81, 42]];
       for (const [px, pz] of pumpkinSpots) {
         for (let y = WY - 6; y > WATER_LEVEL; y--) {
           const b = getB(px, y, pz);
-          if ((b === B.GRASS || b === B.MOSS) && getB(px, y + 1, pz) === B.AIR) {
+          if ((b === B.GRASS || b === B.MOSS || b === B.PODZOL) && getB(px, y + 1, pz) === B.AIR) {
             setB(px, y + 1, pz, B.PUMPKIN);
             break;
           }
@@ -2017,8 +2156,8 @@ function mulberry32(seed: number) {
               getB(x - 1, WATER_LEVEL, z) === B.WATER ||
               getB(x, WATER_LEVEL, z + 1) === B.WATER ||
               getB(x, WATER_LEVEL, z - 1) === B.WATER;
-            if (adjWater && rng() < 0.16) {
-              if (rng() < 0.6) setB(x, topY + 1, z, B.REEDS);
+            if (adjWater && rng() < 0.18) {
+              if (rng() < 0.65) setB(x, topY + 1, z, B.REEDS);
               else {
                 const caneH = 2 + Math.floor(rng() * 2);
                 for (let c = 1; c <= caneH; c++) setB(x, topY + c, z, B.SUGAR_CANE);
@@ -2027,14 +2166,19 @@ function mulberry32(seed: number) {
             }
           }
 
-          // Dense lush grass, azalea bushes, mossy rocks & wildflowers on land
-          if ((topBlock === B.GRASS || topBlock === B.MOSS) && getB(x, topY + 1, z) === B.AIR) {
+          // Dense lush grass, woodland ferns, glowing blue orchids, azalea bushes & mossy rocks
+          if ((topBlock === B.GRASS || topBlock === B.MOSS || topBlock === B.PODZOL) && getB(x, topY + 1, z) === B.AIR) {
             const r = rng();
-            if (r < 0.19) setB(x, topY + 1, z, B.TALL_GRASS);
-            else if (r < 0.215) setB(x, topY + 1, z, B.AZALEA_LEAVES);
-            else if (r < 0.228) setB(x, topY + 1, z, B.MOSS);
-            else if (r < 0.252) { setB(x, topY + 1, z, B.POPPY); flowerPositions.push([x + 0.5, topY + 1.5, z + 0.5]); }
-            else if (r < 0.276) { setB(x, topY + 1, z, B.DANDELION); flowerPositions.push([x + 0.5, topY + 1.5, z + 0.5]); }
+            if (r < 0.16) setB(x, topY + 1, z, B.TALL_GRASS);
+            else if (r < 0.24) setB(x, topY + 1, z, B.FERN);
+            else if (r < 0.262) setB(x, topY + 1, z, B.AZALEA_LEAVES);
+            else if (r < 0.274) setB(x, topY + 1, z, B.MOSS);
+            else if (r < 0.296) {
+              setB(x, topY + 1, z, B.BLUE_ORCHID);
+              if (Math.hypot(x - 85, z - 75) < 13) cyanLightPositions.push([x, topY + 1, z]);
+              flowerPositions.push([x + 0.5, topY + 1.5, z + 0.5]);
+            } else if (r < 0.312) { setB(x, topY + 1, z, B.POPPY); flowerPositions.push([x + 0.5, topY + 1.5, z + 0.5]); }
+            else if (r < 0.326) { setB(x, topY + 1, z, B.DANDELION); flowerPositions.push([x + 0.5, topY + 1.5, z + 0.5]); }
           }
 
           // Shallow lagoon reeds, lily pads, coral reefs & sea pickles
@@ -2247,9 +2391,13 @@ class MeshBatcher {
               const l = Math.max(sampleLight(x, y, z), sampleLight(x, y + 1, z));
 
               if (topBlock !== B.WATER && !isOpaque(topBlock)) {
+                const f0 = (isSolid(getB(x - 1, y, z)) || isSolid(getB(x, y, z - 1)) || isSolid(getB(x - 1, y, z - 1))) ? 0.9 : 0.0;
+                const f1 = (isSolid(getB(x - 1, y, z)) || isSolid(getB(x, y, z + 1)) || isSolid(getB(x - 1, y, z + 1))) ? 0.9 : 0.0;
+                const f2 = (isSolid(getB(x + 1, y, z)) || isSolid(getB(x, y, z + 1)) || isSolid(getB(x + 1, y, z + 1))) ? 0.9 : 0.0;
+                const f3 = (isSolid(getB(x + 1, y, z)) || isSolid(getB(x, y, z - 1)) || isSolid(getB(x + 1, y, z - 1))) ? 0.9 : 0.0;
                 waterBatcher.addQuad(
                   [x, y + hTop, z], [x, y + hTop, z + 1], [x + 1, y + hTop, z + 1], [x + 1, y + hTop, z],
-                  [0, 1, 0], TILE.WATER, [1, 1, 1, 1], [l, l, l, l], 1.0
+                  [0, 1, 0], TILE.WATER, [1, 1, 1, 1], [l, l, l, l], 1.0, false, null, Math.max(f0, f1, f2, f3)
                 );
               }
               if (z + 1 < WZ && getB(x, y, z + 1) === B.AIR) {
@@ -2330,6 +2478,8 @@ class MeshBatcher {
                 [B.WHEAT]: TILE.WHEAT,
                 [B.BAMBOO]: TILE.BAMBOO,
                 [B.REEDS]: TILE.REEDS,
+                [B.FERN]: TILE.FERN,
+                [B.BLUE_ORCHID]: TILE.BLUE_ORCHID,
               };
               const tile = tileMap[id];
               const l = sampleLight(x, y, z);
@@ -2392,7 +2542,7 @@ class MeshBatcher {
 
             // Standard Solid / Leaf Block with Per-Vertex AO & smooth shore slope
             const tex = getBlockTextures(id);
-            const isLeaf = id === B.OAK_LEAVES || id === B.BIRCH_LEAVES || id === B.AZALEA_LEAVES;
+            const isLeaf = id === B.OAK_LEAVES || id === B.BIRCH_LEAVES || id === B.AZALEA_LEAVES || id === B.PINE_LEAVES;
             const wf = isLeaf ? 0.24 : 0.0;
             const isShoreSand =
               id === B.SAND && y === WATER_LEVEL && getB(x, y + 1, z) === B.AIR &&
@@ -2721,7 +2871,7 @@ function compileShader(type: number, src: string) {
           float edgeFade = clamp(min(min(wp.x, 112.0 - wp.x), min(wp.z, 112.0 - wp.z)) * 0.25, 0.0, 1.0);
           wp.y += (sin(wp.x * 1.4 + uTime * 2.3) * 0.035 + cos(wp.z * 1.6 + uTime * 1.9) * 0.035) * edgeFade;
         }
-        if (aWindFlag > 0.05) {
+        if (aWindFlag > 0.05 && aWaterFlag < 0.5) {
           float sway = sin(uTime * 2.4 + wp.x * 1.1 + wp.z * 0.9) * 0.07 * aWindFlag;
           wp.x += sway;
           wp.z += cos(uTime * 1.9 + wp.z * 1.2) * 0.05 * aWindFlag;
@@ -2802,9 +2952,15 @@ function compileShader(type: number, src: string) {
         vec3 skyLit = uAmbientColor + uSunColor * (ndl * 0.74);
         vec3 litColor = tex.rgb * skyLit * vShade;
 
+        // Organic World-Space Meadow, Beach & Cliff Tonal Variation (breaks block tiling naturally)
+        if (vWater < 0.5) {
+          float macroVar = 0.93 + 0.07 * (sin(vWorldPos.x * 0.21) * cos(vWorldPos.z * 0.23) + 0.5 * sin((vWorldPos.x - vWorldPos.z) * 0.12));
+          litColor *= macroVar;
+        }
+
         // Subsurface Golden-Emerald Leaf & Vine Translucency (Enhanced mode)
         vec3 viewDir = normalize(uCamPos - vWorldPos);
-        if (uQuality > 0.5 && vFoliage > 0.12) {
+        if (uQuality > 0.5 && vFoliage > 0.12 && vWater < 0.5) {
           float sunBack = pow(max(dot(-viewDir, normalize(uSunDir)), 0.0), 2.6);
           float rimGlow = pow(1.0 - abs(dot(normalize(vNorm), viewDir)), 2.0) * 0.35;
           litColor += tex.rgb * uSunColor * vec3(0.45, 0.62, 0.25) * (sunBack * 0.85 + rimGlow);
@@ -2850,6 +3006,10 @@ function compileShader(type: number, src: string) {
           float specDot = max(dot(wNorm, H), 0.0);
           float spec = specDot > 0.001 ? pow(specDot, uQuality > 0.5 ? 72.0 : 48.0) : 0.0;
           litColor += uSunColor * spec * (uQuality > 0.5 ? 0.78 : 0.55) * (1.0 - uRainAmount * 0.75);
+          if (vFoliage > 0.2) {
+            float foamWave = smoothstep(0.45, 0.92, sin(vWorldPos.x * 3.1 + vWorldPos.z * 2.7 + vTime * 2.4) * 0.5 + 0.5);
+            litColor = mix(litColor, vec3(0.88, 0.96, 0.95) * max(uAmbientColor * 1.9, vec3(0.42)), vFoliage * foamWave * 0.48);
+          }
         }
 
         // Misty Atmospheric Jungle Haze & Volumetric Sun-Shaft Scatter
