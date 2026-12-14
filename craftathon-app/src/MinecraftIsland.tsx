@@ -1632,13 +1632,6 @@ function mulberry32(seed: number) {
             h += peakAdd * ridgeMask;
           }
 
-          // Sculpted Summit Ridge Plateau atop Mount Hacktonix so HACKTONIX rests directly on the mountain!
-          const crestDist = Math.max(Math.abs(x - 64.0) / 16.0, Math.abs(z - 34.5) / 2.6);
-          if (crestDist < 1.0) {
-            const cBlend = smooth(1.0 - crestDist);
-            h = h * (1 - cBlend * 0.88) + 33.0 * (cBlend * 0.88);
-          }
-
           const borderDist = Math.min(x, WX - 1 - x, z, WZ - 1 - z);
           const borderFade = borderDist < 8 ? smooth(borderDist / 8.0) : 1.0;
           h = 2.0 + (h - 2.0) * borderFade;
@@ -1690,15 +1683,7 @@ function mulberry32(seed: number) {
         }
       }
 
-      // Carved granite & deepslate mountain pedestal along summit crest so HACKTONIX rests solidly on the peak
-      for (let x = 49; x <= 79; x++) {
-        for (let z = 34; z <= 35; z++) {
-          for (let y = 30; y <= 34; y++) setB(x, y, z, y === 34 ? B.DEEPSLATE_BRICKS : B.STONE);
-          for (let y = 35; y <= 43; y++) setB(x, y, z, B.AIR);
-        }
-      }
-
-      // 3. Twin Mountain Waterfalls -> Broad Forest Lagoon & Winding River to South Beach Cove
+      // 3. Twin Mountain Waterfalls carved directly out of solid mountain cliffs -> Splash Pools -> River
       const carvePool = (cx: number, cz: number, rad: number, depth = 2) => {
         for (let z = Math.floor(cz - rad - 1); z <= Math.ceil(cz + rad + 1); z++) {
           for (let x = Math.floor(cx - rad - 1); x <= Math.ceil(cx + rad + 1); x++) {
@@ -1712,36 +1697,116 @@ function mulberry32(seed: number) {
         }
       };
 
-      const mainWF: [number, number, number, number][] = [
-        [51, 28, 21, 43], [52, 28, 21, 43],
-        [51, 21, 15, 46], [52, 21, 15, 46],
-        [51, 15, 9,  49], [52, 15, 9,  49],
-      ];
-      for (const [wx, yTop, yBot, wz] of mainWF) {
-        setB(wx, yTop, wz - 1, B.MOSSY_COBBLE);
-        setB(wx, yTop, wz, B.WATER);
-        for (let y = yTop; y >= yBot; y--) {
-          setB(wx, y, wz + 1, B.WATERFALL);
-          setB(wx, y, wz, B.STONE);
-          setB(wx, y, wz + 2, B.AIR);
+      const buildMountainWaterfall = (
+        xStart: number,
+        width: number,
+        startZ: number,
+        tiers: { topY: number; botY: number; ledgeLen: number }[],
+        poolRadius: number
+      ) => {
+        const xEnd = xStart + width - 1;
+        // Solid mountain spring gorge & rock headwall behind the source
+        const headY = tiers[0].topY;
+        for (let sx = xStart - 3; sx <= xEnd + 3; sx++) {
+          const shoulderDrop = sx < xStart || sx > xEnd ? Math.min(Math.abs(sx - xStart), Math.abs(sx - xEnd)) : 0;
+          for (let sz = startZ - 4; sz <= startZ; sz++) {
+            const targetH = shoulderDrop === 0 ? (sz < startZ - 2 ? headY + 2 : headY) : Math.max(WATER_LEVEL + 2, headY + 2 - shoulderDrop);
+            for (let y = 1; y <= targetH; y++) {
+              setB(sx, y, sz, y === targetH && sz >= startZ - 2 ? B.MOSSY_COBBLE : B.STONE);
+            }
+            if (shoulderDrop === 0 && sz >= startZ - 2) {
+              setB(sx, headY, sz, B.WATER);
+              for (let y = headY + 1; y <= headY + 6; y++) setB(sx, y, sz, B.AIR);
+            }
+          }
         }
-        waterfallPositions.push([wx + 0.5, yBot + 0.5, wz + 1.4]);
-      }
-      for (const [wx, yTop, yBot, wz] of [[78, 24, 16, 44], [79, 24, 16, 44], [78, 16, 9, 47], [79, 16, 9, 47]] as [number, number, number, number][]) {
-        setB(wx, yTop, wz - 1, B.MOSSY_COBBLE);
-        setB(wx, yTop, wz, B.WATER);
-        for (let y = yTop; y >= yBot; y--) {
-          setB(wx, y, wz + 1, B.WATERFALL);
-          setB(wx, y, wz, B.STONE);
-          setB(wx, y, wz + 2, B.AIR);
+
+        let cz = startZ + 1;
+        for (let ti = 0; ti < tiers.length; ti++) {
+          const tier = tiers[ti];
+          // Carve solid granite cliff + rocky flanking walls behind the cascade at z = cz - 1
+          for (let sx = xStart - 2; sx <= xEnd + 2; sx++) {
+            const isBank = sx < xStart || sx > xEnd;
+            const bankDrop = isBank ? (sx < xStart ? xStart - sx : sx - xEnd) : 0;
+            const wallTop = isBank ? Math.max(tier.botY + 1, tier.topY + 1 - bankDrop * 2) : tier.topY;
+            for (let y = 1; y <= wallTop; y++) {
+              setB(sx, y, cz - 1, y === wallTop ? (isBank ? B.MOSSY_COBBLE : B.WATER) : B.STONE);
+            }
+            if (isBank) {
+              for (let y = wallTop + 1; y <= wallTop + 4; y++) setB(sx, y, cz - 1, B.AIR);
+            }
+          }
+          // Vertical waterfall sheets flush against the solid rock wall (cz - 1) down to tier.botY
+          for (let wx = xStart; wx <= xEnd; wx++) {
+            for (let y = tier.topY; y >= tier.botY; y--) {
+              setB(wx, y, cz, B.WATERFALL);
+              for (let az = cz + 1; az <= cz + 2; az++) {
+                if (getB(wx, y, az) !== B.WATER) setB(wx, y, az, B.AIR);
+              }
+            }
+            waterfallPositions.push([wx + 0.5, tier.botY + 0.5, cz + 0.45]);
+          }
+          // Solid stepped rock ledge + horizontal pool carrying water forward to the next cliff drop
+          for (let lz = 0; lz < tier.ledgeLen; lz++) {
+            const poolZ = cz + lz;
+            for (let sx = xStart - 2; sx <= xEnd + 2; sx++) {
+              const isBank = sx < xStart || sx > xEnd;
+              const ledgeH = isBank ? tier.botY + 1 : tier.botY;
+              for (let y = 1; y <= ledgeH - 1; y++) setB(sx, y, poolZ, B.STONE);
+              if (isBank) {
+                setB(sx, ledgeH, poolZ, B.MOSSY_COBBLE);
+                for (let y = ledgeH + 1; y <= ledgeH + 4; y++) setB(sx, y, poolZ, B.AIR);
+              } else {
+                // Keep vertical waterfall at lz===0 touching water pool below/forward
+                if (lz > 0) setB(sx, tier.botY, poolZ, B.WATER);
+                for (let y = tier.botY + 1; y <= tier.topY + 2; y++) {
+                  if (!(lz === 0 && y <= tier.topY)) setB(sx, y, poolZ, B.AIR);
+                }
+              }
+            }
+          }
+          cz += tier.ledgeLen;
         }
-        waterfallPositions.push([wx + 0.5, yBot + 0.5, wz + 1.4]);
+        const poolCZ = cz + poolRadius - 0.8;
+        carvePool(xStart + (width - 1) * 0.5, poolCZ, poolRadius, 2);
+        return poolCZ;
+      };
+
+      const mainPoolZ = buildMountainWaterfall(
+        51, 2, 39,
+        [
+          { topY: 26, botY: 20, ledgeLen: 2 },
+          { topY: 20, botY: 14, ledgeLen: 2 },
+          { topY: 14, botY: WATER_LEVEL, ledgeLen: 2 },
+        ],
+        5.2
+      );
+      const eastPoolZ = buildMountainWaterfall(
+        87, 2, 41,
+        [
+          { topY: 23, botY: 15, ledgeLen: 2 },
+          { topY: 15, botY: WATER_LEVEL, ledgeLen: 2 },
+        ],
+        4.4
+      );
+      // Tributary stream winding from East Peak splash pool into the central river
+      for (let t = 0; t <= 36; t++) {
+        const u = t / 36;
+        const sx = 87.5 * (1 - u) + 52.5 * u;
+        const sz = eastPoolZ + u * (59.0 - eastPoolZ) + Math.sin(u * Math.PI) * 3.0;
+        for (let x = Math.floor(sx - 1.6); x <= Math.ceil(sx + 1.6); x++) {
+          for (let z = Math.floor(sz - 1.6); z <= Math.ceil(sz + 1.6); z++) {
+            if (Math.hypot(x - sx, z - sz) <= 1.65) {
+              setB(x, WATER_LEVEL - 1, z, B.SAND);
+              setB(x, WATER_LEVEL, z, B.WATER);
+              for (let y = WATER_LEVEL + 1; y <= WATER_LEVEL + 4; y++) setB(x, y, z, B.AIR);
+            }
+          }
+        }
       }
 
-      carvePool(51.5, 55.0, 5.2, 2);
-      carvePool(78.5, 52.0, 4.0, 2);
-      for (let z = 56; z <= 92; z++) {
-        const rx = 51.5 + Math.sin((z - 56) * 0.22) * 3.4 + (z - 56) * 0.22;
+      for (let z = Math.floor(mainPoolZ); z <= 92; z++) {
+        const rx = 51.5 + Math.sin((z - 54) * 0.22) * 3.4 + (z - 54) * 0.22;
         const rad = z > 84 ? 3.4 : 2.1;
         for (let x = Math.floor(rx - rad); x <= Math.ceil(rx + rad); x++) {
           if (Math.abs(x - rx) <= rad) {
@@ -2292,14 +2357,17 @@ class MeshBatcher {
               continue;
             }
 
-            // Animated Cliffside Waterfall Cascade (waterFlag = 4.0)
+            // Animated Cliffside Waterfall Cascade clinging flush to solid rock face (waterFlag = 4.0)
             if (id === B.WATERFALL) {
-              const lArr = [0.55, 0.55, 0.55, 0.55];
+              const lArr = [0.58, 0.58, 0.58, 0.58];
               const sArr = [1, 1, 1, 1];
-              waterBatcher.addQuad([x, y + 1, z + 0.88], [x, y, z + 0.88], [x + 1, y, z + 0.88], [x + 1, y + 1, z + 0.88], [0, 0, 1], TILE.WATERFALL, sArr, lArr, 4.0);
-              waterBatcher.addQuad([x + 1, y + 1, z + 0.55], [x + 1, y, z + 0.55], [x, y, z + 0.55], [x, y + 1, z + 0.55], [0, 0, -1], TILE.WATERFALL, sArr, lArr, 4.0);
-              waterBatcher.addQuad([x + 0.88, y + 1, z + 1], [x + 0.88, y, z + 1], [x + 0.88, y, z], [x + 0.88, y + 1, z], [1, 0, 0], TILE.WATERFALL, sArr, lArr, 4.0);
-              waterBatcher.addQuad([x + 0.12, y + 1, z], [x + 0.12, y, z], [x + 0.12, y, z + 1], [x + 0.12, y + 1, z + 1], [-1, 0, 0], TILE.WATERFALL, sArr, lArr, 4.0);
+              waterBatcher.addQuad([x, y + 1, z + 0.42], [x, y, z + 0.42], [x + 1, y, z + 0.42], [x + 1, y + 1, z + 0.42], [0, 0, 1], TILE.WATERFALL, sArr, lArr, 4.0);
+              waterBatcher.addQuad([x + 1, y + 1, z + 0.02], [x + 1, y, z + 0.02], [x, y, z + 0.02], [x, y + 1, z + 0.02], [0, 0, -1], TILE.WATERFALL, sArr, lArr, 4.0);
+              waterBatcher.addQuad([x + 0.96, y + 1, z + 0.42], [x + 0.96, y, z + 0.42], [x + 0.96, y, z + 0.02], [x + 0.96, y + 1, z + 0.02], [1, 0, 0], TILE.WATERFALL, sArr, lArr, 4.0);
+              waterBatcher.addQuad([x + 0.04, y + 1, z + 0.02], [x + 0.04, y, z + 0.02], [x + 0.04, y, z + 0.42], [x + 0.04, y + 1, z + 0.42], [-1, 0, 0], TILE.WATERFALL, sArr, lArr, 4.0);
+              if (getB(x, y + 1, z) !== B.WATERFALL) {
+                waterBatcher.addQuad([x, y + 0.92, z], [x, y + 0.92, z + 0.42], [x + 1, y + 0.92, z + 0.42], [x + 1, y + 0.92, z], [0, 1, 0], TILE.WATERFALL, sArr, lArr, 4.0);
+              }
               continue;
             }
 
@@ -2513,7 +2581,7 @@ class MeshBatcher {
         return mb.upload(gl);
       }
 
-      // HACKTONIX 3D Mountain Crest Monument resting solidly on Mount Hacktonix (zero sticks!)
+      // HACKTONIX 3D Sky Crest Monument floating cleanly above Mount Hacktonix (no stands!)
       const FONT_3X5: Record<string, string[]> = {
         H: ["101", "101", "111", "101", "101"],
         A: ["010", "101", "111", "101", "101"],
@@ -2525,17 +2593,15 @@ class MeshBatcher {
         I: ["111", "010", "010", "010", "111"],
         X: ["101", "101", "010", "101", "101"],
       };
+      const signBatch = new MeshBatcher();
       const signWord = "HACKTONIX";
-      const sUnit = 0.78;
-      const signStartX = 50.4;
-      const signBaseY = 35.0;
-      const signZ = 34.4;
+      const sUnit = 0.80;
+      const signStartX = 50.0;
+      const signBaseY = 40.4;
+      const signZ = 34.5;
       const whiteT = [TILE.WOOL_WHITE, TILE.WOOL_WHITE, TILE.WOOL_WHITE, TILE.WOOL_WHITE, TILE.WOOL_WHITE, TILE.WOOL_WHITE];
       const darkRimT = [TILE.OBSIDIAN, TILE.OBSIDIAN, TILE.OBSIDIAN, TILE.OBSIDIAN, TILE.OBSIDIAN, TILE.OBSIDIAN];
-      const baseStoneT = [TILE.DEEPSLATE_BRICKS, TILE.DEEPSLATE_BRICKS, TILE.DEEPSLATE_BRICKS, TILE.DEEPSLATE_BRICKS, TILE.DEEPSLATE_BRICKS, TILE.DEEPSLATE_BRICKS];
 
-      // Solid stone plinth resting directly on top of the mountain summit (zero sticks)
-      solidBatcher.addBox(signStartX - 0.5, 34.0, signZ - 0.3, signStartX + 35 * sUnit + 0.5, signBaseY, signZ + sUnit * 0.85, baseStoneT, 0.9, 0.08);
       for (let li = 0; li < signWord.length; li++) {
         const glyph = FONT_3X5[signWord[li]];
         const lx = signStartX + li * 4 * sUnit;
@@ -2544,8 +2610,8 @@ class MeshBatcher {
             if (glyph[row][col] === "1") {
               const bx = lx + col * sUnit;
               const by = signBaseY + (4 - row) * sUnit;
-              solidBatcher.addBox(bx - 0.06, by - 0.12, signZ - 0.14, bx + sUnit + 0.12, by + sUnit + 0.06, signZ + 0.02, darkRimT, 0.85, 0.0);
-              solidBatcher.addBox(bx, by, signZ, bx + sUnit, by + sUnit, signZ + sUnit * 0.78, whiteT, 1.0, 0.65);
+              signBatch.addBox(bx - 0.06, by - 0.12, signZ - 0.16, bx + sUnit + 0.12, by + sUnit + 0.06, signZ + 0.02, darkRimT, 0.88, 0.0);
+              signBatch.addBox(bx, by, signZ, bx + sUnit, by + sUnit, signZ + sUnit * 0.78, whiteT, 1.0, 0.72);
             }
           }
         }
@@ -2651,6 +2717,7 @@ class MeshBatcher {
       return {
         solid: solidBatcher.upload(gl),
         water: waterBatcher.upload(gl),
+        sign: signBatch.upload(gl),
         boat: boatBatch.upload(gl),
         galleon: galleonBatch.upload(gl),
         sheepParts,
@@ -2904,8 +2971,8 @@ function compileShader(type: number, src: string) {
             litColor = mix(litColor, vec3(0.86, 0.96, 0.98) * max(uAmbientColor * 1.8, vec3(0.45)), streak * 0.34);
           }
           // Twin Waterfall concentric splash foam rings
-          float dw1 = length(vWorldPos.xz - vec2(51.5, 51.5));
-          float dw2 = length(vWorldPos.xz - vec2(78.5, 49.5));
+          float dw1 = length(vWorldPos.xz - vec2(51.5, 47.0));
+          float dw2 = length(vWorldPos.xz - vec2(87.5, 46.5));
           float wSplash = max(
             smoothstep(4.2, 0.4, dw1) * smoothstep(0.35, 0.92, sin(dw1 * 4.4 - vTime * 6.5) * 0.5 + 0.5),
             smoothstep(4.2, 0.4, dw2) * smoothstep(0.35, 0.92, sin(dw2 * 4.4 - vTime * 6.5) * 0.5 + 0.5)
@@ -3323,8 +3390,8 @@ function compileShader(type: number, src: string) {
       for (let i = 0; i < count; i++) {
         fireworks.push({
           x: 50 + Math.random() * 28,
-          y: 37,
-          z: 32.0 + Math.random() * 4,
+          y: 41,
+          z: 32.5 + Math.random() * 4,
           vy: 12 + Math.random() * 4,
           color: palette[Math.floor(Math.random() * palette.length)],
           fuse: 0.72 + Math.random() * 0.35,
@@ -3452,7 +3519,7 @@ function compileShader(type: number, src: string) {
 
   const camPresets: Record<CamPresetKey, { yaw: number; pitch: number; dist: number; target: [number, number, number] }> = {
     overview: { yaw: 0.05, pitch: 0.33, dist: 76, target: [64.0, 19.0, 62.0] },
-    sign:     { yaw: 0.04, pitch: 0.14, dist: 40, target: [64.0, 34.5, 35.5] },
+    sign:     { yaw: 0.04, pitch: 0.11, dist: 42, target: [64.0, 41.2, 34.5] },
     cove:     { yaw: 0.32, pitch: 0.30, dist: 26, target: [64.0, 10.5, 92.0] },
     cave:     { yaw: 0.72, pitch: 0.28, dist: 22, target: [90.0, 12.0, 77.0] },
     tower:    { yaw: 2.35, pitch: 0.28, dist: 24, target: [34.0, 25.0, 44.0] },
@@ -3883,6 +3950,9 @@ function compileShader(type: number, src: string) {
   function renderEntities(t: number) {
     const drawPart = (b: UploadedBatch[], m: Float32Array<ArrayBufferLike>) => drawBatches(b, [0, 0, 0], m as Float32Array<ArrayBuffer>);
 
+    // Floating HACKTONIX Sky Crest hovering smoothly above Mount Hacktonix
+    drawPart(meshes.sign, mat4Transform(0, Math.sin(t * 1.45) * 0.34, 0, 0, 0, 0));
+
     const bobY = WATER_LEVEL + 0.72 + Math.sin(t * 2.1) * 0.055;
     drawPart(meshes.boat, mat4Transform(66.5, bobY, 98.5, Math.sin(t * 1.7) * 0.04, 0.15, Math.cos(t * 1.4) * 0.045));
     const galY = WATER_LEVEL + 0.72 + Math.sin(t * 1.4 + 1.0) * 0.08;
@@ -4069,7 +4139,7 @@ function compileShader(type: number, src: string) {
           { yaw: 0.25, pitch: 0.26, dist: 34, target: [64.0, 12.0, 92.0] },
           { yaw: -0.35, pitch: 0.28, dist: 28, target: [64.0, 15.0, 68.0] },
           { yaw: 0.38, pitch: 0.22, dist: 29, target: [52.0, 20.0, 52.0] },
-          { yaw: 0.05, pitch: 0.14, dist: 42, target: [64.0, 34.5, 35.5] },
+          { yaw: 0.05, pitch: 0.11, dist: 42, target: [64.0, 41.2, 34.5] },
         ];
         const seg = Math.min(wps.length - 2, Math.floor(prog * (wps.length - 1)));
         const u = Math.max(0, Math.min(1, prog * (wps.length - 1) - seg));
