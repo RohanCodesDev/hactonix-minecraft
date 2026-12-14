@@ -580,7 +580,8 @@ export function buildWorldMeshes(gl: WebGLRenderingContext, wd: WorldData) {
   };
   addAnchorTether(57.8, 38.0, 46.2, 44.5, 31.0, 56.5, TILE.EMERALD_BLOCK);
   addAnchorTether(58.2, 37.8, 46.2, 67.0, 34.0, 46.0, TILE.EMERALD_BLOCK);
-  addAnchorTether(101.8, 38.1, 46.2, 93.0, 31.5, 47.0, TILE.CRYING_OBSIDIAN);
+  addAnchorTether(101.8, 37.8, 46.2, 93.0, 34.0, 46.0, TILE.EMERALD_BLOCK);
+  addAnchorTether(102.2, 38.0, 46.2, 115.5, 31.0, 56.5, TILE.EMERALD_BLOCK);
 
   for (const [sx, sy, sz, rad, gemTile] of [
     [62.8, 39.2, 46.7, 0.62, TILE.EMERALD_BLOCK],
