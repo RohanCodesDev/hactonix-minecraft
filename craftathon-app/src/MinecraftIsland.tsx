@@ -435,6 +435,9 @@ function mulberry32(seed: number) {
       BIRD_WING: 83,
       CHERRY_LEAVES: 84,
       CHERRY_LOG_SIDE: 85,
+      AUTUMN_LEAVES: 86,
+      WARPED_LEAVES: 87,
+      PINK_PETALS: 88,
     };
 
     function createTextureAtlas() {
@@ -1452,6 +1455,41 @@ function mulberry32(seed: number) {
         }
       });
 
+      // 86: Golden Autumn Leaves (warm amber/gold foliage framing Prizes)
+      drawTile(TILE.AUTUMN_LEAVES, (set, rng) => {
+        for (let y = 0; y < 16; y++) {
+          for (let x = 0; x < 16; x++) {
+            if (rng() < 0.16) { set(x, y, 0, 0, 0, 0); continue; }
+            const r = rng();
+            if (r < 0.30) set(x, y, 244, 178, 44, 255);
+            else if (r < 0.72) set(x, y, 224, 134, 34, 255);
+            else set(x, y, 186, 86, 28, 255);
+          }
+        }
+      });
+
+      // 87: Mystical Warped Teal/Violet Foliage (framing Sponsors & Crystal Cove)
+      drawTile(TILE.WARPED_LEAVES, (set, rng) => {
+        for (let y = 0; y < 16; y++) {
+          for (let x = 0; x < 16; x++) {
+            if (rng() < 0.15) { set(x, y, 0, 0, 0, 0); continue; }
+            const r = rng();
+            if (r < 0.28) set(x, y, 42, 188, 178, 255);
+            else if (r < 0.72) set(x, y, 24, 138, 146, 255);
+            else set(x, y, 118, 74, 182, 255);
+          }
+        }
+      });
+
+      // 88: Fallen Cherry Pink Petals Carpet (transparent scatter on grass)
+      drawTile(TILE.PINK_PETALS, (set, rng) => {
+        for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) set(x, y, 0, 0, 0, 0);
+        for (const [px, py] of [[3,3],[4,3],[3,4],[11,2],[12,3],[6,8],[7,9],[8,8],[2,12],[3,13],[12,11],[13,12],[9,13]]) {
+          set(px, py, 252, 168 + rng() * 30, 206 + rng() * 24, 255);
+          if (px + 1 < 16) set(px + 1, py, 244, 152, 194, 255);
+        }
+      });
+
       return canvas;
     }
 
@@ -1532,10 +1570,13 @@ function mulberry32(seed: number) {
       SNOW: 62,
       CHERRY_LEAVES: 63,
       CHERRY_LOG: 64,
+      AUTUMN_LEAVES: 65,
+      WARPED_LEAVES: 66,
+      PINK_PETALS: 67,
     };
 
-    const isSolid = (id: number): boolean => ((id >= 1 && id <= 39) || id === B.PODZOL || id === B.PINE_LEAVES || id === B.SNOW || id === B.CHERRY_LEAVES || id === B.CHERRY_LOG) && id !== B.WATER;
-    const isOpaque = (id: number): boolean => isSolid(id) && id !== B.OAK_LEAVES && id !== B.BIRCH_LEAVES && id !== B.AZALEA_LEAVES && id !== B.PINE_LEAVES && id !== B.CHERRY_LEAVES;
+    const isSolid = (id: number): boolean => ((id >= 1 && id <= 39) || id === B.PODZOL || id === B.PINE_LEAVES || id === B.SNOW || id === B.CHERRY_LEAVES || id === B.CHERRY_LOG || id === B.AUTUMN_LEAVES || id === B.WARPED_LEAVES) && id !== B.WATER;
+    const isOpaque = (id: number): boolean => isSolid(id) && id !== B.OAK_LEAVES && id !== B.BIRCH_LEAVES && id !== B.AZALEA_LEAVES && id !== B.PINE_LEAVES && id !== B.CHERRY_LEAVES && id !== B.AUTUMN_LEAVES && id !== B.WARPED_LEAVES;
     const isPlant = (id: number): boolean => (id >= B.TALL_GRASS && id <= B.WHEAT) || id === B.BAMBOO || id === B.REEDS || id === B.FERN || id === B.BLUE_ORCHID;
 
     function getBlockTextures(id: number): number[] {
@@ -1585,6 +1626,8 @@ function mulberry32(seed: number) {
         case B.SNOW: return [TILE.SNOW, TILE.STONE, TILE.SNOW, TILE.SNOW, TILE.SNOW, TILE.SNOW];
         case B.CHERRY_LEAVES: return [TILE.CHERRY_LEAVES, TILE.CHERRY_LEAVES, TILE.CHERRY_LEAVES, TILE.CHERRY_LEAVES, TILE.CHERRY_LEAVES, TILE.CHERRY_LEAVES];
         case B.CHERRY_LOG: return [TILE.OAK_LOG_TOP, TILE.OAK_LOG_TOP, TILE.CHERRY_LOG_SIDE, TILE.CHERRY_LOG_SIDE, TILE.CHERRY_LOG_SIDE, TILE.CHERRY_LOG_SIDE];
+        case B.AUTUMN_LEAVES: return [TILE.AUTUMN_LEAVES, TILE.AUTUMN_LEAVES, TILE.AUTUMN_LEAVES, TILE.AUTUMN_LEAVES, TILE.AUTUMN_LEAVES, TILE.AUTUMN_LEAVES];
+        case B.WARPED_LEAVES: return [TILE.WARPED_LEAVES, TILE.WARPED_LEAVES, TILE.WARPED_LEAVES, TILE.WARPED_LEAVES, TILE.WARPED_LEAVES, TILE.WARPED_LEAVES];
         default: return [TILE.STONE, TILE.STONE, TILE.STONE, TILE.STONE, TILE.STONE, TILE.STONE];
       }
     }
@@ -1604,6 +1647,7 @@ function mulberry32(seed: number) {
     const cyanLightPositions: [number, number, number][] = [];
     const cherryPetalPositions: [number, number, number][] = [];
     const waterfallPositions: [number, number, number][] = [];
+    const waterFireflyPositions: [number, number, number][] = [];
 
     function generateIsland() {
       world.fill(0);
@@ -1616,6 +1660,7 @@ function mulberry32(seed: number) {
       cyanLightPositions.length = 0;
       cherryPetalPositions.length = 0;
       waterfallPositions.length = 0;
+      waterFireflyPositions.length = 0;
       const rng = mulberry32(1337);
       const heightMap = new Int32Array(WX * WZ);
 
@@ -1650,14 +1695,17 @@ function mulberry32(seed: number) {
             h += gaussianHill(x, z, 114.0, 81.0, 16.0, 12.0, 2.8);
           }
 
-          // Sweeping Mountain Range behind forest (360° continuous down the northern back!)
+          // Sweeping Asymmetrical Mountain Massif behind forest (rocky ridge, crags & spurs, 360° back continuity)
           const ridgeMask = radial > 0.10 ? smooth(Math.min(1, (radial - 0.10) / 0.24)) : 0;
           if (ridgeMask > 0) {
-            const centerPeak = gaussianHill(x, z, 80.0, 46.0, 24.0, 15.0, 29.5);
+            const centerPeak = gaussianHill(x, z, 75.0, 44.0, 21.0, 13.5, 29.8);
+            const eastSpur   = gaussianHill(x, z, 93.0, 47.0, 12.5, 9.5, 22.8);
+            const northCrag  = gaussianHill(x, z, 84.0, 34.0, 15.0, 9.0, 19.5);
             const westPeak   = gaussianHill(x, z, 42.0, 51.0, 16.0, 13.0, 21.5);
             const eastPeak   = gaussianHill(x, z, 118.0, 51.0, 16.0, 13.0, 20.5);
             const foothills  = gaussianHill(x, z, 80.0, 59.0, 36.0, 11.0, 7.5);
-            const peakAdd = Math.max(centerPeak, westPeak, eastPeak) + foothills * 0.35 + (mNoise - 0.45) * 5.4 * Math.min(1, centerPeak / 14);
+            const asymStrata = (Math.sin(x * 0.24 + z * 0.14) * 2.1 + Math.cos(x * 0.14 - z * 0.22) * 1.4) * Math.min(1, centerPeak / 14);
+            const peakAdd = Math.max(centerPeak, eastSpur, northCrag, westPeak, eastPeak) + foothills * 0.35 + (mNoise - 0.45) * 5.8 * Math.min(1, centerPeak / 13) + asymStrata;
             h += peakAdd * ridgeMask;
           }
 
@@ -1696,10 +1744,14 @@ function mulberry32(seed: number) {
               else if (y === h - 3) setB(x, y, z, B.SANDSTONE);
               else setB(x, y, z, B.STONE);
             } else if (h >= 33 && y === h) {
-              setB(x, y, z, (h >= 34 && !isCliffSide) || rng() < 0.45 ? B.SNOW : B.STONE);
+              setB(x, y, z, (h >= 35 && !isCliffSide) || rng() < 0.45 ? B.SNOW : ((x + z) % 5 === 0 ? B.DEEPSLATE_BRICKS : B.STONE));
             } else if (h >= 24) {
-              if (y === h) setB(x, y, z, isCliffSide ? (rng() < 0.3 ? B.COBBLESTONE : B.STONE) : (rng() < 0.45 ? B.MOSS : B.STONE));
-              else setB(x, y, z, B.STONE);
+              if (y === h) {
+                const isBasaltBand = ((x + y * 2 - z) % 7 === 0) && isCliffSide;
+                setB(x, y, z, isBasaltBand ? B.DEEPSLATE_BRICKS : (isCliffSide ? (rng() < 0.35 ? B.COBBLESTONE : B.STONE) : (rng() < 0.42 ? B.MOSS : B.STONE)));
+              } else {
+                setB(x, y, z, (y % 6 === 0 && isCliffSide) ? B.DEEPSLATE_BRICKS : B.STONE);
+              }
             } else if (isCliffSide && y >= h - 2) {
               setB(x, y, z, rng() < 0.35 ? B.MOSSY_COBBLE : B.STONE);
             } else {
@@ -1709,6 +1761,23 @@ function mulberry32(seed: number) {
             }
           }
           for (let y = h + 1; y <= WATER_LEVEL; y++) setB(x, y, z, B.WATER);
+        }
+      }
+
+      // Dramatic Cliff Overhang & Glowing Crystal Centerpiece atop the Asymmetrical Summit
+      for (let x = 70; x <= 77; x++) {
+        for (let z = 51; z <= 55; z++) {
+          for (let y = 13; y <= 19; y++) setB(x, y, z, B.AIR);
+          for (let y = 20; y <= 24; y++) {
+            if (z <= 54 || y >= 21) setB(x, y, z, (x + z) % 3 === 0 ? B.DEEPSLATE_BRICKS : B.STONE);
+          }
+        }
+      }
+      for (const [cx, cz, ch] of [[75, 44, 3], [79, 43, 4], [83, 45, 3], [73, 46, 2]] as [number, number, number][]) {
+        const sy = heightMap[cz * WX + cx];
+        if (sy >= 30) {
+          for (let dy = 1; dy <= ch; dy++) setB(cx, sy + dy, cz, dy === ch ? B.GLOWSTONE : (cx % 2 === 0 ? B.EMERALD_BLOCK : B.CRYING_OBSIDIAN));
+          cyanLightPositions.push([cx, sy + ch, cz]);
         }
       }
 
@@ -1904,7 +1973,7 @@ function mulberry32(seed: number) {
         }
       }
 
-      // 4. Wide Beach Harbor Pier, Campfires, Sunken Coral Atoll Ruins & Driftwood
+      // 4. Wide Beach Harbor Pier (full seabed pilings, crates/barrels, moored boat), Right-Shore Campfire & Sea Stacks
       const dockY = WATER_LEVEL + 1;
       for (let z = 111; z <= 123; z++) {
         for (let x = 78; x <= 81; x++) {
@@ -1912,18 +1981,47 @@ function mulberry32(seed: number) {
           setB(x, dockY + 1, z, B.AIR);
         }
       }
-      for (const [px, pz] of [[78, 112], [81, 112], [78, 123], [81, 123]]) {
-        for (let y = 3; y <= dockY; y++) setB(px, y, pz, B.OAK_LOG);
-        setB(px, dockY + 1, pz, B.FENCE);
-        setB(px, dockY + 2, pz, B.LANTERN);
-        lanternFlickerPositions.push([px, dockY + 2, pz]);
+      for (const pz of [112, 115, 118, 121, 123]) {
+        for (const px of [78, 81]) {
+          for (let y = 2; y <= dockY; y++) setB(px, y, pz, B.OAK_LOG);
+          if (pz === 112 || pz === 123) {
+            setB(px, dockY + 1, pz, B.FENCE);
+            setB(px, dockY + 2, pz, B.LANTERN);
+            lanternFlickerPositions.push([px, dockY + 2, pz]);
+          }
+        }
       }
+      // Pier Entrance Supply Crates, Barrels & Lanterneers
+      setB(77, dockY, 111, B.SAND); setB(77, dockY + 1, 111, B.CHEST);
+      setB(77, dockY, 112, B.OAK_PLANKS); setB(77, dockY + 1, 112, B.CRAFTING);
+      setB(82, dockY, 111, B.SAND); setB(82, dockY + 1, 111, B.OAK_PLANKS); setB(82, dockY + 2, 111, B.LANTERN);
+      lanternFlickerPositions.push([82, dockY + 2, 111]);
+
+      // Beach Campfire by the Pier + Second Beach Campfire on Right Eastern Shore
       setB(86, dockY, 109, B.SAND);
       setB(86, dockY + 1, 109, B.CAMPFIRE); campfirePositions.push([86, dockY + 1, 109]);
       setB(84, dockY + 1, 109, B.OAK_LOG); setB(86, dockY + 1, 111, B.OAK_LOG);
-      for (const [dx, dz] of [[54, 112], [55, 112], [104, 108], [105, 108]]) {
+      setB(103, dockY, 106, B.SAND);
+      setB(103, dockY + 1, 106, B.CAMPFIRE); campfirePositions.push([103, dockY + 1, 106]);
+      setB(101, dockY + 1, 106, B.OAK_LOG); setB(104, dockY + 1, 107, B.CHEST);
+
+      // Driftwood Logs & Jagged Coastal Sea Stacks breaking up the sandy shoreline
+      for (const [dx, dz] of [[54, 112], [55, 112], [68, 114], [104, 108], [105, 108], [44, 109]]) {
         const top = heightMap[dz * WX + dx];
         if (top >= WATER_LEVEL && top <= WATER_LEVEL + 2) setB(dx, top + 1, dz, B.OAK_LOG);
+      }
+      for (const [sx, sz, sh, sr] of [
+        [48, 121, 5, 1.8], [57, 117, 3, 1.3], [105, 116, 4, 1.6], [116, 111, 5, 1.9], [36, 107, 4, 1.5],
+      ]) {
+        for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) {
+          const d = Math.hypot(dx, dz);
+          if (d <= sr) {
+            const topY = Math.round(WATER_LEVEL + sh * (1 - d / (sr + 0.5)));
+            for (let y = 3; y <= topY; y++) {
+              setB(sx + dx, y, sz + dz, y === topY && rng() < 0.45 ? B.MOSSY_COBBLE : ((sx + dx + y) % 4 === 0 ? B.COBBLESTONE : B.STONE));
+            }
+          }
+        }
       }
       // Sunken Harbour Ruin Arches underwater in outer southern Coral Atoll
       for (const [rx, rz] of [[60, 124], [98, 123]]) {
@@ -1937,13 +2035,21 @@ function mulberry32(seed: number) {
       }
 
       // 5. Landmarks Integrated Naturally Across the Widened Island
-      // 5a. PRIZES: Forest Explorer Royal Camp Pavilion beside Lagoon (x=76..84, z=79..85, y=12)
+      // 5a. PRIZES: Expanded Cobblestone Plaza + Stone Lanterns + Explorer Pavilion (x=73..87, z=77..87, y=12)
       const campY = 12;
-      for (let z = 79; z <= 85; z++) {
-        for (let x = 76; x <= 84; x++) {
-          for (let y = 8; y < campY; y++) setB(x, y, z, y === campY - 1 ? B.COBBLESTONE : B.DIRT);
-          for (let y = campY; y <= campY + 6; y++) setB(x, y, z, B.AIR);
+      for (let z = 77; z <= 87; z++) {
+        for (let x = 73; x <= 87; x++) {
+          const inCore = x >= 76 && x <= 84 && z >= 79 && z <= 85;
+          const plazaTile = (x + z) % 3 === 0 ? B.MOSSY_COBBLE : ((x + z) % 2 === 0 ? B.STONE_BRICKS : B.COBBLESTONE);
+          for (let y = 8; y < campY; y++) setB(x, y, z, y === campY - 1 ? plazaTile : B.DIRT);
+          for (let y = campY; y <= campY + (inCore ? 6 : 4); y++) setB(x, y, z, B.AIR);
         }
+      }
+      for (const [lx, lz] of [[73, 77], [87, 77], [73, 87], [87, 87]]) {
+        setB(lx, campY, lz, B.STONE_BRICKS);
+        setB(lx, campY + 1, lz, B.FENCE);
+        setB(lx, campY + 2, lz, B.LANTERN);
+        lanternFlickerPositions.push([lx, campY + 2, lz]);
       }
       for (const [px, pz] of [[77, 80], [83, 80], [77, 84], [83, 84]]) {
         for (let y = campY; y <= campY + 3; y++) setB(px, y, pz, B.OAK_LOG);
@@ -1993,6 +2099,11 @@ function mulberry32(seed: number) {
       setB(44, rpY + 4, 82, B.CRYING_OBSIDIAN); setB(45, rpY + 4, 82, B.OBSIDIAN); setB(46, rpY + 4, 82, B.CRYING_OBSIDIAN);
       for (let x = 45; x <= 46; x++) for (let y = rpY + 1; y <= rpY + 3; y++) { setB(x, y, 82, B.NETHER_PORTAL); portalPositions.push([x, y, 82]); }
       setB(44, rpY, 84, B.LANTERN); setB(47, rpY, 84, B.LANTERN); lanternFlickerPositions.push([44, rpY, 84], [47, rpY, 84]);
+      // Crying Obsidian Spikes framing the Obsidian Arch
+      for (const [ox, oz, oh] of [[42, 81, 2], [49, 82, 3], [43, 85, 2]]) {
+        for (let y = rpY; y < rpY + oh; y++) setB(ox, y, oz, y === rpY + oh - 1 ? B.CRYING_OBSIDIAN : B.OBSIDIAN);
+        cyanLightPositions.push([ox, rpY + oh - 1, oz]);
+      }
 
       // 5d. RULES: Sunlit Woodland Farm Meadow (x=99..104, z=80..85)
       const fmY = 12;
@@ -2014,7 +2125,21 @@ function mulberry32(seed: number) {
       setB(102, fmY, 84, B.FENCE); setB(102, fmY + 1, 84, B.OAK_PLANKS); setB(102, fmY + 2, 84, B.PUMPKIN);
       setB(99, fmY, 80, B.CRAFTING); setB(104, fmY + 1, 80, B.LANTERN); lanternFlickerPositions.push([104, fmY + 1, 80]);
 
-      // 5e. SPONSORS: Crystal Sea Cave Grotto on Eastern Coastal Cliff (x=110..116, z=93..98)
+      // 5e. SPONSORS: Mystical Warped & Crystal Sea Cave Biome on Eastern Shore (x=104..120, z=86..102)
+      for (let z = 86; z <= 102; z++) {
+        for (let x = 104; x <= 120; x++) {
+          const d = Math.hypot(x - 112, z - 94);
+          if (d <= 8.5) {
+            for (let y = WY - 6; y > WATER_LEVEL; y--) {
+              const gb = getB(x, y, z);
+              if (gb === B.GRASS || gb === B.MOSS || gb === B.PODZOL) {
+                setB(x, y, z, (x + z) % 3 === 0 ? B.DEEPSLATE_BRICKS : B.MOSSY_COBBLE);
+                break;
+              }
+            }
+          }
+        }
+      }
       for (const [cx, cy, cz, rad] of [[111, 11, 95, 2.3], [113, 11, 95, 2.2], [114, 10, 96, 2.2]]) {
         for (let dy = -2; dy <= 2; dy++) for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) {
           if (Math.hypot(dx, dy * 1.15, dz) <= rad && cy + dy >= WATER_LEVEL + 1) setB(cx + dx, cy + dy, cz + dz, B.AIR);
@@ -2024,18 +2149,29 @@ function mulberry32(seed: number) {
         if (isSolid(getB(ox, oy, oz))) setB(ox, oy, oz, ore);
       }
       setB(111, 10, 94, B.TORCH); setB(113, 10, 94, B.TORCH); torchPositions.push([111, 10, 94], [113, 10, 94]);
+      // Towering Purple & Cyan Crystal Spires framing Sponsors Cave
+      for (const [sx, sz, sh, cMat] of [
+        [106, 94, 4, B.CRYING_OBSIDIAN], [108, 99, 3, B.EMERALD_BLOCK],
+        [117, 92, 4, B.CRYING_OBSIDIAN], [116, 98, 3, B.DIAMOND_ORE],
+      ] as [number, number, number, number][]) {
+        const base = heightMap[sz * WX + sx];
+        if (base >= WATER_LEVEL) {
+          for (let y = base + 1; y <= base + sh; y++) setB(sx, y, sz, y === base + sh ? B.GLOWSTONE : cMat);
+          cyanLightPositions.push([sx, base + sh, sz]);
+        }
+      }
 
-      // Stepping-Stone Forest Trails & Alpine Summit Overlook Stairway
+      // Stepping-Stone Trails connecting ALL 5 Landmarks + Signposts at Trail Forks + Watchtower Cobblestone Stairs
       const pavePath = (x0: number, z0: number, x1: number, z1: number) => {
         const steps = Math.max(Math.abs(x1 - x0), Math.abs(z1 - z0));
         for (let i = 0; i <= steps; i++) {
           const t = i / Math.max(1, steps);
-          const px = Math.round(x0 + (x1 - x0) * t + Math.sin(t * Math.PI) * 1.2);
+          const px = Math.round(x0 + (x1 - x0) * t + Math.sin(t * Math.PI) * 1.4);
           const pz = Math.round(z0 + (z1 - z0) * t);
           for (let dx = 0; dx <= 1; dx++) {
             for (let y = WY - 6; y > WATER_LEVEL; y--) {
               const b = getB(px + dx, y, pz);
-              if (b === B.GRASS || b === B.MOSS || b === B.PODZOL || b === B.SAND) {
+              if (b === B.GRASS || b === B.MOSS || b === B.PODZOL || b === B.SAND || b === B.DEEPSLATE_BRICKS || b === B.MOSSY_COBBLE) {
                 setB(px + dx, y, pz, (px + pz + dx) % 3 === 0 ? B.MOSSY_COBBLE : B.COBBLESTONE);
                 break;
               }
@@ -2043,10 +2179,33 @@ function mulberry32(seed: number) {
           }
         }
       };
-      pavePath(79, 111, 80, 86);
-      pavePath(64, 89, 48, 84);
-      pavePath(84, 83, 99, 83);
-      pavePath(47, 81, 45, 59);
+      pavePath(79, 111, 80, 88); // Pier -> Prizes Plaza
+      pavePath(73, 84, 64, 89);  // Prizes Plaza -> Arched Bridge
+      pavePath(63, 89, 49, 84);  // Arched Bridge -> Tracks Portal
+      pavePath(87, 83, 99, 83);  // Prizes Plaza -> Rules Farm
+      pavePath(104, 84, 110, 94);// Rules Farm -> Sponsors Mystical Cave
+      // Ascending Stone Stairs climbing from Tracks up to Schedule Watchtower
+      for (let i = 0; i <= 22; i++) {
+        const u = i / 22;
+        const sx = Math.round(46 - u * 1.5);
+        const sz = Math.round(80 - u * 21);
+        const sy = Math.round(12 + u * 11);
+        for (let dx = 0; dx <= 1; dx++) {
+          setB(sx + dx, sy, sz, i % 3 === 0 ? B.MOSSY_COBBLE : B.STONE_BRICKS);
+          for (let ay = sy + 1; ay <= sy + 4; ay++) setB(sx + dx, ay, sz, B.AIR);
+          for (let py = sy - 1; py >= sy - 5 && !isSolid(getB(sx + dx, py, sz)); py--) setB(sx + dx, py, sz, B.COBBLESTONE);
+        }
+      }
+      // Wooden Trail Fork Signposts with Torches
+      for (const [fx, fz] of [[77, 96], [62, 87], [92, 85]]) {
+        const fy = heightMap[fz * WX + fx];
+        if (fy >= WATER_LEVEL + 1) {
+          setB(fx, fy + 1, fz, B.FENCE);
+          setB(fx, fy + 2, fz, B.OAK_PLANKS);
+          setB(fx, fy + 3, fz, B.TORCH);
+          torchPositions.push([fx, fy + 3, fz]);
+        }
+      }
       // Alpine Rope & Plank Ridge Trail from Watchtower Spur (45, 57) up to Summit Overlook Balcony (78..82, 51..53)
       for (let i = 0; i <= 34; i++) {
         const u = i / 34;
@@ -2094,17 +2253,17 @@ function mulberry32(seed: number) {
         }
       }
 
-      // 6. EXPANSIVE DENSE FOREST + WESTERN CHERRY BLOSSOM GROVE + 360° ALPINE PINES
-      function placeTree(tx: number, tz: number, type: "oak" | "birch" | "ancient" | "palm" | "pine" | "cherry" = "oak") {
+      // 6. EXPANSIVE DENSE FOREST + 4 MICRO-BIOMES (Cherry, Golden Autumn, Warped, Alpine Spruces)
+      function placeTree(tx: number, tz: number, type: "oak" | "birch" | "ancient" | "palm" | "pine" | "cherry" | "autumn" | "warped" = "oak") {
         let topY = -1;
         for (let y = WY - 8; y > WATER_LEVEL; y--) {
           const b = getB(tx, y, tz);
-          if (b === B.GRASS || b === B.MOSS || b === B.PODZOL || (type === "palm" && b === B.SAND)) { topY = y; break; }
+          if (b === B.GRASS || b === B.MOSS || b === B.PODZOL || b === B.DEEPSLATE_BRICKS || b === B.MOSSY_COBBLE || (type === "palm" && b === B.SAND)) { topY = y; break; }
         }
         if (topY < 0) return;
 
-        const logId = type === "birch" ? B.BIRCH_LOG : (type === "cherry" ? B.CHERRY_LOG : B.OAK_LOG);
-        const trunkH = type === "ancient" ? 6 + Math.floor(rng() * 2) : (type === "cherry" ? 5 + Math.floor(rng() * 2) : (type === "pine" ? 6 + Math.floor(rng() * 3) : (type === "palm" ? 5 : 4 + Math.floor(rng() * 2))));
+        const logId = type === "birch" ? B.BIRCH_LOG : ((type === "cherry" || type === "warped") ? B.CHERRY_LOG : B.OAK_LOG);
+        const trunkH = type === "ancient" ? 6 + Math.floor(rng() * 2) : (type === "cherry" || type === "autumn" ? 5 + Math.floor(rng() * 2) : (type === "pine" ? 7 + Math.floor(rng() * 4) : (type === "palm" ? 5 : 4 + Math.floor(rng() * 2))));
 
         for (let y = 1; y <= trunkH + 2; y++) {
           if (getB(tx, topY + y, tz) !== B.AIR) return;
@@ -2118,16 +2277,17 @@ function mulberry32(seed: number) {
         let curX = tx, curZ = tz;
         for (let y = 1; y <= trunkH; y++) {
           if (type === "palm" && y > 2 && y % 2 === 0) curX += tx < 80 ? -1 : 1;
-          if (type === "cherry" && y === 3) curX += rng() < 0.5 ? 1 : -1;
+          if ((type === "cherry" || type === "warped") && y === 3) curX += rng() < 0.5 ? 1 : -1;
           setB(curX, topY + y, curZ, logId);
         }
 
         if (type === "pine") {
-          for (let dy = 0; dy <= 5; dy++) {
+          const layers = trunkH - 1;
+          for (let dy = 0; dy <= layers; dy++) {
             const ly = topY + 2 + dy;
-            const r = dy === 0 ? 2 : (dy === 1 ? 2 : (dy <= 3 ? 1 : 0));
+            const r = dy <= 1 ? 2 : (dy <= layers - 2 ? 1 : 0);
             for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
-              if (dx === 0 && dz === 0 && dy < 4) continue;
+              if (dx === 0 && dz === 0 && dy < layers - 1) continue;
               if (Math.abs(dx) === 2 && Math.abs(dz) === 2) continue;
               if (dy % 2 === 1 && Math.abs(dx) === r && Math.abs(dz) === r && r > 0) continue;
               if (getB(curX + dx, ly, curZ + dz) === B.AIR) setB(curX + dx, ly, curZ + dz, B.PINE_LEAVES);
@@ -2151,9 +2311,13 @@ function mulberry32(seed: number) {
               if (isCorner && (dy === maxDy || rng() < 0.52)) continue;
               const cx = curX + dx, cz = curZ + dz;
               if (getB(cx, ly, cz) === B.AIR) {
-                const leaf = type === "birch" ? B.BIRCH_LEAVES : (type === "cherry" ? B.CHERRY_LEAVES : (type === "ancient" && rng() < 0.34 ? B.AZALEA_LEAVES : B.OAK_LEAVES));
+                const leaf = type === "birch" ? B.BIRCH_LEAVES
+                  : type === "cherry" ? B.CHERRY_LEAVES
+                  : type === "autumn" ? B.AUTUMN_LEAVES
+                  : type === "warped" ? B.WARPED_LEAVES
+                  : (type === "ancient" && rng() < 0.34 ? B.AZALEA_LEAVES : B.OAK_LEAVES);
                 setB(cx, ly, cz, leaf);
-                if (dy === 0 && (type === "ancient" || type === "oak" || type === "cherry") && (Math.abs(dx) === r || Math.abs(dz) === r) && rng() < 0.25) {
+                if (dy === 0 && (type === "ancient" || type === "oak" || type === "cherry" || type === "warped") && (Math.abs(dx) === r || Math.abs(dz) === r) && rng() < 0.25) {
                   const vLen = 1 + Math.floor(rng() * 3);
                   for (let v = 1; v <= vLen; v++) {
                     if (getB(cx, ly - v, cz) === B.AIR && ly - v > WATER_LEVEL + 1) setB(cx, ly - v, cz, B.VINE);
@@ -2164,7 +2328,8 @@ function mulberry32(seed: number) {
             }
           }
         }
-        setB(curX, crownStart + maxDy, curZ, type === "birch" ? B.BIRCH_LEAVES : (type === "cherry" ? B.CHERRY_LEAVES : B.OAK_LEAVES));
+        const topLeaf = type === "birch" ? B.BIRCH_LEAVES : (type === "cherry" ? B.CHERRY_LEAVES : (type === "autumn" ? B.AUTUMN_LEAVES : (type === "warped" ? B.WARPED_LEAVES : B.OAK_LEAVES)));
+        setB(curX, crownStart + maxDy, curZ, topLeaf);
         if (type === "cherry") cherryPetalPositions.push([curX + 0.5, crownStart + 1.0, curZ + 0.5]);
       }
 
@@ -2173,9 +2338,19 @@ function mulberry32(seed: number) {
         placeTree(px, pz, "palm");
       }
 
-      // Western Cherry Blossom Grove (Sakura Sanctuary)
-      for (const [cx, cz] of [[32, 74], [38, 80], [34, 88], [41, 70], [49, 73], [29, 82], [39, 91], [51, 90]]) {
+      // Tracks (Left): Expanded Western Cherry Blossom Grove
+      for (const [cx, cz] of [[32, 74], [38, 80], [34, 88], [41, 70], [49, 73], [29, 82], [39, 91], [51, 90], [41, 86], [51, 79]]) {
         placeTree(cx, cz, "cherry");
+      }
+
+      // Prizes (Center): Golden/Autumn-Leaf Shrine Trees
+      for (const [ax, az] of [[72, 76], [88, 76], [72, 89], [89, 89]]) {
+        placeTree(ax, az, "autumn");
+      }
+
+      // Sponsors (Right): Mystical Warped-Foliage Trees
+      for (const [wx, wz] of [[107, 89], [117, 90], [115, 100], [106, 99]]) {
+        placeTree(wx, wz, "warped");
       }
 
       // Expansive Dense Forest Belt (Zone 2)
@@ -2198,8 +2373,8 @@ function mulberry32(seed: number) {
       ];
       for (const [px, pz] of alpinePines) placeTree(px, pz, "pine");
 
-      // 7. Dense Forest Floor: Ferns, Tall Grass, Flowers, Orchids, Bamboo, Reeds, Lily Pads & Coral Atoll
-      for (const [bx, bz] of [[93, 70], [95, 72], [92, 74], [58, 71], [57, 73]]) {
+      // 7. Dense Forest Floor: Fallen Pink Petals, Bamboo near Tracks, Ferns, Flowers, Water-Edge Firefly Anchors & Coral Atoll
+      for (const [bx, bz] of [[40, 84], [42, 86], [49, 79], [93, 70], [95, 72], [92, 74], [58, 71], [57, 73]]) {
         const bTop = heightMap[bz * WX + bx];
         if (bTop > WATER_LEVEL) {
           const bh = 3 + Math.floor(rng() * 3);
@@ -2221,6 +2396,7 @@ function mulberry32(seed: number) {
               getB(x - 1, WATER_LEVEL, z) === B.WATER ||
               getB(x, WATER_LEVEL, z + 1) === B.WATER ||
               getB(x, WATER_LEVEL, z - 1) === B.WATER;
+            if (adjWater && rng() < 0.08 && waterFireflyPositions.length < 18) waterFireflyPositions.push([x + 0.5, WATER_LEVEL + 1.4, z + 0.5]);
             if (adjWater && rng() < 0.16) {
               if (rng() < 0.65) setB(x, topY + 1, z, B.REEDS);
               else {
@@ -2232,8 +2408,10 @@ function mulberry32(seed: number) {
           }
 
           if ((topBlock === B.GRASS || topBlock === B.MOSS || topBlock === B.PODZOL) && getB(x, topY + 1, z) === B.AIR) {
+            const inCherryZone = x >= 28 && x <= 54 && z >= 68 && z <= 95;
             const r = rng();
-            if (r < 0.16) setB(x, topY + 1, z, B.TALL_GRASS);
+            if (inCherryZone && r < 0.15) setB(x, topY + 1, z, B.PINK_PETALS);
+            else if (r < 0.16) setB(x, topY + 1, z, B.TALL_GRASS);
             else if (r < 0.25) setB(x, topY + 1, z, B.FERN);
             else if (r < 0.272) setB(x, topY + 1, z, B.AZALEA_LEAVES);
             else if (r < 0.285) setB(x, topY + 1, z, B.MOSS);
@@ -2532,6 +2710,16 @@ class MeshBatcher {
               continue;
             }
 
+            // Fallen Cherry Pink Petals Carpet hugging grass/moss blocks
+            if (id === B.PINK_PETALS) {
+              const l = Math.max(0.18, sampleLight(x, y, z));
+              const lArr = [l, l, l, l];
+              const s = [0.98, 0.98, 0.98, 0.98];
+              const py = y + 0.04;
+              solidBatcher.addQuad([x + 0.04, py, z + 0.04], [x + 0.04, py, z + 0.96], [x + 0.96, py, z + 0.96], [x + 0.96, py, z + 0.04], [0, 1, 0], TILE.PINK_PETALS, s, lArr, 0, false, null, 0.12);
+              continue;
+            }
+
             // Cross-billboard plants (with wind sway!)
             if (isPlant(id)) {
               const tileMap: Record<number, number> = {
@@ -2607,7 +2795,7 @@ class MeshBatcher {
 
             // Standard Solid / Leaf Block with Per-Vertex AO & smooth shore / snow slope bevels
             const tex = getBlockTextures(id);
-            const isLeaf = id === B.OAK_LEAVES || id === B.BIRCH_LEAVES || id === B.AZALEA_LEAVES || id === B.PINE_LEAVES || id === B.CHERRY_LEAVES;
+            const isLeaf = id === B.OAK_LEAVES || id === B.BIRCH_LEAVES || id === B.AZALEA_LEAVES || id === B.PINE_LEAVES || id === B.CHERRY_LEAVES || id === B.AUTUMN_LEAVES || id === B.WARPED_LEAVES;
             const wf = isLeaf ? 0.24 : 0.0;
             const blockTopOffset = (bx: number, by: number, bz: number): number => {
               const bid = getB(bx, by, bz);
@@ -2920,6 +3108,31 @@ class MeshBatcher {
         lantern: makePart(-0.14, -0.34, -0.14, 0.14, 0.0, 0.14, npcLanternT),
       };
 
+      // Layered Slow-Drifting Voxel Clouds at varying heights (lightweight 3D blocks)
+      const voxelCloudBatch = new MeshBatcher();
+      const cloudT = allT(TILE.CLOUD);
+      const cloudSpecs: [number, number, number, number, number][] = [
+        [-28, 53, 28, 10, 6], [18, 56, 46, 13, 7], [68, 59, 18, 12, 6],
+        [114, 54, 42, 11, 6], [156, 57, 74, 14, 7], [-18, 55, 102, 11, 6],
+        [44, 58, 132, 12, 6], [108, 53, 126, 10, 6], [76, 61, 86, 15, 7],
+      ];
+      for (const [cx, cy, cz, cw, cd] of cloudSpecs) {
+        voxelCloudBatch.addBox(cx - cw * 0.5, cy, cz - cd * 0.5, cx + cw * 0.5, cy + 1.2, cz + cd * 0.5, cloudT, 0.96, 0.12);
+        voxelCloudBatch.addBox(cx - cw * 0.3, cy + 1.2, cz - cd * 0.32, cx + cw * 0.3, cy + 2.1, cz + cd * 0.32, cloudT, 1.0, 0.16);
+      }
+
+      // 3 Tiny Silhouette Islands far out on the horizon for ocean depth
+      const horizonIsles: [number, number, number, number][] = [
+        [-34, -26, 8, 9],
+        [192, 22, 9, 11],
+        [182, 168, 7, 8],
+      ];
+      for (const [ix, iz, ir, ih] of horizonIsles) {
+        solidBatcher.addBox(ix - ir, 2.0, iz - ir, ix + ir, WATER_LEVEL + 1.2, iz + ir, allT(TILE.SAND), 0.78, 0.0);
+        solidBatcher.addBox(ix - ir * 0.65, WATER_LEVEL + 1.2, iz - ir * 0.65, ix + ir * 0.65, WATER_LEVEL + ih * 0.55, iz + ir * 0.65, allT(TILE.STONE), 0.74, 0.0);
+        solidBatcher.addBox(ix - ir * 0.35, WATER_LEVEL + ih * 0.55, iz - ir * 0.35, ix + ir * 0.35, WATER_LEVEL + ih, iz + ir * 0.35, allT(TILE.PINE_LEAVES), 0.76, 0.0);
+      }
+
       // Extend water ocean & seabed skirt seamlessly toward horizon fog (4 clean quads, zero stretched noise)
       const far = 160;
       const wy = WATER_LEVEL + 0.86;
@@ -2941,6 +3154,7 @@ class MeshBatcher {
       return {
         solid: solidBatcher.upload(gl),
         water: waterBatcher.upload(gl),
+        clouds: voxelCloudBatch.upload(gl),
         relic: relicBatch.upload(gl),
         glowBlocks: glowBlockBatches,
         sign: signBatch.upload(gl),
@@ -3214,11 +3428,11 @@ function compileShader(type: number, src: string) {
           float spec = specDot > 0.001 ? pow(specDot, uQuality > 0.5 ? 72.0 : 48.0) : 0.0;
           litColor += uSunColor * spec * (uQuality > 0.5 ? 0.78 : 0.55) * (1.0 - uRainAmount * 0.75);
           if (vFoliage > 0.2) {
-            float foamWave = smoothstep(0.45, 0.92, sin(vWorldPos.x * 3.1 + vWorldPos.z * 2.7 + vTime * 2.4) * 0.5 + 0.5);
+            float foamWave = smoothstep(0.28, 0.86, sin(vWorldPos.x * 3.1 + vWorldPos.z * 2.7 + vTime * 2.4) * 0.5 + 0.5);
             float nightBio = smoothstep(0.18, -0.15, uSunDir.y);
-            vec3 dayFoam = vec3(0.88, 0.96, 0.95) * max(uAmbientColor * 1.9, vec3(0.42));
+            vec3 dayFoam = vec3(0.92, 0.98, 1.0) * max(uAmbientColor * 2.1, vec3(0.55));
             vec3 bioFoam = vec3(0.16, 0.96, 0.92);
-            litColor = mix(litColor, mix(dayFoam, bioFoam, nightBio * 0.85), vFoliage * foamWave * (0.48 + nightBio * 0.34));
+            litColor = mix(litColor, mix(dayFoam, bioFoam, nightBio * 0.85), vFoliage * foamWave * (0.64 + nightBio * 0.26));
           }
           // River current foam streaks heading south toward the cove
           if (vWorldPos.x > 62.0 && vWorldPos.x < 86.0 && vWorldPos.z > 62.0 && vWorldPos.z < 114.0) {
@@ -3783,6 +3997,23 @@ function compileShader(type: number, src: string) {
             );
           }
         }
+        // Sunset & Night Fireflies gently hovering ONLY along water edges
+        if ((stateRef.current.timeMode === "night" || stateRef.current.timeMode === "sunset") && Math.random() < 0.22) {
+          for (const [fx, fy, fz] of waterFireflyPositions) {
+            if (Math.random() < 0.25) {
+              spawnParticle(
+                fx + (Math.random() - 0.5) * 2.4,
+                fy + Math.random() * 1.2,
+                fz + (Math.random() - 0.5) * 2.4,
+                (Math.random() - 0.5) * 0.36,
+                0.15 + (Math.random() - 0.5) * 0.24,
+                (Math.random() - 0.5) * 0.36,
+                1.8 + Math.random() * 1.2,
+                0.88, 1.0, 0.42, 0.92, 11
+              );
+            }
+          }
+        }
         // Night Sky Lanterns gently rising over the Beach & Lagoon past Mount Hacktonix
         if (stateRef.current.timeMode === "night" && Math.random() < 0.14) {
           spawnParticle(
@@ -4343,8 +4574,11 @@ function compileShader(type: number, src: string) {
     drawPart(meshes.skyIsleEast, mat4Transform(0, Math.sin(t * 1.25 + 2.4) * 0.46, 0, 0, 0, 0));
     drawPart(meshes.skyShards, mat4Transform(0, Math.sin(t * 1.65 + 4.1) * 0.52, 0, 0, 0, 0));
 
+    // Slow-drifting layered Voxel Clouds overhead
+    drawPart(meshes.clouds, mat4Transform(Math.sin(t * 0.032) * 32, 0, Math.sin(t * 0.024) * 10, 0, 0, 0));
+
     const bobY = WATER_LEVEL + 0.72 + Math.sin(t * 2.1) * 0.055;
-    drawPart(meshes.boat, mat4Transform(82.5, bobY, 120.5, Math.sin(t * 1.7) * 0.04, 0.15, Math.cos(t * 1.4) * 0.045));
+    drawPart(meshes.boat, mat4Transform(82.4, bobY, 118.5, Math.sin(t * 1.7) * 0.04, 0.12, Math.cos(t * 1.4) * 0.045));
     const galY = WATER_LEVEL + 0.72 + Math.sin(t * 1.4 + 1.0) * 0.08;
     drawPart(meshes.galleon, mat4Transform(46.0, galY, 118.0, Math.sin(t * 1.1) * 0.025, -0.55 + Math.sin(t * 0.5) * 0.04, Math.cos(t * 0.9) * 0.03));
 
