@@ -3352,7 +3352,7 @@ function compileShader(type: number, src: string) {
           float lumC = dot(tex.rgb, vec3(0.299, 0.587, 0.114));
           float lumX = dot(texture2D(uAtlas, clamp(uv + vec2(eps, 0.0), tileMin, tileMax)).rgb, vec3(0.299, 0.587, 0.114));
           float lumY = dot(texture2D(uAtlas, clamp(uv + vec2(0.0, eps), tileMin, tileMax)).rgb, vec3(0.299, 0.587, 0.114));
-          float bumpGain = mix(2.1, 0.75, uMistFocus);
+          float bumpGain = mix(2.1, 1.35, uMistFocus);
           float gx = (lumC - lumX) * bumpGain;
           float gy = (lumC - lumY) * bumpGain;
           if (abs(nNorm.y) > 0.7) nNorm = normalize(nNorm + vec3(gx, 0.0, gy));
@@ -3453,27 +3453,27 @@ function compileShader(type: number, src: string) {
           }
         }
 
-        // Aurora-Misty Atmospheric Veil + Thin Sunlight Shafts (dreamy at overview, crystal clear as you zoom in!)
+        // Faint, luminous Aurora-Mist Veil + Thin Sunlight Shafts (keeps island crisp & vibrant)
         float dist = length(uCamPos - vWorldPos);
-        float fogStart = mix(mix(74.0, 26.0, uMistFocus), 3.5, uUnderwater);
-        float fogSpan  = mix(mix(148.0, 72.0, uMistFocus), 28.0, uUnderwater);
+        float fogStart = mix(mix(82.0, 58.0, uMistFocus), 3.5, uUnderwater);
+        float fogSpan  = mix(mix(165.0, 128.0, uMistFocus), 28.0, uUnderwater);
         float horizonFog = clamp((dist - fogStart) / fogSpan, 0.0, 1.0);
         float valleyWisp = 0.55 + 0.45 * sin(vWorldPos.x * 0.13 + vTime * 0.26) * cos(vWorldPos.z * 0.11 - vTime * 0.20);
-        float valleyMist = smoothstep(18.0, 8.8, vWorldPos.y) * smoothstep(20.0, 62.0, dist) * valleyWisp * (0.24 + 0.34 * uMistFocus) * (1.0 - uUnderwater);
+        float valleyMist = smoothstep(16.0, 8.8, vWorldPos.y) * smoothstep(26.0, 74.0, dist) * valleyWisp * (0.09 + 0.10 * uMistFocus) * (1.0 - uUnderwater);
         float mtnWisp = 0.70 + 0.30 * sin(vWorldPos.x * 0.09 - vTime * 0.18 + vWorldPos.y * 0.15);
-        float mountainMist = smoothstep(17.5, 39.0, vWorldPos.y) * smoothstep(16.0, 56.0, dist) * mtnWisp * (0.30 + 0.34 * uMistFocus) * (1.0 - uUnderwater);
-        float auroraVeil = uMistFocus * 0.36 * smoothstep(12.0, 58.0, dist) * (0.65 + 0.35 * sin(vWorldPos.x * 0.07 + vTime * 0.28)) * (1.0 - uUnderwater);
-        float fogFactor = clamp(max(max(horizonFog, auroraVeil), max(mountainMist, valleyMist)), 0.0, 0.92);
+        float mountainMist = smoothstep(21.0, 40.0, vWorldPos.y) * smoothstep(22.0, 68.0, dist) * mtnWisp * (0.12 + 0.12 * uMistFocus) * (1.0 - uUnderwater);
+        float auroraVeil = uMistFocus * 0.11 * smoothstep(20.0, 72.0, dist) * (0.65 + 0.35 * sin(vWorldPos.x * 0.07 + vTime * 0.28)) * (1.0 - uUnderwater);
+        float fogFactor = clamp(max(horizonFog, max(auroraVeil, max(mountainMist, valleyMist))), 0.0, 1.0);
 
         float aurWave = 0.5 + 0.5 * sin(vWorldPos.x * 0.055 + vWorldPos.z * 0.035 + vTime * 0.32);
-        vec3 aurTint = mix(vec3(0.56, 0.92, 0.88), vec3(0.84, 0.78, 0.98), aurWave);
-        vec3 baseMist = mix(uFogColor, vec3(0.86, 0.93, 0.98), clamp((mountainMist + valleyMist) * 1.45, 0.0, 0.56));
-        vec3 mistCol = mix(baseMist, mix(baseMist, aurTint, 0.62), uMistFocus * 0.72);
+        vec3 aurTint = mix(vec3(0.58, 0.92, 0.88), vec3(0.84, 0.78, 0.98), aurWave);
+        vec3 baseMist = mix(uFogColor, vec3(0.86, 0.93, 0.98), clamp((mountainMist + valleyMist) * 1.15, 0.0, 0.38));
+        vec3 mistCol = mix(baseMist, mix(baseMist, aurTint, 0.45), uMistFocus * 0.42);
         vec3 fogCol = mix(mistCol, vec3(0.07, 0.26, 0.46), uUnderwater);
         if (uUnderwater < 0.5 && uSunDir.y > -0.05) {
-          float sunHalo = pow(max(dot(-viewDir, normalize(uSunDir)), 0.0), 3.6);
-          float thinBeam = smoothstep(0.38, 0.94, sin(vWorldPos.x * 0.28 - vWorldPos.y * 0.44 + vTime * 0.32) * 0.5 + 0.5);
-          fogCol += uSunColor * vec3(0.24, 0.22, 0.14) * (sunHalo * (0.65 + 0.55 * uMistFocus) + thinBeam * 0.28 * uMistFocus) * (1.0 - uRainAmount * 0.75);
+          float sunHalo = pow(max(dot(-viewDir, normalize(uSunDir)), 0.0), 4.0);
+          float thinBeam = smoothstep(0.42, 0.95, sin(vWorldPos.x * 0.28 - vWorldPos.y * 0.44 + vTime * 0.32) * 0.5 + 0.5);
+          fogCol += uSunColor * vec3(0.20, 0.18, 0.11) * (sunHalo * (0.45 + 0.35 * uMistFocus) + thinBeam * 0.15 * uMistFocus) * (1.0 - uRainAmount * 0.75);
         }
         vec3 finalRGB = mix(litColor, fogCol, fogFactor);
         if (uUnderwater > 0.5 && vWater < 0.5) {
@@ -3598,15 +3598,15 @@ function compileShader(type: number, src: string) {
           float star = hash(grid);
           if (star > 0.986) sky += vec3(0.85, 0.9, 1.0) * starVis * (0.45 + 0.55 * (star - 0.986) / 0.014);
         }
-        // Dreamy Aurora-Mist Curtains (pastel emerald/violet veil in misty overview + full radiance at Night)
-        float aurStrength = max(uNightAmount, uMistFocus * 0.55);
+        // Faint Aurora-Mist Curtains (delicate shimmer when zoomed out, full radiance at Night)
+        float aurStrength = max(uNightAmount, uMistFocus * 0.32);
         if (aurStrength > 0.04 && dir.y > 0.02 && uRainAmount < 0.75) {
           float aurBand = smoothstep(0.18, 0.88, sin(dir.x * 6.8 + sin(dir.z * 4.2 + uTime * 0.24) + uTime * 0.38) * 0.5 + 0.5);
           float aurArc = smoothstep(0.02, 0.28, dir.y) * smoothstep(0.82, 0.22, dir.y);
           vec3 nightAur = mix(vec3(0.10, 0.76, 0.56), vec3(0.48, 0.28, 0.84), 0.5 + 0.5 * sin(dir.x * 3.8 + uTime * 0.3));
           vec3 dayAur = mix(vec3(0.36, 0.88, 0.80), vec3(0.76, 0.60, 0.96), 0.5 + 0.5 * sin(dir.x * 3.2 - uTime * 0.22));
           vec3 aurCol = mix(dayAur, nightAur, uNightAmount);
-          sky += aurCol * aurBand * aurArc * aurStrength * (1.0 - uRainAmount * 0.8) * mix(0.28, 0.46, uNightAmount);
+          sky += aurCol * aurBand * aurArc * aurStrength * (1.0 - uRainAmount * 0.8) * mix(0.16, 0.44, uNightAmount);
         }
 
         if (uUnderwater > 0.5) {
