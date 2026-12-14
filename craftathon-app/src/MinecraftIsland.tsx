@@ -28,7 +28,7 @@ const LANDMARKS: LandmarkDef[] = [
     icon: "🟣",
     accent: "#c06cff",
     preset: "portal",
-    pos: [29.5, 16.5, 55.0],
+    pos: [33.5, 16.5, 66.5],
     title: "Problem Statements & Tracks",
     subtitle: "Four themed portals to build across — pick your arena or remix ideas.",
     items: [
@@ -45,7 +45,7 @@ const LANDMARKS: LandmarkDef[] = [
     icon: "🗼",
     accent: "#ffde59",
     preset: "tower",
-    pos: [30.0, 29.0, 39.0],
+    pos: [34.0, 31.0, 44.0],
     title: "36-Hour Hackathon Timeline",
     subtitle: "From opening ceremony to live demos on Hacktonix Island.",
     items: [
@@ -62,7 +62,7 @@ const LANDMARKS: LandmarkDef[] = [
     icon: "🏆",
     accent: "#7ee372",
     preset: "camp",
-    pos: [54.5, 16.5, 55.5],
+    pos: [64.0, 16.5, 66.5],
     title: "Prizes & Swag Loot",
     subtitle: "$10,000+ in cash, pro dev gear, cloud credits, and limited-edition merch.",
     items: [
@@ -79,7 +79,7 @@ const LANDMARKS: LandmarkDef[] = [
     icon: "🛠️",
     accent: "#ffa94d",
     preset: "farm",
-    pos: [68.5, 16.0, 56.5],
+    pos: [82.5, 16.5, 66.5],
     title: "Rules & Team Building",
     subtitle: "Fair play, fresh builds, and friendly collaboration for everyone.",
     items: [
@@ -96,7 +96,7 @@ const LANDMARKS: LandmarkDef[] = [
     icon: "💎",
     accent: "#5ce1e6",
     preset: "cave",
-    pos: [74.0, 15.5, 64.5],
+    pos: [90.0, 15.5, 77.0],
     title: "Sponsors & Mentors",
     subtitle: "Powered by cloud partners, developer platforms, and 20+ live mentors.",
     items: [
@@ -199,6 +199,54 @@ class SoundFX {
     g.connect(ctx.destination);
     src.start();
   }
+
+  step(surface: "grass" | "sand" | "wood" | "stone") {
+    const ctx = this.getCtx();
+    if (!ctx) return;
+    const freq = surface === "wood" ? 190 : surface === "stone" ? 320 : surface === "sand" ? 140 : 230;
+    this.tone(freq * (0.9 + Math.random() * 0.2), freq * 0.55, 0.045, surface === "wood" ? "triangle" : "sine", 0.025);
+  }
+
+  ambientPulse(zone: "ocean" | "waterfall" | "forest" | "portal", isNight: boolean) {
+    const ctx = this.getCtx();
+    if (!ctx) return;
+    if (zone === "forest") {
+      if (isNight) {
+        // Gentle night cricket trill
+        this.tone(3200, 3400, 0.04, "sine", 0.009, 0);
+        this.tone(3200, 3400, 0.04, "sine", 0.009, 0.07);
+      } else {
+        // Soft forest songbird chirp
+        const f = 1400 + Math.random() * 700;
+        this.tone(f, f * 1.28, 0.07, "sine", 0.014, 0);
+        this.tone(f * 1.15, f * 0.92, 0.08, "sine", 0.012, 0.09);
+      }
+      return;
+    }
+    if (zone === "portal") {
+      this.tone(110, 98, 0.35, "sine", 0.022);
+      return;
+    }
+    const dur = zone === "waterfall" ? 0.32 : 0.55;
+    const len = Math.floor(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      const env = Math.sin((i / len) * Math.PI);
+      data[i] = (Math.random() * 2 - 1) * env;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const filter = ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.value = zone === "waterfall" ? 1100 : 380;
+    const g = ctx.createGain();
+    g.gain.value = zone === "waterfall" ? 0.024 : 0.016;
+    src.connect(filter);
+    filter.connect(g);
+    g.connect(ctx.destination);
+    src.start();
+  }
 }
 
 const sfx = new SoundFX();
@@ -225,6 +273,8 @@ interface EngineState {
   isRaining: boolean;
   autoOrbit: boolean;
   walkMode: boolean;
+  gfxPref: "auto" | "high" | "fast";
+  lookSens: number;
 }
 
 interface EngineActions {
@@ -234,9 +284,10 @@ interface EngineActions {
   resetPlayerForWalk: () => void;
   setVirtualKey: (code: string, pressed: boolean) => void;
   launchFireworks: (count?: number) => void;
+  startTour: () => void;
 }
 
-const MC_ISLAND_CSS = "\n    @import url('https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&display=swap');\n    * { box-sizing: border-box; margin: 0; padding: 0; }\n    .mc-island-root {\n      width: 100%;\n      height: 100%;\n      overflow: hidden;\n      background: #131722;\n      font-family: \"Pixelify Sans\", \"Courier New\", Consolas, monospace;\n      color: #f3f4f6;\n      user-select: none;\n      -webkit-user-select: none;\n    }\n    canvas#gl {\n      display: block;\n      width: 100vw;\n      height: 100vh;\n      cursor: grab;\n    }\n    canvas#gl:active {\n      cursor: grabbing;\n    }\n\n    /* Minecraft-inspired crisp UI */\n    .hud-top {\n      position: fixed;\n      top: 14px;\n      left: 14px;\n      right: 14px;\n      display: flex;\n      justify-content: space-between;\n      align-items: flex-start;\n      pointer-events: none;\n      gap: 12px;\n      z-index: 10;\n    }\n    .mc-panel {\n      pointer-events: auto;\n      background: rgba(20, 20, 24, 0.78);\n      border: 2px solid #555a64;\n      box-shadow:\n        inset 0 0 0 2px rgba(255, 255, 255, 0.08),\n        0 6px 20px rgba(0, 0, 0, 0.45);\n      padding: 10px 14px;\n      backdrop-filter: blur(6px);\n    }\n    .title-badge h1 {\n      font-size: 15px;\n      letter-spacing: 0.5px;\n      color: #ffde59;\n      text-shadow: 2px 2px 0 #2b240b;\n      margin-bottom: 3px;\n    }\n    .title-badge p {\n      font-size: 11px;\n      color: #c7ccd6;\n      text-shadow: 1px 1px 0 #111;\n    }\n\n    .controls-cluster {\n      display: flex;\n      flex-wrap: wrap;\n      gap: 6px;\n      align-items: center;\n      justify-content: flex-end;\n    }\n    .mc-btn {\n      background: #484d56;\n      color: #f3f4f6;\n      border: 2px solid #1e2024;\n      border-top-color: #7c8391;\n      border-left-color: #7c8391;\n      padding: 6px 10px;\n      font-family: inherit;\n      font-size: 12px;\n      font-weight: bold;\n      cursor: pointer;\n      text-shadow: 1px 1px 0 #181a1e;\n      transition: transform 0.06s ease, background 0.12s ease;\n    }\n    .mc-btn:hover {\n      background: #5b626e;\n    }\n    .mc-btn:active {\n      transform: translateY(1px);\n    }\n    .mc-btn.active {\n      background: #3d7a36;\n      border-top-color: #73c468;\n      border-left-color: #73c468;\n      color: #ffffff;\n    }\n\n    .hud-bottom {\n      position: fixed;\n      bottom: 14px;\n      left: 50%;\n      transform: translateX(-50%);\n      display: flex;\n      flex-direction: column;\n      align-items: center;\n      gap: 8px;\n      pointer-events: none;\n      z-index: 10;\n      width: max-content;\n      max-width: calc(100vw - 24px);\n    }\n    .hotbar {\n      pointer-events: auto;\n      display: flex;\n      gap: 4px;\n      padding: 5px;\n      background: rgba(18, 18, 22, 0.85);\n      border: 2px solid #595e68;\n      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);\n      flex-wrap: wrap;\n      justify-content: center;\n    }\n    .hotbar .sep {\n      width: 2px;\n      background: #3f434a;\n      margin: 2px 3px;\n    }\n    .help-strip {\n      background: rgba(15, 16, 20, 0.72);\n      border: 1px solid rgba(255, 255, 255, 0.14);\n      padding: 5px 12px;\n      font-size: 11px;\n      color: #d4d8e0;\n      text-shadow: 1px 1px 0 #000;\n      text-align: center;\n    }\n\n    /* Crosshair subtle center dot while dragging */\n    .error-banner {\n      position: fixed;\n      inset: 0;\n      display: none;\n      align-items: center;\n      justify-content: center;\n      background: #141820;\n      padding: 24px;\n      text-align: center;\n      z-index: 99;\n    }\n\n    /* Mode transitions: Hero Landing vs Interactive World */\n    .hud-top, .hud-bottom {\n      transition: opacity 0.45s ease, transform 0.45s ease;\n    }\n    .mc-island-root.mode-hero .hud-top {\n      opacity: 0;\n      transform: translateY(-14px);\n      pointer-events: none;\n    }\n    .mc-island-root.mode-hero .hud-top * {\n      pointer-events: none !important;\n    }\n    .mc-island-root.mode-hero .hud-bottom {\n      opacity: 0;\n      transform: translate(-50%, 16px);\n      pointer-events: none;\n    }\n    .mc-island-root.mode-hero .hud-bottom * {\n      pointer-events: none !important;\n    }\n\n    /* Hackathon Hero Overlay */\n    .hero-overlay {\n      position: fixed;\n      inset: 0;\n      z-index: 20;\n      display: flex;\n      align-items: center;\n      justify-content: center;\n      padding: 24px;\n      background: radial-gradient(circle at center, rgba(10, 14, 24, 0.22) 0%, rgba(10, 14, 24, 0.56) 100%);\n      transition: opacity 0.5s ease, visibility 0.5s ease;\n    }\n    .mc-island-root.mode-world .hero-overlay {\n      opacity: 0;\n      visibility: hidden;\n      pointer-events: none;\n    }\n    .hero-card {\n      max-width: 680px;\n      width: 100%;\n      text-align: center;\n      background: transparent;\n      border: none;\n      box-shadow: none;\n      padding: 24px 20px;\n    }\n    .hero-pill {\n      display: inline-block;\n      background: #2f5e2a;\n      border: 2px solid #162914;\n      border-top-color: #70c764;\n      border-left-color: #70c764;\n      color: #e9ffe5;\n      font-size: 11px;\n      font-weight: bold;\n      letter-spacing: 1.5px;\n      padding: 5px 12px;\n      margin-bottom: 14px;\n      text-transform: uppercase;\n      text-shadow: 1px 1px 0 #142612;\n    }\n    .hero-title {\n      font-size: clamp(28px, 5vw, 48px);\n      line-height: 1.08;\n      letter-spacing: 2px;\n      color: #ffde59;\n      text-shadow: 4px 4px 0 #2d2206, 0 0 24px rgba(255, 222, 89, 0.25);\n      margin-bottom: 10px;\n    }\n    .hero-sub {\n      font-size: 14px;\n      line-height: 1.55;\n      color: #f4f6fa;\n      max-width: 520px;\n      margin: 0 auto 24px;\n      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9), 1px 1px 0 #0b0d12;\n    }\n\n    /* Countdown Grid */\n    .countdown-label {\n      font-size: 11px;\n      letter-spacing: 1.8px;\n      color: #ffde59;\n      font-weight: bold;\n      margin-bottom: 10px;\n      text-transform: uppercase;\n      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9), 1px 1px 0 #0b0d12;\n    }\n    .countdown-grid {\n      display: grid;\n      grid-template-columns: repeat(4, minmax(64px, 108px));\n      gap: 10px;\n      justify-content: center;\n      margin-bottom: 26px;\n    }\n    .cd-box {\n      background: rgba(24, 28, 36, 0.86);\n      border: 3px solid #16181e;\n      border-top-color: #6b7385;\n      border-left-color: #6b7385;\n      box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.35), 0 8px 20px rgba(0, 0, 0, 0.45);\n      padding: 12px 6px 10px;\n    }\n    .cd-val {\n      font-size: clamp(24px, 3.8vw, 34px);\n      font-weight: bold;\n      color: #ffffff;\n      text-shadow: 2px 2px 0 #111318;\n      line-height: 1;\n      margin-bottom: 6px;\n    }\n    .cd-unit {\n      font-size: 10px;\n      letter-spacing: 1.4px;\n      color: #ffde59;\n      text-transform: uppercase;\n    }\n\n    /* Hero CTA Buttons */\n    .hero-actions {\n      display: flex;\n      flex-wrap: wrap;\n      gap: 12px;\n      justify-content: center;\n      align-items: center;\n    }\n    .mc-cta {\n      font-family: inherit;\n      font-size: 15px;\n      font-weight: bold;\n      letter-spacing: 0.6px;\n      padding: 13px 26px;\n      cursor: pointer;\n      border: 3px solid #181a20;\n      text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.55);\n      transition: transform 0.08s ease, filter 0.15s ease;\n    }\n    .mc-cta:hover { filter: brightness(1.08); transform: translateY(-1px); }\n    .mc-cta:active { transform: translateY(1px); }\n    .mc-cta-primary {\n      background: #3d8c34;\n      color: #ffffff;\n      border-top-color: #7ee372;\n      border-left-color: #7ee372;\n      box-shadow: 0 6px 18px rgba(61, 140, 52, 0.35);\n    }\n    .mc-cta-secondary {\n      background: #6c5234;\n      color: #fff6e5;\n      border-top-color: #a9865c;\n      border-left-color: #a9865c;\n      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);\n    }\n    .hero-meta {\n      margin-top: 18px;\n      font-size: 11px;\n      color: #aeb5c4;\n    }\n\n    /* Registration Modal */\n    .modal-backdrop {\n      position: fixed;\n      inset: 0;\n      z-index: 40;\n      display: none;\n      align-items: center;\n      justify-content: center;\n      padding: 20px;\n      background: rgba(8, 10, 16, 0.78);\n      backdrop-filter: blur(6px);\n    }\n    .modal-backdrop.open { display: flex; }\n    .modal-card {\n      width: 100%;\n      max-width: 440px;\n      background: #232730;\n      border: 3px solid #636875;\n      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);\n      padding: 22px;\n    }\n    .modal-head {\n      display: flex;\n      justify-content: space-between;\n      align-items: center;\n      margin-bottom: 14px;\n    }\n    .modal-head h2 {\n      font-size: 18px;\n      color: #ffde59;\n      text-shadow: 2px 2px 0 #1f1906;\n    }\n    .form-row {\n      margin-bottom: 12px;\n      text-align: left;\n    }\n    .form-row label {\n      display: block;\n      font-size: 11px;\n      color: #c5cbd8;\n      margin-bottom: 5px;\n      text-transform: uppercase;\n      letter-spacing: 0.8px;\n    }\n    .form-row input, .form-row select {\n      width: 100%;\n      padding: 9px 10px;\n      background: #14171d;\n      color: #ffffff;\n      border: 2px solid #4c5260;\n      font-family: inherit;\n      font-size: 13px;\n      outline: none;\n    }\n    .form-row input:focus, .form-row select:focus {\n      border-color: #7ee372;\n    }\n    .reg-success {\n      display: none;\n      text-align: center;\n      padding: 14px 8px 6px;\n    }\n    .reg-success h3 {\n      color: #7ee372;\n      font-size: 16px;\n      margin-bottom: 8px;\n    }\n    .reg-success p {\n      font-size: 13px;\n      color: #d6dbe6;\n      line-height: 1.5;\n      margin-bottom: 16px;\n    }\n\n    /* Touch D-Pad for Mobile Walk Mode */\n    .touch-dpad {\n      position: fixed;\n      bottom: 132px;\n      left: 14px;\n      right: 14px;\n      display: flex;\n      justify-content: space-between;\n      align-items: flex-end;\n      pointer-events: none;\n      z-index: 15;\n    }\n    .dpad-grid {\n      pointer-events: auto;\n      display: grid;\n      grid-template-columns: repeat(3, 44px);\n      grid-template-rows: repeat(2, 44px);\n      gap: 4px;\n    }\n    .dpad-btn {\n      pointer-events: auto;\n      background: rgba(24, 28, 36, 0.78);\n      color: #fff;\n      border: 2px solid #6b7385;\n      font-family: inherit;\n      font-size: 16px;\n      font-weight: bold;\n      display: flex;\n      align-items: center;\n      justify-content: center;\n      touch-action: none;\n      user-select: none;\n    }\n    .dpad-btn:active { background: #3d7a36; }\n    .jump-btn {\n      padding: 12px 18px;\n      font-size: 13px;\n      letter-spacing: 0.5px;\n    }\n\n    /* Mobile Responsiveness */\n    @media (max-width: 720px) {\n      .mc-panel { backdrop-filter: none; background: rgba(18, 20, 26, 0.88); padding: 7px 10px; }\n      .hud-top { top: 8px; left: 8px; right: 8px; flex-direction: column; align-items: stretch; gap: 6px; }\n      .title-badge h1 { font-size: 13px; }\n      .title-badge p { display: none; }\n      .controls-cluster { justify-content: flex-start; gap: 4px; }\n      .mc-btn { padding: 5px 7px; font-size: 11px; }\n      .hud-bottom { bottom: 8px; max-width: calc(100vw - 16px); }\n      .hotbar { flex-wrap: nowrap; overflow-x: auto; max-width: calc(100vw - 16px); justify-content: flex-start; }\n      .hotbar .mc-btn { white-space: nowrap; flex-shrink: 0; }\n      .help-strip { font-size: 10px; padding: 4px 8px; }\n      .hero-card { padding: 14px 10px; }\n      .hero-sub { font-size: 12px; margin-bottom: 16px; }\n      .countdown-grid { grid-template-columns: repeat(4, minmax(54px, 76px)); gap: 6px; margin-bottom: 18px; }\n      .cd-box { padding: 9px 4px 7px; }\n      .mc-cta { padding: 11px 18px; font-size: 13px; }\n      .modal-card { padding: 16px; }\n    }\n\n    /* Floating 3D Landmark Nametags */\n    .landmark-tags-layer {\n      position: fixed;\n      inset: 0;\n      pointer-events: none;\n      z-index: 8;\n      overflow: hidden;\n      transition: opacity 0.35s ease;\n    }\n    .mc-island-root.mode-hero .landmark-tags-layer {\n      opacity: 0;\n      visibility: hidden;\n    }\n    .landmark-tag {\n      position: absolute;\n      top: 0;\n      left: 0;\n      pointer-events: auto;\n      display: flex;\n      align-items: center;\n      gap: 6px;\n      padding: 5px 10px;\n      background: rgba(16, 19, 26, 0.86);\n      border: 2px solid #596070;\n      border-top-color: #8c95a8;\n      border-left-color: #8c95a8;\n      color: #ffffff;\n      font-family: inherit;\n      font-size: 11px;\n      font-weight: bold;\n      cursor: pointer;\n      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);\n      text-shadow: 1px 1px 0 #000;\n      white-space: nowrap;\n      will-change: transform, opacity;\n      transition: border-color 0.15s ease, background 0.15s ease;\n    }\n    .landmark-tag:hover, .landmark-tag.active {\n      background: rgba(34, 62, 32, 0.94);\n      border-color: #7ee372;\n    }\n    .landmark-dot {\n      width: 7px;\n      height: 7px;\n      border-radius: 50%;\n      animation: mcPulse 1.6s infinite ease-in-out;\n    }\n    @keyframes mcPulse {\n      0%, 100% { transform: scale(1); opacity: 1; }\n      50% { transform: scale(1.35); opacity: 0.65; }\n    }\n\n    /* Gorgeous Landmark Info Card Modal */\n    .info-card {\n      width: 100%;\n      max-width: 560px;\n      background: #1f232c;\n      border: 3px solid #686f80;\n      border-top-color: #9ba3b8;\n      border-left-color: #9ba3b8;\n      box-shadow: inset 0 0 0 2px rgba(0,0,0,0.35), 0 24px 60px rgba(0,0,0,0.8);\n      padding: 22px;\n    }\n    .info-badge {\n      display: inline-block;\n      font-size: 10px;\n      font-weight: bold;\n      letter-spacing: 1.4px;\n      padding: 3px 8px;\n      background: rgba(0, 0, 0, 0.4);\n      border: 1px solid rgba(255, 255, 255, 0.2);\n      margin-bottom: 8px;\n    }\n    .info-sub {\n      font-size: 12px;\n      color: #c5cbd8;\n      line-height: 1.5;\n      margin-bottom: 16px;\n    }\n    .info-grid {\n      display: grid;\n      grid-template-columns: repeat(2, minmax(0, 1fr));\n      gap: 10px;\n      margin-bottom: 18px;\n    }\n    .info-item {\n      background: #151820;\n      border: 2px solid #353b48;\n      padding: 10px 12px;\n      text-align: left;\n    }\n    .info-item h4 {\n      font-size: 12px;\n      color: #ffde59;\n      margin-bottom: 4px;\n    }\n    .info-item p {\n      font-size: 11px;\n      color: #d0d6e2;\n      line-height: 1.45;\n    }\n    .info-footer {\n      display: flex;\n      justify-content: space-between;\n      align-items: center;\n      gap: 8px;\n      flex-wrap: wrap;\n    }\n    @media (max-width: 580px) {\n      .info-grid { grid-template-columns: 1fr; }\n    }\n\n    /* Walk-Mode Proximity Auto-Prompt Toast */\n    .proximity-toast {\n      position: fixed;\n      bottom: 132px;\n      left: 50%;\n      transform: translateX(-50%);\n      z-index: 16;\n      display: flex;\n      align-items: center;\n      gap: 9px;\n      padding: 8px 14px;\n      background: rgba(16, 20, 26, 0.92);\n      border: 2px solid #596070;\n      border-top-color: #ffde59;\n      border-left-color: #ffde59;\n      color: #ffffff;\n      font-family: inherit;\n      font-size: 12px;\n      font-weight: bold;\n      cursor: pointer;\n      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);\n      text-shadow: 1px 1px 0 #000;\n      white-space: nowrap;\n      animation: mcToastPop 0.18s ease-out;\n    }\n    .proximity-toast:hover { background: rgba(34, 62, 32, 0.95); border-color: #7ee372; }\n    .keycap {\n      display: inline-block;\n      padding: 2px 6px;\n      background: #2f3542;\n      border: 2px solid #16181e;\n      border-top-color: #8c95a8;\n      border-left-color: #8c95a8;\n      color: #ffde59;\n      font-size: 11px;\n    }\n    @keyframes mcToastPop {\n      from { opacity: 0; transform: translate(-50%, 8px); }\n      to   { opacity: 1; transform: translate(-50%, 0); }\n    }\n\n    /* Collapsible Right-Side Settings Drawer */\n    .settings-drawer {\n      position: fixed;\n      top: 72px;\n      right: 14px;\n      width: 248px;\n      max-width: calc(100vw - 28px);\n      background: rgba(18, 20, 26, 0.92);\n      border: 2px solid #555a64;\n      border-top-color: #8c95a8;\n      border-left-color: #8c95a8;\n      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);\n      padding: 14px;\n      z-index: 25;\n      transform: translateX(calc(100% + 28px));\n      opacity: 0;\n      pointer-events: none;\n      transition: transform 0.22s ease, opacity 0.22s ease;\n    }\n    .settings-drawer.open {\n      transform: translateX(0);\n      opacity: 1;\n      pointer-events: auto;\n    }\n    .mc-island-root.mode-hero .settings-drawer {\n      opacity: 0;\n      pointer-events: none;\n      transform: translateX(calc(100% + 28px));\n    }\n    .settings-head {\n      display: flex;\n      justify-content: space-between;\n      align-items: center;\n      margin-bottom: 12px;\n      padding-bottom: 8px;\n      border-bottom: 1px solid #353a46;\n    }\n    .settings-head span {\n      font-size: 13px;\n      font-weight: bold;\n      color: #ffde59;\n      letter-spacing: 0.6px;\n    }\n    .settings-group {\n      margin-bottom: 12px;\n    }\n    .settings-group:last-child {\n      margin-bottom: 0;\n    }\n    .settings-label {\n      font-size: 10px;\n      text-transform: uppercase;\n      letter-spacing: 1.2px;\n      color: #9ca4b4;\n      margin-bottom: 6px;\n    }\n    .settings-grid-2 {\n      display: grid;\n      grid-template-columns: repeat(2, 1fr);\n      gap: 6px;\n    }\n    .settings-stack {\n      display: flex;\n      flex-direction: column;\n      gap: 6px;\n    }\n  ";
+const MC_ISLAND_CSS = "\n    @import url('https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&display=swap');\n    * { box-sizing: border-box; margin: 0; padding: 0; }\n    .mc-island-root {\n      width: 100%;\n      height: 100%;\n      overflow: hidden;\n      background: #131722;\n      font-family: \"Pixelify Sans\", \"Courier New\", Consolas, monospace;\n      color: #f3f4f6;\n      user-select: none;\n      -webkit-user-select: none;\n    }\n    canvas#gl {\n      display: block;\n      width: 100vw;\n      height: 100vh;\n      cursor: grab;\n    }\n    canvas#gl:active {\n      cursor: grabbing;\n    }\n\n    /* Minecraft-inspired crisp UI */\n    .hud-top {\n      position: fixed;\n      top: 14px;\n      left: 14px;\n      right: 14px;\n      display: flex;\n      justify-content: space-between;\n      align-items: flex-start;\n      pointer-events: none;\n      gap: 12px;\n      z-index: 10;\n    }\n    .mc-panel {\n      pointer-events: auto;\n      background: rgba(20, 20, 24, 0.78);\n      border: 2px solid #555a64;\n      box-shadow:\n        inset 0 0 0 2px rgba(255, 255, 255, 0.08),\n        0 6px 20px rgba(0, 0, 0, 0.45);\n      padding: 10px 14px;\n      backdrop-filter: blur(6px);\n    }\n    .title-badge h1 {\n      font-size: 15px;\n      letter-spacing: 0.5px;\n      color: #ffde59;\n      text-shadow: 2px 2px 0 #2b240b;\n      margin-bottom: 3px;\n    }\n    .title-badge p {\n      font-size: 11px;\n      color: #c7ccd6;\n      text-shadow: 1px 1px 0 #111;\n    }\n\n    .controls-cluster {\n      display: flex;\n      flex-wrap: wrap;\n      gap: 6px;\n      align-items: center;\n      justify-content: flex-end;\n    }\n    .mc-btn {\n      background: #484d56;\n      color: #f3f4f6;\n      border: 2px solid #1e2024;\n      border-top-color: #7c8391;\n      border-left-color: #7c8391;\n      padding: 6px 10px;\n      font-family: inherit;\n      font-size: 12px;\n      font-weight: bold;\n      cursor: pointer;\n      text-shadow: 1px 1px 0 #181a1e;\n      transition: transform 0.06s ease, background 0.12s ease;\n    }\n    .mc-btn:hover {\n      background: #5b626e;\n    }\n    .mc-btn:active {\n      transform: translateY(1px);\n    }\n    .mc-btn.active {\n      background: #3d7a36;\n      border-top-color: #73c468;\n      border-left-color: #73c468;\n      color: #ffffff;\n    }\n\n    .hud-bottom {\n      position: fixed;\n      bottom: 14px;\n      left: 50%;\n      transform: translateX(-50%);\n      display: flex;\n      flex-direction: column;\n      align-items: center;\n      gap: 8px;\n      pointer-events: none;\n      z-index: 10;\n      width: max-content;\n      max-width: calc(100vw - 24px);\n    }\n    .hotbar {\n      pointer-events: auto;\n      display: flex;\n      gap: 4px;\n      padding: 5px;\n      background: rgba(18, 18, 22, 0.85);\n      border: 2px solid #595e68;\n      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);\n      flex-wrap: wrap;\n      justify-content: center;\n    }\n    .hotbar .sep {\n      width: 2px;\n      background: #3f434a;\n      margin: 2px 3px;\n    }\n    .help-strip {\n      background: rgba(15, 16, 20, 0.72);\n      border: 1px solid rgba(255, 255, 255, 0.14);\n      padding: 5px 12px;\n      font-size: 11px;\n      color: #d4d8e0;\n      text-shadow: 1px 1px 0 #000;\n      text-align: center;\n    }\n\n    /* Crosshair subtle center dot while dragging */\n    .error-banner {\n      position: fixed;\n      inset: 0;\n      display: none;\n      align-items: center;\n      justify-content: center;\n      background: #141820;\n      padding: 24px;\n      text-align: center;\n      z-index: 99;\n    }\n\n    /* Mode transitions: Hero Landing vs Interactive World */\n    .hud-top, .hud-bottom {\n      transition: opacity 0.45s ease, transform 0.45s ease;\n    }\n    .mc-island-root.mode-hero .hud-top {\n      opacity: 0;\n      transform: translateY(-14px);\n      pointer-events: none;\n    }\n    .mc-island-root.mode-hero .hud-top * {\n      pointer-events: none !important;\n    }\n    .mc-island-root.mode-hero .hud-bottom {\n      opacity: 0;\n      transform: translate(-50%, 16px);\n      pointer-events: none;\n    }\n    .mc-island-root.mode-hero .hud-bottom * {\n      pointer-events: none !important;\n    }\n\n    /* Hackathon Hero Overlay */\n    .hero-overlay {\n      position: fixed;\n      inset: 0;\n      z-index: 20;\n      display: flex;\n      align-items: center;\n      justify-content: center;\n      padding: 24px;\n      background: radial-gradient(circle at center, rgba(10, 14, 24, 0.22) 0%, rgba(10, 14, 24, 0.56) 100%);\n      transition: opacity 0.5s ease, visibility 0.5s ease;\n    }\n    .mc-island-root.mode-world .hero-overlay {\n      opacity: 0;\n      visibility: hidden;\n      pointer-events: none;\n    }\n    .hero-card {\n      max-width: 680px;\n      width: 100%;\n      text-align: center;\n      background: transparent;\n      border: none;\n      box-shadow: none;\n      padding: 24px 20px;\n    }\n    .hero-pill {\n      display: inline-block;\n      background: #2f5e2a;\n      border: 2px solid #162914;\n      border-top-color: #70c764;\n      border-left-color: #70c764;\n      color: #e9ffe5;\n      font-size: 11px;\n      font-weight: bold;\n      letter-spacing: 1.5px;\n      padding: 5px 12px;\n      margin-bottom: 14px;\n      text-transform: uppercase;\n      text-shadow: 1px 1px 0 #142612;\n    }\n    .hero-title {\n      font-size: clamp(28px, 5vw, 48px);\n      line-height: 1.08;\n      letter-spacing: 2px;\n      color: #ffde59;\n      text-shadow: 4px 4px 0 #2d2206, 0 0 24px rgba(255, 222, 89, 0.25);\n      margin-bottom: 10px;\n    }\n    .hero-sub {\n      font-size: 14px;\n      line-height: 1.55;\n      color: #f4f6fa;\n      max-width: 520px;\n      margin: 0 auto 24px;\n      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9), 1px 1px 0 #0b0d12;\n    }\n\n    /* Countdown Grid */\n    .countdown-label {\n      font-size: 11px;\n      letter-spacing: 1.8px;\n      color: #ffde59;\n      font-weight: bold;\n      margin-bottom: 10px;\n      text-transform: uppercase;\n      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9), 1px 1px 0 #0b0d12;\n    }\n    .countdown-grid {\n      display: grid;\n      grid-template-columns: repeat(4, minmax(64px, 108px));\n      gap: 10px;\n      justify-content: center;\n      margin-bottom: 26px;\n    }\n    .cd-box {\n      background: rgba(24, 28, 36, 0.86);\n      border: 3px solid #16181e;\n      border-top-color: #6b7385;\n      border-left-color: #6b7385;\n      box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.35), 0 8px 20px rgba(0, 0, 0, 0.45);\n      padding: 12px 6px 10px;\n    }\n    .cd-val {\n      font-size: clamp(24px, 3.8vw, 34px);\n      font-weight: bold;\n      color: #ffffff;\n      text-shadow: 2px 2px 0 #111318;\n      line-height: 1;\n      margin-bottom: 6px;\n    }\n    .cd-unit {\n      font-size: 10px;\n      letter-spacing: 1.4px;\n      color: #ffde59;\n      text-transform: uppercase;\n    }\n\n    /* Hero CTA Buttons */\n    .hero-actions {\n      display: flex;\n      flex-wrap: wrap;\n      gap: 12px;\n      justify-content: center;\n      align-items: center;\n    }\n    .mc-cta {\n      font-family: inherit;\n      font-size: 15px;\n      font-weight: bold;\n      letter-spacing: 0.6px;\n      padding: 13px 26px;\n      cursor: pointer;\n      border: 3px solid #181a20;\n      text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.55);\n      transition: transform 0.08s ease, filter 0.15s ease;\n    }\n    .mc-cta:hover { filter: brightness(1.08); transform: translateY(-1px); }\n    .mc-cta:active { transform: translateY(1px); }\n    .mc-cta-primary {\n      background: #3d8c34;\n      color: #ffffff;\n      border-top-color: #7ee372;\n      border-left-color: #7ee372;\n      box-shadow: 0 6px 18px rgba(61, 140, 52, 0.35);\n    }\n    .mc-cta-secondary {\n      background: #6c5234;\n      color: #fff6e5;\n      border-top-color: #a9865c;\n      border-left-color: #a9865c;\n      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);\n    }\n    .hero-meta {\n      margin-top: 18px;\n      font-size: 11px;\n      color: #aeb5c4;\n    }\n\n    /* Registration Modal */\n    .modal-backdrop {\n      position: fixed;\n      inset: 0;\n      z-index: 40;\n      display: none;\n      align-items: center;\n      justify-content: center;\n      padding: 20px;\n      background: rgba(8, 10, 16, 0.78);\n      backdrop-filter: blur(6px);\n    }\n    .modal-backdrop.open { display: flex; }\n    .modal-card {\n      width: 100%;\n      max-width: 440px;\n      background: #232730;\n      border: 3px solid #636875;\n      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);\n      padding: 22px;\n    }\n    .modal-head {\n      display: flex;\n      justify-content: space-between;\n      align-items: center;\n      margin-bottom: 14px;\n    }\n    .modal-head h2 {\n      font-size: 18px;\n      color: #ffde59;\n      text-shadow: 2px 2px 0 #1f1906;\n    }\n    .form-row {\n      margin-bottom: 12px;\n      text-align: left;\n    }\n    .form-row label {\n      display: block;\n      font-size: 11px;\n      color: #c5cbd8;\n      margin-bottom: 5px;\n      text-transform: uppercase;\n      letter-spacing: 0.8px;\n    }\n    .form-row input, .form-row select {\n      width: 100%;\n      padding: 9px 10px;\n      background: #14171d;\n      color: #ffffff;\n      border: 2px solid #4c5260;\n      font-family: inherit;\n      font-size: 13px;\n      outline: none;\n    }\n    .form-row input:focus, .form-row select:focus {\n      border-color: #7ee372;\n    }\n    .reg-success {\n      display: none;\n      text-align: center;\n      padding: 14px 8px 6px;\n    }\n    .reg-success h3 {\n      color: #7ee372;\n      font-size: 16px;\n      margin-bottom: 8px;\n    }\n    .reg-success p {\n      font-size: 13px;\n      color: #d6dbe6;\n      line-height: 1.5;\n      margin-bottom: 16px;\n    }\n\n    /* Touch D-Pad for Mobile Walk Mode */\n    .touch-dpad {\n      position: fixed;\n      bottom: 132px;\n      left: 14px;\n      right: 14px;\n      display: flex;\n      justify-content: space-between;\n      align-items: flex-end;\n      pointer-events: none;\n      z-index: 15;\n    }\n    .dpad-grid {\n      pointer-events: auto;\n      display: grid;\n      grid-template-columns: repeat(3, 44px);\n      grid-template-rows: repeat(2, 44px);\n      gap: 4px;\n    }\n    .dpad-btn {\n      pointer-events: auto;\n      background: rgba(24, 28, 36, 0.78);\n      color: #fff;\n      border: 2px solid #6b7385;\n      font-family: inherit;\n      font-size: 16px;\n      font-weight: bold;\n      display: flex;\n      align-items: center;\n      justify-content: center;\n      touch-action: none;\n      user-select: none;\n    }\n    .dpad-btn:active { background: #3d7a36; }\n    .jump-btn {\n      padding: 12px 18px;\n      font-size: 13px;\n      letter-spacing: 0.5px;\n    }\n\n    /* Mobile Responsiveness */\n    @media (max-width: 720px) {\n      .mc-panel { backdrop-filter: none; background: rgba(18, 20, 26, 0.88); padding: 7px 10px; }\n      .hud-top { top: 8px; left: 8px; right: 8px; flex-direction: column; align-items: stretch; gap: 6px; }\n      .title-badge h1 { font-size: 13px; }\n      .title-badge p { display: none; }\n      .controls-cluster { justify-content: flex-start; gap: 4px; }\n      .mc-btn { padding: 5px 7px; font-size: 11px; }\n      .hud-bottom { bottom: 8px; max-width: calc(100vw - 16px); }\n      .hotbar { flex-wrap: nowrap; overflow-x: auto; max-width: calc(100vw - 16px); justify-content: flex-start; }\n      .hotbar .mc-btn { white-space: nowrap; flex-shrink: 0; }\n      .help-strip { font-size: 10px; padding: 4px 8px; }\n      .hero-card { padding: 14px 10px; }\n      .hero-sub { font-size: 12px; margin-bottom: 16px; }\n      .countdown-grid { grid-template-columns: repeat(4, minmax(54px, 76px)); gap: 6px; margin-bottom: 18px; }\n      .cd-box { padding: 9px 4px 7px; }\n      .mc-cta { padding: 11px 18px; font-size: 13px; }\n      .modal-card { padding: 16px; }\n    }\n\n    /* Floating 3D Landmark Nametags */\n    .landmark-tags-layer {\n      position: fixed;\n      inset: 0;\n      pointer-events: none;\n      z-index: 8;\n      overflow: hidden;\n      transition: opacity 0.35s ease;\n    }\n    .mc-island-root.mode-hero .landmark-tags-layer {\n      opacity: 0;\n      visibility: hidden;\n    }\n    .landmark-tag {\n      position: absolute;\n      top: 0;\n      left: 0;\n      pointer-events: auto;\n      display: flex;\n      align-items: center;\n      gap: 6px;\n      padding: 5px 10px;\n      background: rgba(16, 19, 26, 0.86);\n      border: 2px solid #596070;\n      border-top-color: #8c95a8;\n      border-left-color: #8c95a8;\n      color: #ffffff;\n      font-family: inherit;\n      font-size: 11px;\n      font-weight: bold;\n      cursor: pointer;\n      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);\n      text-shadow: 1px 1px 0 #000;\n      white-space: nowrap;\n      will-change: transform, opacity;\n      transition: border-color 0.15s ease, background 0.15s ease;\n    }\n    .landmark-tag:hover, .landmark-tag.active {\n      background: rgba(34, 62, 32, 0.94);\n      border-color: #7ee372;\n    }\n    .landmark-dot {\n      width: 7px;\n      height: 7px;\n      border-radius: 50%;\n      animation: mcPulse 1.6s infinite ease-in-out;\n    }\n    @keyframes mcPulse {\n      0%, 100% { transform: scale(1); opacity: 1; }\n      50% { transform: scale(1.35); opacity: 0.65; }\n    }\n\n    /* Gorgeous Landmark Info Card Modal */\n    .info-card {\n      width: 100%;\n      max-width: 560px;\n      background: #1f232c;\n      border: 3px solid #686f80;\n      border-top-color: #9ba3b8;\n      border-left-color: #9ba3b8;\n      box-shadow: inset 0 0 0 2px rgba(0,0,0,0.35), 0 24px 60px rgba(0,0,0,0.8);\n      padding: 22px;\n    }\n    .info-badge {\n      display: inline-block;\n      font-size: 10px;\n      font-weight: bold;\n      letter-spacing: 1.4px;\n      padding: 3px 8px;\n      background: rgba(0, 0, 0, 0.4);\n      border: 1px solid rgba(255, 255, 255, 0.2);\n      margin-bottom: 8px;\n    }\n    .info-sub {\n      font-size: 12px;\n      color: #c5cbd8;\n      line-height: 1.5;\n      margin-bottom: 16px;\n    }\n    .info-grid {\n      display: grid;\n      grid-template-columns: repeat(2, minmax(0, 1fr));\n      gap: 10px;\n      margin-bottom: 18px;\n    }\n    .info-item {\n      background: #151820;\n      border: 2px solid #353b48;\n      padding: 10px 12px;\n      text-align: left;\n    }\n    .info-item h4 {\n      font-size: 12px;\n      color: #ffde59;\n      margin-bottom: 4px;\n    }\n    .info-item p {\n      font-size: 11px;\n      color: #d0d6e2;\n      line-height: 1.45;\n    }\n    .info-footer {\n      display: flex;\n      justify-content: space-between;\n      align-items: center;\n      gap: 8px;\n      flex-wrap: wrap;\n    }\n    @media (max-width: 580px) {\n      .info-grid { grid-template-columns: 1fr; }\n    }\n\n    /* Walk-Mode Proximity Auto-Prompt Toast */\n    .proximity-toast {\n      position: fixed;\n      bottom: 132px;\n      left: 50%;\n      transform: translateX(-50%);\n      z-index: 16;\n      display: flex;\n      align-items: center;\n      gap: 9px;\n      padding: 8px 14px;\n      background: rgba(16, 20, 26, 0.92);\n      border: 2px solid #596070;\n      border-top-color: #ffde59;\n      border-left-color: #ffde59;\n      color: #ffffff;\n      font-family: inherit;\n      font-size: 12px;\n      font-weight: bold;\n      cursor: pointer;\n      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);\n      text-shadow: 1px 1px 0 #000;\n      white-space: nowrap;\n      animation: mcToastPop 0.18s ease-out;\n    }\n    .proximity-toast:hover { background: rgba(34, 62, 32, 0.95); border-color: #7ee372; }\n    .keycap {\n      display: inline-block;\n      padding: 2px 6px;\n      background: #2f3542;\n      border: 2px solid #16181e;\n      border-top-color: #8c95a8;\n      border-left-color: #8c95a8;\n      color: #ffde59;\n      font-size: 11px;\n    }\n    @keyframes mcToastPop {\n      from { opacity: 0; transform: translate(-50%, 8px); }\n      to   { opacity: 1; transform: translate(-50%, 0); }\n    }\n\n    /* Collapsible Right-Side Settings Drawer */\n    .settings-drawer {\n      position: fixed;\n      top: 72px;\n      right: 14px;\n      width: 248px;\n      max-width: calc(100vw - 28px);\n      background: rgba(18, 20, 26, 0.92);\n      border: 2px solid #555a64;\n      border-top-color: #8c95a8;\n      border-left-color: #8c95a8;\n      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);\n      padding: 14px;\n      z-index: 25;\n      transform: translateX(calc(100% + 28px));\n      opacity: 0;\n      pointer-events: none;\n      transition: transform 0.22s ease, opacity 0.22s ease;\n    }\n    .settings-drawer.open {\n      transform: translateX(0);\n      opacity: 1;\n      pointer-events: auto;\n    }\n    .mc-island-root.mode-hero .settings-drawer {\n      opacity: 0;\n      pointer-events: none;\n      transform: translateX(calc(100% + 28px));\n    }\n    .settings-head {\n      display: flex;\n      justify-content: space-between;\n      align-items: center;\n      margin-bottom: 12px;\n      padding-bottom: 8px;\n      border-bottom: 1px solid #353a46;\n    }\n    .settings-head span {\n      font-size: 13px;\n      font-weight: bold;\n      color: #ffde59;\n      letter-spacing: 0.6px;\n    }\n    .settings-group {\n      margin-bottom: 12px;\n    }\n    .settings-group:last-child {\n      margin-bottom: 0;\n    }\n    .settings-label {\n      font-size: 10px;\n      text-transform: uppercase;\n      letter-spacing: 1.2px;\n      color: #9ca4b4;\n      margin-bottom: 6px;\n    }\n    .settings-grid-2 {\n      display: grid;\n      grid-template-columns: repeat(2, 1fr);\n      gap: 6px;\n    }\n    .settings-stack {\n      display: flex;\n      flex-direction: column;\n      gap: 6px;\n    }\n    .walk-crosshair {\n      position: fixed;\n      top: 50%;\n      left: 50%;\n      width: 18px;\n      height: 18px;\n      transform: translate(-50%, -50%);\n      pointer-events: none;\n      z-index: 14;\n    }\n    .walk-crosshair::before, .walk-crosshair::after {\n      content: '';\n      position: absolute;\n      background: rgba(255, 255, 255, 0.88);\n      box-shadow: 0 0 2px rgba(0, 0, 0, 0.85);\n    }\n    .walk-crosshair::before { left: 8px; top: 2px; width: 2px; height: 14px; }\n    .walk-crosshair::after { top: 8px; left: 2px; height: 2px; width: 14px; }\n    .pass-chip {\n      margin-top: 6px;\n      display: inline-flex;\n      align-items: center;\n      gap: 6px;\n      padding: 4px 10px;\n      background: rgba(34, 62, 32, 0.88);\n      border: 2px solid #7ee372;\n      color: #e9ffe5;\n      font-size: 11px;\n      font-weight: bold;\n      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);\n    }\n    .settings-range {\n      width: 100%;\n      accent-color: #7ee372;\n      cursor: pointer;\n    }\n  ";
 
 // =========================================================================
 // 1..4. PROCEDURAL PRNG, TEXTURE ATLAS, WORLD DATA & VOXEL MESHER
@@ -1380,11 +1431,11 @@ function mulberry32(seed: number) {
     }
 
     // =========================================================================
-    // 3. BLOCK DEFINITIONS & VOXEL WORLD DATA (104 x 52 x 104 HACKTONIX ISLAND)
+    // 3. BLOCK DEFINITIONS & VOXEL WORLD DATA (128 x 56 x 128 HACKTONIX ISLAND)
     // =========================================================================
-    const WX = 104;
-    const WY = 52;
-    const WZ = 104;
+    const WX = 128;
+    const WY = 56;
+    const WZ = 128;
     const WATER_LEVEL = 8;
 
     const B = {
@@ -1539,8 +1590,8 @@ function mulberry32(seed: number) {
       const rng = mulberry32(1337);
       const heightMap = new Int32Array(WX * WZ);
 
-      // 1. Sculpt Cohesive 3-Zone Natural Island (104x52x104):
-      //    Front Crescent Beach (+Z) -> Dense Forest Valley (Center) -> Rising Misty Mountains (-Z, 360° continuous back!)
+      // 1. Sculpt Expansive 3-Zone Natural Island (128x56x128):
+      //    Wide Crescent Beach (+Z) -> Lush Dense Forest Valley (Center) -> 360° Rising Misty Mountains (-Z)
       const gaussianHill = (x: number, z: number, cx: number, cz: number, rx: number, rz: number, amp: number) => {
         const d2 = ((x - cx) / rx) ** 2 + ((z - cz) / rz) ** 2;
         return amp * Math.exp(-d2);
@@ -1548,55 +1599,54 @@ function mulberry32(seed: number) {
 
       for (let z = 0; z < WZ; z++) {
         for (let x = 0; x < WX; x++) {
-          const n = fbm2(x * 0.055, z * 0.055, 4, 1337);
-          const detail = fbm2(x * 0.14, z * 0.14, 3, 4242);
-          const mNoise = fbm2(x * 0.10, z * 0.10, 3, 909);
+          const n = fbm2(x * 0.048, z * 0.048, 4, 1337);
+          const detail = fbm2(x * 0.13, z * 0.13, 3, 4242);
+          const mNoise = fbm2(x * 0.09, z * 0.09, 3, 909);
 
-          // Organic island silhouette (centered at 52, 51, radius ~31)
-          const ang = Math.atan2(z - 51.0, x - 52.0);
+          // Wide organic island footprint centered at (64, 62), spanning ~90x84 blocks
+          const ang = Math.atan2(z - 62.0, x - 64.0);
           const lobe = 1.0 + 0.12 * Math.sin(ang * 2.0 + 0.5) + 0.08 * Math.cos(ang * 3.0 - 0.6);
-          const dist = Math.hypot((x - 52.0) / (32.5 * lobe), (z - 51.0) / (31.5 * lobe));
+          const dist = Math.hypot((x - 64.0) / (45.0 * lobe), (z - 62.0) / (41.0 * lobe));
 
-          // Front south crescent beach cove indent & gentle back cove for natural 360° shape
-          const southCove = gaussianHill(x, z, 52.0, 77.5, 9.5, 6.0, 0.24);
+          // Wide front sandy crescent beach cove & gentle back cove
+          const southCove = gaussianHill(x, z, 64.0, 96.5, 13.0, 7.5, 0.22);
           const radial = Math.max(0, 1.0 - dist * 0.96 - southCove);
 
-          // Base gentle island rise (smooth sandy seabed -> beach -> lush forest valley)
-          let h = 2.6 + smooth(Math.min(1, radial * 1.15)) * 7.8 + (n - 0.45) * 3.6 + (detail - 0.5) * 1.5;
+          // Smooth beach -> forest valley elevation
+          let h = 2.6 + smooth(Math.min(1, radial * 1.15)) * 8.2 + (n - 0.45) * 4.0 + (detail - 0.5) * 1.6;
 
-          // Dense Forest Zone subtle rolling woodland hills (z=42..65)
-          if (radial > 0.25) {
-            h += gaussianHill(x, z, 36.0, 56.0, 11.0, 9.0, 2.5);
-            h += gaussianHill(x, z, 68.0, 55.0, 11.0, 9.0, 2.2);
+          // Lush rolling forest hills across middle valley (z=50..78)
+          if (radial > 0.22) {
+            h += gaussianHill(x, z, 42.0, 66.0, 14.0, 11.0, 2.8);
+            h += gaussianHill(x, z, 86.0, 65.0, 14.0, 11.0, 2.5);
           }
 
-          // Zone 3: Majestic Rising Mountains behind Forest (z=22..44, sloping smoothly down back to z=16!)
-          const ridgeMask = radial > 0.12 ? smooth(Math.min(1, (radial - 0.12) / 0.25)) : 0;
+          // Sweeping Mountain Range behind forest (360° continuous down the northern back to z=18!)
+          const ridgeMask = radial > 0.10 ? smooth(Math.min(1, (radial - 0.10) / 0.24)) : 0;
           if (ridgeMask > 0) {
-            const centerPeak = gaussianHill(x, z, 52.0, 31.0, 15.0, 9.8, 22.8);
-            const westPeak   = gaussianHill(x, z, 30.0, 35.0, 9.5, 8.5, 16.5);
-            const eastPeak   = gaussianHill(x, z, 74.0, 35.0, 9.5, 8.5, 15.5);
-            const foothills  = gaussianHill(x, z, 52.0, 40.0, 22.0, 7.5, 6.2);
-            const peakAdd = Math.max(centerPeak, westPeak, eastPeak) + foothills * 0.35 + (mNoise - 0.45) * 4.5 * Math.min(1, centerPeak / 12);
+            const centerPeak = gaussianHill(x, z, 64.0, 35.0, 20.0, 13.0, 25.5);
+            const westPeak   = gaussianHill(x, z, 34.0, 40.0, 13.0, 11.0, 18.5);
+            const eastPeak   = gaussianHill(x, z, 94.0, 40.0, 13.0, 11.0, 17.5);
+            const foothills  = gaussianHill(x, z, 64.0, 47.0, 29.0, 9.0, 6.8);
+            const peakAdd = Math.max(centerPeak, westPeak, eastPeak) + foothills * 0.35 + (mNoise - 0.45) * 5.0 * Math.min(1, centerPeak / 12);
             h += peakAdd * ridgeMask;
           }
 
-          // Natural flat crest saddle atop Mount Hacktonix for the HACKTONIX sign (x=39..65, z=30..33)
-          const crestDist = Math.max(Math.abs(x - 52.0) / 13.5, Math.abs(z - 31.5) / 2.2);
+          // Sculpted Summit Ridge Plateau atop Mount Hacktonix so HACKTONIX rests directly on the mountain!
+          const crestDist = Math.max(Math.abs(x - 64.0) / 16.0, Math.abs(z - 34.5) / 2.6);
           if (crestDist < 1.0) {
             const cBlend = smooth(1.0 - crestDist);
-            h = h * (1 - cBlend * 0.85) + 32.0 * (cBlend * 0.85);
+            h = h * (1 - cBlend * 0.88) + 33.0 * (cBlend * 0.88);
           }
 
-          // Smooth outer border taper to seabed (y=3.0) for seamless ocean horizon
           const borderDist = Math.min(x, WX - 1 - x, z, WZ - 1 - z);
-          const borderFade = borderDist < 7 ? smooth(borderDist / 7.0) : 1.0;
+          const borderFade = borderDist < 8 ? smooth(borderDist / 8.0) : 1.0;
           h = 2.0 + (h - 2.0) * borderFade;
           heightMap[z * WX + x] = Math.max(2, Math.min(WY - 10, Math.round(h)));
         }
       }
 
-      // 2. Fill Terrain Strata: Crystal Beaches -> Dense Forest Floor -> Granite/Snowy Mountains (360°)
+      // 2. Fill Terrain Strata: Crystal Beaches -> Dense Forest -> Granite/Snow Mountains (360°)
       for (let z = 0; z < WZ; z++) {
         for (let x = 0; x < WX; x++) {
           const h = heightMap[z * WX + x];
@@ -1607,7 +1657,7 @@ function mulberry32(seed: number) {
             h - heightMap[z * WX + Math.min(WX - 1, x + 1)]
           );
           const isCliffSide = h >= 14 && neighborDrop >= 2;
-          const isBeachSide = z >= 64 || h <= WATER_LEVEL + 2;
+          const isBeachSide = z >= 78 || h <= WATER_LEVEL + 2;
 
           for (let y = 0; y <= h; y++) {
             if (y === 0) { setB(x, y, z, B.STONE); continue; }
@@ -1619,22 +1669,18 @@ function mulberry32(seed: number) {
                 else setB(x, y, z, B.SAND);
               } else if (y >= h - 2) setB(x, y, z, B.SAND);
               else setB(x, y, z, B.STONE);
-            } else if (h <= WATER_LEVEL + 2 && isBeachSide && (z >= 62 || z <= 25 || Math.abs(x - 52) > 25)) {
-              // Wide smooth sandy beaches front & back coves
+            } else if (h <= WATER_LEVEL + 2 && isBeachSide && (z >= 76 || z <= 27 || Math.abs(x - 64) > 36)) {
               if (y >= h - 2) setB(x, y, z, B.SAND);
               else if (y === h - 3) setB(x, y, z, B.SANDSTONE);
               else setB(x, y, z, B.STONE);
-            } else if (h >= 29 && y === h) {
-              // High alpine mountain peak (snow caps & exposed granite)
-              setB(x, y, z, (h >= 30 && !isCliffSide) || rng() < 0.45 ? B.SNOW : B.STONE);
+            } else if (h >= 30 && y === h) {
+              setB(x, y, z, (h >= 31 && !isCliffSide) || rng() < 0.45 ? B.SNOW : B.STONE);
             } else if (h >= 22) {
-              // Upper rocky mountain slopes & mossy granite crags
               if (y === h) setB(x, y, z, isCliffSide ? (rng() < 0.3 ? B.COBBLESTONE : B.STONE) : (rng() < 0.45 ? B.MOSS : B.STONE));
               else setB(x, y, z, B.STONE);
             } else if (isCliffSide && y >= h - 2) {
               setB(x, y, z, rng() < 0.35 ? B.MOSSY_COBBLE : B.STONE);
             } else {
-              // Lush Forest Valley (grass + mossy glades + woodland floor)
               if (y === h) setB(x, y, z, rng() < 0.24 ? B.MOSS : (rng() < 0.12 ? B.PODZOL : B.GRASS));
               else if (y >= h - 3) setB(x, y, z, B.DIRT);
               else setB(x, y, z, B.STONE);
@@ -1644,7 +1690,15 @@ function mulberry32(seed: number) {
         }
       }
 
-      // 3. Twin Mountain Waterfalls -> Crystal Forest Lagoon & Winding Stream to Ocean
+      // Carved granite & deepslate mountain pedestal along summit crest so HACKTONIX rests solidly on the peak
+      for (let x = 49; x <= 79; x++) {
+        for (let z = 34; z <= 35; z++) {
+          for (let y = 30; y <= 34; y++) setB(x, y, z, y === 34 ? B.DEEPSLATE_BRICKS : B.STONE);
+          for (let y = 35; y <= 43; y++) setB(x, y, z, B.AIR);
+        }
+      }
+
+      // 3. Twin Mountain Waterfalls -> Broad Forest Lagoon & Winding River to South Beach Cove
       const carvePool = (cx: number, cz: number, rad: number, depth = 2) => {
         for (let z = Math.floor(cz - rad - 1); z <= Math.ceil(cz + rad + 1); z++) {
           for (let x = Math.floor(cx - rad - 1); x <= Math.ceil(cx + rad + 1); x++) {
@@ -1658,11 +1712,10 @@ function mulberry32(seed: number) {
         }
       };
 
-      // Main Mount Hacktonix Waterfall (x=42..43, stepping down z=38..46 into Lagoon)
       const mainWF: [number, number, number, number][] = [
-        [42, 26, 20, 38], [43, 26, 20, 38],
-        [42, 20, 14, 40], [43, 20, 14, 40],
-        [42, 14, 9, 43],  [43, 14, 9, 43],
+        [51, 28, 21, 43], [52, 28, 21, 43],
+        [51, 21, 15, 46], [52, 21, 15, 46],
+        [51, 15, 9,  49], [52, 15, 9,  49],
       ];
       for (const [wx, yTop, yBot, wz] of mainWF) {
         setB(wx, yTop, wz - 1, B.MOSSY_COBBLE);
@@ -1674,8 +1727,7 @@ function mulberry32(seed: number) {
         }
         waterfallPositions.push([wx + 0.5, yBot + 0.5, wz + 1.4]);
       }
-      // Eastern Cliff Waterfall (x=65..66, z=39..42)
-      for (const [wx, yTop, yBot, wz] of [[65, 22, 15, 39], [66, 22, 15, 39], [65, 15, 9, 41], [66, 15, 9, 41]] as [number, number, number, number][]) {
+      for (const [wx, yTop, yBot, wz] of [[78, 24, 16, 44], [79, 24, 16, 44], [78, 16, 9, 47], [79, 16, 9, 47]] as [number, number, number, number][]) {
         setB(wx, yTop, wz - 1, B.MOSSY_COBBLE);
         setB(wx, yTop, wz, B.WATER);
         for (let y = yTop; y >= yBot; y--) {
@@ -1686,12 +1738,11 @@ function mulberry32(seed: number) {
         waterfallPositions.push([wx + 0.5, yBot + 0.5, wz + 1.4]);
       }
 
-      // Forest Lagoon & Winding Forest River flowing out to the front South Cove
-      carvePool(42.5, 48.0, 4.2, 2);
-      carvePool(65.5, 45.5, 3.2, 2);
-      for (let z = 49; z <= 73; z++) {
-        const rx = 43.0 + Math.sin((z - 49) * 0.26) * 2.8 + (z - 49) * 0.25;
-        const rad = z > 66 ? 2.8 : 1.9;
+      carvePool(51.5, 55.0, 5.2, 2);
+      carvePool(78.5, 52.0, 4.0, 2);
+      for (let z = 56; z <= 92; z++) {
+        const rx = 51.5 + Math.sin((z - 56) * 0.22) * 3.4 + (z - 56) * 0.22;
+        const rad = z > 84 ? 3.4 : 2.1;
         for (let x = Math.floor(rx - rad); x <= Math.ceil(rx + rad); x++) {
           if (Math.abs(x - rx) <= rad) {
             setB(x, WATER_LEVEL - 1, z, B.SAND);
@@ -1700,144 +1751,139 @@ function mulberry32(seed: number) {
           }
         }
       }
-      // Arched Wooden Forest Bridge crossing the River (x=42..50, z=59..61)
-      for (let x = 41; x <= 49; x++) {
-        const t = (x - 41) / 8;
-        const arch = Math.round(Math.sin(t * Math.PI) * 1.4);
+      // Arched Wooden Forest Bridge crossing the River (x=48..57, z=72..74)
+      for (let x = 48; x <= 57; x++) {
+        const t = (x - 48) / 9;
+        const arch = Math.round(Math.sin(t * Math.PI) * 1.5);
         const by = WATER_LEVEL + 2 + arch;
-        for (let z = 59; z <= 61; z++) {
-          setB(x, by, z, z === 60 ? B.OAK_PLANKS : B.OAK_LOG);
+        for (let z = 72; z <= 74; z++) {
+          setB(x, by, z, z === 73 ? B.OAK_PLANKS : B.OAK_LOG);
           for (let cy = by + 1; cy <= by + 4; cy++) setB(x, cy, z, B.AIR);
-          if (z !== 60 && x % 2 === 1) {
+          if (z !== 73 && x % 2 === 0) {
             setB(x, by + 1, z, B.FENCE);
-            if (x === 41 || x === 45 || x === 49) {
+            if (x === 48 || x === 52 || x === 57) {
               setB(x, by + 2, z, B.LANTERN);
               lanternFlickerPositions.push([x, by + 2, z]);
             }
           }
         }
-        if (x === 41 || x === 49) {
-          for (let py = 5; py < by; py++) { setB(x, py, 59, B.OAK_LOG); setB(x, py, 61, B.OAK_LOG); }
+        if (x === 48 || x === 57) {
+          for (let py = 5; py < by; py++) { setB(x, py, 72, B.OAK_LOG); setB(x, py, 74, B.OAK_LOG); }
         }
       }
 
-      // 4. Beach Pier Dock, Beach Campfire & Driftwood (Front Cove: x=50..53, z=74..82)
+      // 4. Wide Beach Harbor Pier, Campfires & Driftwood (Front Cove: x=62..65, z=91..101)
       const dockY = WATER_LEVEL + 1;
-      for (let z = 74; z <= 82; z++) {
-        for (let x = 51; x <= 53; x++) {
+      for (let z = 91; z <= 101; z++) {
+        for (let x = 62; x <= 65; x++) {
           setB(x, dockY, z, B.OAK_PLANKS);
           setB(x, dockY + 1, z, B.AIR);
         }
       }
-      for (const [px, pz] of [[51, 75], [53, 75], [51, 82], [53, 82]]) {
+      for (const [px, pz] of [[62, 92], [65, 92], [62, 101], [65, 101]]) {
         for (let y = 3; y <= dockY; y++) setB(px, y, pz, B.OAK_LOG);
         setB(px, dockY + 1, pz, B.FENCE);
         setB(px, dockY + 2, pz, B.LANTERN);
         lanternFlickerPositions.push([px, dockY + 2, pz]);
       }
-      // Cozy Beach Campfire & Logs (x=57, z=72)
-      setB(57, dockY, 72, B.SAND);
-      setB(57, dockY + 1, 72, B.CAMPFIRE); campfirePositions.push([57, dockY + 1, 72]);
-      setB(55, dockY + 1, 72, B.OAK_LOG);
-      setB(57, dockY + 1, 74, B.OAK_LOG);
-      // Natural Driftwood
-      for (const [dx, dz] of [[37, 73], [38, 73], [67, 72], [68, 72]]) {
+      setB(70, dockY, 89, B.SAND);
+      setB(70, dockY + 1, 89, B.CAMPFIRE); campfirePositions.push([70, dockY + 1, 89]);
+      setB(68, dockY + 1, 89, B.OAK_LOG); setB(70, dockY + 1, 91, B.OAK_LOG);
+      for (const [dx, dz] of [[42, 91], [43, 91], [84, 88], [85, 88]]) {
         const top = heightMap[dz * WX + dx];
         if (top >= WATER_LEVEL && top <= WATER_LEVEL + 2) setB(dx, top + 1, dz, B.OAK_LOG);
       }
 
-      // 5. Landmarks Integrated Naturally Across the Island
-      // 5a. PRIZES: Forest Explorer Royal Camp Pavilion beside Lagoon (x=52..57, z=54..58, y=12)
+      // 5. Landmarks Integrated Naturally Across the Expanded Island
+      // 5a. PRIZES: Forest Explorer Royal Camp Pavilion beside Lagoon (x=61..67, z=64..69, y=12)
       const campY = 12;
-      for (let z = 53; z <= 58; z++) {
-        for (let x = 51; x <= 58; x++) {
+      for (let z = 63; z <= 69; z++) {
+        for (let x = 60; x <= 68; x++) {
           for (let y = 8; y < campY; y++) setB(x, y, z, y === campY - 1 ? B.COBBLESTONE : B.DIRT);
           for (let y = campY; y <= campY + 6; y++) setB(x, y, z, B.AIR);
         }
       }
-      for (const [px, pz] of [[52, 54], [57, 54], [52, 57], [57, 57]]) {
+      for (const [px, pz] of [[61, 64], [67, 64], [61, 68], [67, 68]]) {
         for (let y = campY; y <= campY + 3; y++) setB(px, y, pz, B.OAK_LOG);
       }
-      for (let x = 52; x <= 57; x++) {
-        for (let z = 54; z <= 57; z++) setB(x, campY + 4, z, (x + z) % 2 === 0 ? B.OAK_PLANKS : B.ROYAL_BANNER);
-      }
-      setB(53, campY, 55, B.CHEST); setB(54, campY, 55, B.CHEST);
-      setB(56, campY, 55, B.CRAFTING); setB(56, campY, 56, B.FURNACE); lanternFlickerPositions.push([56, campY, 56]);
-      setB(54, campY, 57, B.CAMPFIRE); campfirePositions.push([54, campY, 57]);
-      setB(51, campY + 1, 58, B.LANTERN); lanternFlickerPositions.push([51, campY + 1, 58]);
-      setB(58, campY + 1, 58, B.LANTERN); lanternFlickerPositions.push([58, campY + 1, 58]);
-      setB(53, campY + 2, 53, B.ROYAL_BANNER); setB(56, campY + 2, 53, B.ROYAL_BANNER);
+      for (let x = 61; x <= 67; x++) for (let z = 64; z <= 68; z++) setB(x, campY + 4, z, (x + z) % 2 === 0 ? B.OAK_PLANKS : B.ROYAL_BANNER);
+      setB(62, campY, 65, B.CHEST); setB(63, campY, 65, B.CHEST);
+      setB(66, campY, 65, B.CRAFTING); setB(66, campY, 66, B.FURNACE); lanternFlickerPositions.push([66, campY, 66]);
+      setB(64, campY, 67, B.CAMPFIRE); campfirePositions.push([64, campY, 67]);
+      setB(60, campY + 1, 69, B.LANTERN); lanternFlickerPositions.push([60, campY + 1, 69]);
+      setB(68, campY + 1, 69, B.LANTERN); lanternFlickerPositions.push([68, campY + 1, 69]);
+      setB(63, campY + 2, 63, B.ROYAL_BANNER); setB(65, campY + 2, 63, B.ROYAL_BANNER);
 
-      // 5b. SCHEDULE: Mountain Cliff Watchtower on West Spur (x=29..31, z=38..40)
-      const twBaseY = 20;
-      for (let x = 29; x <= 31; x++) {
-        for (let z = 38; z <= 40; z++) {
+      // 5b. SCHEDULE: Mountain Cliff Watchtower on West Spur (x=33..35, z=43..45)
+      const twBaseY = 22;
+      for (let x = 33; x <= 35; x++) {
+        for (let z = 43; z <= 45; z++) {
           for (let y = 10; y <= twBaseY; y++) setB(x, y, z, (x + y + z) % 4 === 0 ? B.DEEPSLATE_BRICKS : B.STONE_BRICKS);
           for (let y = twBaseY + 1; y <= twBaseY + 9; y++) setB(x, y, z, B.AIR);
         }
       }
       for (let y = twBaseY + 1; y <= twBaseY + 5; y++) {
-        setB(29, y, 38, B.OAK_LOG); setB(31, y, 38, B.OAK_LOG);
-        setB(29, y, 40, B.OAK_LOG); setB(31, y, 40, B.OAK_LOG);
+        setB(33, y, 43, B.OAK_LOG); setB(35, y, 43, B.OAK_LOG);
+        setB(33, y, 45, B.OAK_LOG); setB(35, y, 45, B.OAK_LOG);
       }
-      for (let x = 29; x <= 31; x++) for (let z = 38; z <= 40; z++) { setB(x, twBaseY + 4, z, B.STONE_BRICKS); setB(x, twBaseY + 7, z, B.DEEPSLATE_BRICKS); }
-      setB(30, twBaseY + 5, 38, B.FENCE); setB(30, twBaseY + 5, 40, B.FENCE);
-      setB(29, twBaseY + 5, 39, B.FENCE); setB(31, twBaseY + 5, 39, B.FENCE);
-      setB(30, twBaseY + 5, 39, B.GLOWSTONE); setB(30, twBaseY + 6, 39, B.GLOWSTONE);
-      lanternFlickerPositions.push([30, twBaseY + 5, 39], [30, twBaseY + 6, 39]);
-      setB(29, twBaseY + 6, 38, B.LANTERN); setB(31, twBaseY + 6, 40, B.LANTERN);
-      setB(30, twBaseY + 8, 39, B.GOLD_BLOCK);
+      for (let x = 33; x <= 35; x++) for (let z = 43; z <= 45; z++) { setB(x, twBaseY + 4, z, B.STONE_BRICKS); setB(x, twBaseY + 7, z, B.DEEPSLATE_BRICKS); }
+      setB(34, twBaseY + 5, 43, B.FENCE); setB(34, twBaseY + 5, 45, B.FENCE);
+      setB(33, twBaseY + 5, 44, B.FENCE); setB(35, twBaseY + 5, 44, B.FENCE);
+      setB(34, twBaseY + 5, 44, B.GLOWSTONE); setB(34, twBaseY + 6, 44, B.GLOWSTONE);
+      lanternFlickerPositions.push([34, twBaseY + 5, 44], [34, twBaseY + 6, 44]);
+      setB(33, twBaseY + 6, 43, B.LANTERN); setB(35, twBaseY + 6, 45, B.LANTERN);
+      setB(34, twBaseY + 8, 44, B.GOLD_BLOCK);
 
-      // 5c. TRACKS: Mossy Ruined Nether Portal Shrine in Western Forest Glade (x=27..32, z=54..58)
+      // 5c. TRACKS: Mossy Ruined Nether Portal Shrine in Western Forest Glade (x=31..36, z=65..69)
       const rpY = 12;
-      for (let x = 27; x <= 32; x++) {
-        for (let z = 54; z <= 57; z++) {
+      for (let x = 31; x <= 36; x++) {
+        for (let z = 65; z <= 68; z++) {
           for (let y = 7; y < rpY; y++) setB(x, y, z, rng() < 0.35 ? B.MOSSY_COBBLE : B.STONE_BRICKS);
           for (let y = rpY; y <= rpY + 6; y++) setB(x, y, z, B.AIR);
         }
       }
-      setB(27, rpY, 55, B.GOLD_BLOCK);
-      for (let x = 28; x <= 31; x++) setB(x, rpY, 55, x === 29 ? B.CRYING_OBSIDIAN : B.OBSIDIAN);
+      setB(31, rpY, 66, B.GOLD_BLOCK);
+      for (let x = 32; x <= 35; x++) setB(x, rpY, 66, x === 33 ? B.CRYING_OBSIDIAN : B.OBSIDIAN);
       for (let y = rpY + 1; y <= rpY + 4; y++) {
-        setB(28, y, 55, y === rpY + 3 ? B.CRYING_OBSIDIAN : B.OBSIDIAN);
-        if (y <= rpY + 3) setB(31, y, 55, B.OBSIDIAN);
+        setB(32, y, 66, y === rpY + 3 ? B.CRYING_OBSIDIAN : B.OBSIDIAN);
+        if (y <= rpY + 3) setB(35, y, 66, B.OBSIDIAN);
       }
-      setB(28, rpY + 4, 55, B.CRYING_OBSIDIAN); setB(29, rpY + 4, 55, B.OBSIDIAN); setB(30, rpY + 4, 55, B.CRYING_OBSIDIAN);
-      for (let x = 29; x <= 30; x++) for (let y = rpY + 1; y <= rpY + 3; y++) { setB(x, y, 55, B.NETHER_PORTAL); portalPositions.push([x, y, 55]); }
-      setB(28, rpY, 57, B.LANTERN); setB(31, rpY, 57, B.LANTERN); lanternFlickerPositions.push([28, rpY, 57], [31, rpY, 57]);
+      setB(32, rpY + 4, 66, B.CRYING_OBSIDIAN); setB(33, rpY + 4, 66, B.OBSIDIAN); setB(34, rpY + 4, 66, B.CRYING_OBSIDIAN);
+      for (let x = 33; x <= 34; x++) for (let y = rpY + 1; y <= rpY + 3; y++) { setB(x, y, 66, B.NETHER_PORTAL); portalPositions.push([x, y, 66]); }
+      setB(32, rpY, 68, B.LANTERN); setB(35, rpY, 68, B.LANTERN); lanternFlickerPositions.push([32, rpY, 68], [35, rpY, 68]);
 
-      // 5d. RULES: Sunlit Woodland Farm Meadow (x=66..71, z=54..59)
+      // 5d. RULES: Sunlit Woodland Farm Meadow (x=80..85, z=64..69)
       const fmY = 12;
-      for (let z = 54; z <= 59; z++) {
-        for (let x = 66; x <= 71; x++) {
+      for (let z = 64; z <= 69; z++) {
+        for (let x = 80; x <= 85; x++) {
           for (let y = 8; y < fmY; y++) setB(x, y, z, y === fmY - 1 ? B.GRASS : B.DIRT);
           for (let y = fmY; y <= fmY + 4; y++) setB(x, y, z, B.AIR);
         }
       }
-      for (let x = 66; x <= 71; x++) { if (x !== 68) setB(x, fmY, 54, B.FENCE); setB(x, fmY, 59, B.FENCE); }
-      for (let z = 55; z <= 58; z++) { setB(66, fmY, z, B.FENCE); if (z !== 56) setB(71, fmY, z, B.FENCE); }
-      for (let x = 67; x <= 70; x++) {
-        setB(x, fmY - 1, 56, B.WATER);
-        setB(x, fmY - 1, 55, B.FARMLAND); setB(x, fmY, 55, B.WHEAT);
-        setB(x, fmY - 1, 57, B.FARMLAND); setB(x, fmY, 57, B.WHEAT);
+      for (let x = 80; x <= 85; x++) { if (x !== 82) setB(x, fmY, 64, B.FENCE); setB(x, fmY, 69, B.FENCE); }
+      for (let z = 65; z <= 68; z++) { setB(80, fmY, z, B.FENCE); if (z !== 66) setB(85, fmY, z, B.FENCE); }
+      for (let x = 81; x <= 84; x++) {
+        setB(x, fmY - 1, 66, B.WATER);
+        setB(x, fmY - 1, 65, B.FARMLAND); setB(x, fmY, 65, B.WHEAT);
+        setB(x, fmY - 1, 67, B.FARMLAND); setB(x, fmY, 67, B.WHEAT);
       }
-      setB(67, fmY, 58, B.MELON); setB(68, fmY, 58, B.MELON);
-      setB(70, fmY, 58, B.HAY_BALE); setB(70, fmY + 1, 58, B.HAY_BALE);
-      setB(69, fmY, 58, B.FENCE); setB(69, fmY + 1, 58, B.OAK_PLANKS); setB(69, fmY + 2, 58, B.PUMPKIN);
-      setB(66, fmY, 54, B.CRAFTING); setB(71, fmY + 1, 54, B.LANTERN); lanternFlickerPositions.push([71, fmY + 1, 54]);
+      setB(81, fmY, 68, B.MELON); setB(82, fmY, 68, B.MELON);
+      setB(84, fmY, 68, B.HAY_BALE); setB(84, fmY + 1, 68, B.HAY_BALE);
+      setB(83, fmY, 68, B.FENCE); setB(83, fmY + 1, 68, B.OAK_PLANKS); setB(83, fmY + 2, 68, B.PUMPKIN);
+      setB(80, fmY, 64, B.CRAFTING); setB(85, fmY + 1, 64, B.LANTERN); lanternFlickerPositions.push([85, fmY + 1, 64]);
 
-      // 5e. SPONSORS: Crystal Sea Cave Grotto on Eastern Coastal Cliff (x=72..78, z=62..67)
-      for (const [cx, cy, cz, rad] of [[73, 11, 64, 2.3], [75, 11, 64, 2.2], [76, 10, 65, 2.2]]) {
+      // 5e. SPONSORS: Crystal Sea Cave Grotto on Eastern Coastal Cliff (x=88..94, z=75..80)
+      for (const [cx, cy, cz, rad] of [[89, 11, 77, 2.3], [91, 11, 77, 2.2], [92, 10, 78, 2.2]]) {
         for (let dy = -2; dy <= 2; dy++) for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) {
           if (Math.hypot(dx, dy * 1.15, dz) <= rad && cy + dy >= WATER_LEVEL + 1) setB(cx + dx, cy + dy, cz + dz, B.AIR);
         }
       }
-      for (const [ox, oy, oz, ore] of [[73, 13, 62, B.DIAMOND_ORE], [75, 12, 62, B.GOLD_ORE], [74, 10, 62, B.IRON_ORE]] as [number, number, number, number][]) {
+      for (const [ox, oy, oz, ore] of [[89, 13, 75, B.DIAMOND_ORE], [91, 12, 75, B.GOLD_ORE], [90, 10, 75, B.IRON_ORE]] as [number, number, number, number][]) {
         if (isSolid(getB(ox, oy, oz))) setB(ox, oy, oz, ore);
       }
-      setB(73, 10, 63, B.TORCH); setB(75, 10, 63, B.TORCH); torchPositions.push([73, 10, 63], [75, 10, 63]);
+      setB(89, 10, 76, B.TORCH); setB(91, 10, 76, B.TORCH); torchPositions.push([89, 10, 76], [91, 10, 76]);
 
-      // Natural Stepping-Stone Forest Trail connecting Pier -> Bridge -> Camp -> Farm & Portal
+      // Stepping-Stone Forest Trails
       const pavePath = (x0: number, z0: number, x1: number, z1: number) => {
         const steps = Math.max(Math.abs(x1 - x0), Math.abs(z1 - z0));
         for (let i = 0; i <= steps; i++) {
@@ -1855,11 +1901,11 @@ function mulberry32(seed: number) {
           }
         }
       };
-      pavePath(52, 74, 54, 59); // Pier -> Forest Camp
-      pavePath(41, 60, 32, 57); // Footbridge -> Nether Portal
-      pavePath(58, 57, 66, 57); // Forest Camp -> Farm Meadow
+      pavePath(63, 91, 64, 70);
+      pavePath(48, 73, 36, 68);
+      pavePath(68, 67, 80, 67);
 
-      // 6. DENSE MULTI-SPECIES FOREST (Oak, Birch, Flowering Azalea, Alpine Pine, Beach Palm & Lagoon Willow)
+      // 6. EXPANSIVE DENSE FOREST (48+ Multi-Species Trees across Valley + 360° Mountain Foothills)
       function placeTree(tx: number, tz: number, type: "oak" | "birch" | "ancient" | "palm" | "pine" = "oak") {
         let topY = -1;
         for (let y = WY - 8; y > WATER_LEVEL; y--) {
@@ -1882,7 +1928,7 @@ function mulberry32(seed: number) {
         }
         let curX = tx, curZ = tz;
         for (let y = 1; y <= trunkH; y++) {
-          if (type === "palm" && y > 2 && y % 2 === 0) curX += tx < 52 ? -1 : 1;
+          if (type === "palm" && y > 2 && y % 2 === 0) curX += tx < 64 ? -1 : 1;
           setB(curX, topY + y, curZ, logId);
         }
 
@@ -1932,32 +1978,34 @@ function mulberry32(seed: number) {
         if (type === "ancient") fireflyPositions.push([curX + 0.5, crownStart - 0.5, curZ + 0.5]);
       }
 
-      // Beachfront Leaning Coconut Palms (Zone 1)
-      for (const [px, pz] of [[32, 70], [40, 72], [63, 71], [72, 68], [26, 62], [79, 58]]) placeTree(px, pz, "palm");
+      // Beachfront Coconut Palms (Zone 1)
+      for (const [px, pz] of [[34, 86], [44, 88], [56, 88], [76, 86], [86, 84], [27, 78], [97, 72], [92, 82], [32, 82]]) {
+        placeTree(px, pz, "palm");
+      }
 
-      // Dense Multi-Species Forest Belt (Zone 2: Oak, Birch & Flowering Azalea Canopies)
+      // Expansive Dense Forest Belt (Zone 2)
       const forestTrees: [number, number, "oak" | "birch" | "ancient"][] = [
-        [25, 49, "oak"], [28, 63, "birch"], [33, 62, "ancient"], [35, 52, "oak"],
-        [36, 46, "birch"], [38, 65, "oak"], [48, 66, "birch"], [59, 64, "ancient"],
-        [63, 62, "oak"], [62, 51, "birch"], [73, 50, "ancient"], [76, 56, "oak"],
-        [78, 48, "birch"], [33, 47, "ancient"], [49, 49, "oak"], [57, 48, "birch"],
-        [39, 53, "birch"], [61, 56, "oak"], [48, 62, "ancient"], [68, 63, "birch"],
-        [24, 57, "ancient"], [74, 44, "oak"], [55, 67, "oak"], [32, 67, "oak"],
+        [26, 58, "oak"], [28, 72, "birch"], [35, 76, "ancient"], [38, 60, "oak"],
+        [41, 52, "birch"], [42, 77, "oak"], [57, 79, "birch"], [72, 78, "ancient"],
+        [75, 72, "oak"], [74, 60, "birch"], [89, 57, "ancient"], [94, 66, "oak"],
+        [96, 56, "birch"], [36, 54, "ancient"], [59, 58, "oak"], [69, 56, "birch"],
+        [45, 62, "birch"], [71, 65, "oak"], [58, 73, "ancient"], [82, 74, "birch"],
+        [24, 66, "ancient"], [88, 50, "oak"], [66, 81, "oak"], [36, 81, "oak"],
+        [29, 51, "oak"], [45, 70, "birch"], [79, 59, "ancient"], [92, 62, "birch"],
+        [100, 62, "oak"], [22, 61, "birch"], [52, 82, "oak"], [77, 80, "birch"],
       ];
       for (const [tx, tz, kind] of forestTrees) placeTree(tx, tz, kind);
 
       // Mountain Foothills & 360° Backside Alpine Pines (Zone 3 Front + Back continuity!)
       const alpinePines: [number, number][] = [
-        // Front Mountain Foothills
-        [24, 41], [35, 39], [39, 42], [47, 42], [61, 42], [69, 41], [77, 41], [80, 44],
-        // 360° Northern Backside Cliffs & Pine Woods
-        [29, 25], [35, 22], [42, 20], [48, 19], [55, 19], [62, 20], [69, 22], [75, 25],
-        [24, 30], [38, 25], [66, 25], [79, 30],
+        [26, 48], [39, 46], [46, 50], [58, 49], [72, 48], [85, 48], [98, 50], [102, 54],
+        [31, 28], [39, 24], [47, 21], [55, 20], [64, 19], [73, 20], [81, 22], [89, 25], [96, 29],
+        [24, 34], [43, 28], [84, 28], [100, 36], [52, 24], [76, 24],
       ];
       for (const [px, pz] of alpinePines) placeTree(px, pz, "pine");
 
-      // 7. Dense Forest Floor: Ferns, Tall Grass, Flowers, Glowing Orchids, Bamboo, Reeds, Lily Pads & Coral Reef
-      for (const [bx, bz] of [[63, 48], [64, 50], [62, 52], [38, 49], [37, 51]]) {
+      // 7. Dense Forest Floor: Ferns, Tall Grass, Flowers, Orchids, Bamboo, Reeds, Lily Pads & Coral Reef
+      for (const [bx, bz] of [[75, 56], [77, 58], [74, 60], [45, 57], [44, 59]]) {
         const bTop = heightMap[bz * WX + bx];
         if (bTop > WATER_LEVEL) {
           const bh = 3 + Math.floor(rng() * 3);
@@ -1997,18 +2045,18 @@ function mulberry32(seed: number) {
             else if (r < 0.285) setB(x, topY + 1, z, B.MOSS);
             else if (r < 0.305) {
               setB(x, topY + 1, z, B.BLUE_ORCHID);
-              if (Math.hypot(x - 44, z - 50) < 12 || Math.hypot(x - 65, z - 47) < 8) cyanLightPositions.push([x, topY + 1, z]);
+              if (Math.hypot(x - 52, z - 56) < 14 || Math.hypot(x - 78, z - 53) < 10) cyanLightPositions.push([x, topY + 1, z]);
               flowerPositions.push([x + 0.5, topY + 1.5, z + 0.5]);
             } else if (r < 0.322) { setB(x, topY + 1, z, B.POPPY); flowerPositions.push([x + 0.5, topY + 1.5, z + 0.5]); }
             else if (r < 0.338) { setB(x, topY + 1, z, B.DANDELION); flowerPositions.push([x + 0.5, topY + 1.5, z + 0.5]); }
           }
 
           if ((topBlock === B.SAND || topBlock === B.GRAVEL || topBlock === B.CLAY) && topY <= WATER_LEVEL - 1) {
-            const inLagoon = Math.hypot(x - 43, z - 49) < 6 || Math.hypot(x - 65.5, z - 45.5) < 4.5;
-            if (inLagoon && topY <= WATER_LEVEL - 1 && getB(x, WATER_LEVEL + 1, z) === B.AIR && rng() < 0.20) {
+            const inLagoon = Math.hypot(x - 51.5, z - 55) < 7 || Math.hypot(x - 78.5, z - 52) < 5;
+            if (inLagoon && topY <= WATER_LEVEL - 1 && getB(x, WATER_LEVEL + 1, z) === B.AIR && rng() < 0.22) {
               setB(x, WATER_LEVEL + 1, z, rng() < 0.32 ? B.LOTUS : B.LILY_PAD);
             } else if (topY <= WATER_LEVEL - 2) {
-              const inReef = (x >= 55 && x <= 72 && z >= 72 && z <= 84) || (x >= 32 && x <= 46 && z >= 72 && z <= 84);
+              const inReef = (x >= 68 && x <= 90 && z >= 88 && z <= 104) || (x >= 36 && x <= 56 && z >= 88 && z <= 104);
               if (inReef && rng() < 0.26) {
                 const corals = [B.CORAL_PINK, B.CORAL_BLUE, B.CORAL_ORANGE];
                 const coral = corals[Math.floor(rng() * corals.length)];
@@ -2360,14 +2408,22 @@ class MeshBatcher {
               continue;
             }
 
-            // Standard Solid / Leaf Block with Per-Vertex AO & smooth shore slope
+            // Standard Solid / Leaf Block with Per-Vertex AO & smooth shore / snow slope bevels
             const tex = getBlockTextures(id);
             const isLeaf = id === B.OAK_LEAVES || id === B.BIRCH_LEAVES || id === B.AZALEA_LEAVES || id === B.PINE_LEAVES;
             const wf = isLeaf ? 0.24 : 0.0;
-            const isShoreSand =
-              id === B.SAND && y === WATER_LEVEL && getB(x, y + 1, z) === B.AIR &&
-              (getB(x + 1, y, z) === B.WATER || getB(x - 1, y, z) === B.WATER || getB(x, y, z + 1) === B.WATER || getB(x, y, z - 1) === B.WATER);
-            const topOffset = id === B.FARMLAND ? 0.9375 : (isShoreSand ? 0.92 : 1.0);
+            const blockTopOffset = (bx: number, by: number, bz: number): number => {
+              const bid = getB(bx, by, bz);
+              if (bid === B.FARMLAND) return 0.9375;
+              if (bid === B.SNOW && getB(bx, by + 1, bz) === B.AIR) return 0.64;
+              if (bid === B.SAND && by === WATER_LEVEL && getB(bx, by + 1, bz) === B.AIR &&
+                (getB(bx + 1, by, bz) === B.WATER || getB(bx - 1, by, bz) === B.WATER || getB(bx, by, bz + 1) === B.WATER || getB(bx, by, bz - 1) === B.WATER)) {
+                return 0.88;
+              }
+              return 1.0;
+            };
+            const isOpaqueFull = (bx: number, by: number, bz: number) => isOpaque(getB(bx, by, bz)) && blockTopOffset(bx, by, bz) >= 0.99;
+            const topOffset = blockTopOffset(x, y, z);
 
             if (!isOpaque(getB(x, y + 1, z))) {
               const l = id === B.GLOWSTONE ? 1.0 : sampleLight(x, y + 1, z);
@@ -2391,7 +2447,7 @@ class MeshBatcher {
               );
             }
 
-            if ((z < WZ - 1 || y > 2) && !isOpaque(getB(x, y, z + 1))) {
+            if ((z < WZ - 1 || y > 2) && !isOpaqueFull(x, y, z + 1)) {
               const l = id === B.GLOWSTONE ? 1.0 : sampleLight(x, y, z + 1);
               const nz = z + 1;
               const m = 0.84;
@@ -2405,7 +2461,7 @@ class MeshBatcher {
               );
             }
 
-            if ((z > 0 || y > 2) && !isOpaque(getB(x, y, z - 1))) {
+            if ((z > 0 || y > 2) && !isOpaqueFull(x, y, z - 1)) {
               const l = id === B.GLOWSTONE ? 1.0 : sampleLight(x, y, z - 1);
               const nz = z - 1;
               const m = 0.84;
@@ -2419,7 +2475,7 @@ class MeshBatcher {
               );
             }
 
-            if ((x < WX - 1 || y > 2) && !isOpaque(getB(x + 1, y, z))) {
+            if ((x < WX - 1 || y > 2) && !isOpaqueFull(x + 1, y, z)) {
               const l = id === B.GLOWSTONE ? 1.0 : sampleLight(x + 1, y, z);
               const nx = x + 1;
               const m = 0.70;
@@ -2433,7 +2489,7 @@ class MeshBatcher {
               );
             }
 
-            if ((x > 0 || y > 2) && !isOpaque(getB(x - 1, y, z))) {
+            if ((x > 0 || y > 2) && !isOpaqueFull(x - 1, y, z)) {
               const l = id === B.GLOWSTONE ? 1.0 : sampleLight(x - 1, y, z);
               const nx = x - 1;
               const m = 0.70;
@@ -2457,7 +2513,7 @@ class MeshBatcher {
         return mb.upload(gl);
       }
 
-      // Hollywood-style "HACKTONIX" 3D Voxel Sign on the northern hillside ridge
+      // HACKTONIX 3D Mountain Crest Monument resting solidly on Mount Hacktonix (zero sticks!)
       const FONT_3X5: Record<string, string[]> = {
         H: ["101", "101", "111", "101", "101"],
         A: ["010", "101", "111", "101", "101"],
@@ -2470,34 +2526,26 @@ class MeshBatcher {
         X: ["101", "101", "010", "101", "101"],
       };
       const signWord = "HACKTONIX";
-      const sUnit = 0.72;
-      const signStartX = 39.8;
-      const signBaseY = 33.4;
-      const signZ = 31.6;
+      const sUnit = 0.78;
+      const signStartX = 50.4;
+      const signBaseY = 35.0;
+      const signZ = 34.4;
       const whiteT = [TILE.WOOL_WHITE, TILE.WOOL_WHITE, TILE.WOOL_WHITE, TILE.WOOL_WHITE, TILE.WOOL_WHITE, TILE.WOOL_WHITE];
       const darkRimT = [TILE.OBSIDIAN, TILE.OBSIDIAN, TILE.OBSIDIAN, TILE.OBSIDIAN, TILE.OBSIDIAN, TILE.OBSIDIAN];
-      const strutT = [TILE.OAK_LOG_TOP, TILE.OAK_LOG_TOP, TILE.OAK_LOG_SIDE, TILE.OAK_LOG_SIDE, TILE.OAK_LOG_SIDE, TILE.OAK_LOG_SIDE];
+      const baseStoneT = [TILE.DEEPSLATE_BRICKS, TILE.DEEPSLATE_BRICKS, TILE.DEEPSLATE_BRICKS, TILE.DEEPSLATE_BRICKS, TILE.DEEPSLATE_BRICKS, TILE.DEEPSLATE_BRICKS];
 
+      // Solid stone plinth resting directly on top of the mountain summit (zero sticks)
+      solidBatcher.addBox(signStartX - 0.5, 34.0, signZ - 0.3, signStartX + 35 * sUnit + 0.5, signBaseY, signZ + sUnit * 0.85, baseStoneT, 0.9, 0.08);
       for (let li = 0; li < signWord.length; li++) {
         const glyph = FONT_3X5[signWord[li]];
         const lx = signStartX + li * 4 * sUnit;
-        // Support struts anchored into summit ridge
-        for (const colOffset of [0.22, 1.52]) {
-          const sx = lx + colOffset;
-          let groundY = 28.0;
-          for (let gy = WY - 2; gy >= 1; gy--) {
-            if (isSolid(getB(Math.floor(sx), gy, Math.floor(signZ)))) { groundY = gy + 0.6; break; }
-          }
-          solidBatcher.addBox(sx - 0.11, groundY, signZ - 0.28, sx + 0.11, signBaseY + 2.8, signZ - 0.04, strutT, 0.9, 0.15);
-        }
-        // Letter pixel blocks + dark obsidian drop-shadow backing for crisp Day visibility
         for (let row = 0; row < 5; row++) {
           for (let col = 0; col < 3; col++) {
             if (glyph[row][col] === "1") {
               const bx = lx + col * sUnit;
               const by = signBaseY + (4 - row) * sUnit;
-              solidBatcher.addBox(bx - 0.06, by - 0.12, signZ - 0.12, bx + sUnit + 0.12, by + sUnit + 0.06, signZ + 0.02, darkRimT, 0.85, 0.0);
-              solidBatcher.addBox(bx, by, signZ, bx + sUnit, by + sUnit, signZ + sUnit * 0.72, whiteT, 1.0, 0.62);
+              solidBatcher.addBox(bx - 0.06, by - 0.12, signZ - 0.14, bx + sUnit + 0.12, by + sUnit + 0.06, signZ + 0.02, darkRimT, 0.85, 0.0);
+              solidBatcher.addBox(bx, by, signZ, bx + sUnit, by + sUnit, signZ + sUnit * 0.78, whiteT, 1.0, 0.65);
             }
           }
         }
@@ -2570,6 +2618,18 @@ class MeshBatcher {
         wing: makePart(0.0, -0.02, -0.14, 0.56, 0.03, 0.12, birdWingT),
       };
 
+      const npcTunicT = [TILE.ROYAL_BANNER, TILE.ROYAL_BANNER, TILE.ROYAL_BANNER, TILE.ROYAL_BANNER, TILE.ROYAL_BANNER, TILE.ROYAL_BANNER];
+      const npcHeadT = [TILE.SANDSTONE, TILE.SANDSTONE, TILE.SHEEP_FACE, TILE.SANDSTONE, TILE.SANDSTONE, TILE.SANDSTONE];
+      const npcLegT = [TILE.DEEPSLATE_BRICKS, TILE.DEEPSLATE_BRICKS, TILE.DEEPSLATE_BRICKS, TILE.DEEPSLATE_BRICKS, TILE.DEEPSLATE_BRICKS, TILE.DEEPSLATE_BRICKS];
+      const npcLanternT = [TILE.LANTERN_TOP, TILE.LANTERN_TOP, TILE.LANTERN_SIDE, TILE.LANTERN_SIDE, TILE.LANTERN_SIDE, TILE.LANTERN_SIDE];
+      const npcParts = {
+        legs: makePart(-0.20, 0.0, -0.12, 0.20, 0.48, 0.12, npcLegT),
+        body: makePart(-0.24, 0.48, -0.14, 0.24, 1.12, 0.14, npcTunicT),
+        head: makePart(-0.20, 0.0, -0.20, 0.20, 0.40, 0.20, npcHeadT),
+        arm: makePart(-0.08, -0.44, -0.08, 0.08, 0.06, 0.08, npcTunicT),
+        lantern: makePart(-0.14, -0.34, -0.14, 0.14, 0.0, 0.14, npcLanternT),
+      };
+
       // Extend water ocean & seabed skirt seamlessly toward horizon fog (4 clean quads, zero stretched noise)
       const far = 128;
       const wy = WATER_LEVEL + 0.86;
@@ -2599,6 +2659,7 @@ class MeshBatcher {
         squidParts,
         beeParts,
         birdParts,
+        npcParts,
       };
     }
 
@@ -2617,6 +2678,7 @@ function initMinecraftWorld(
     onToggleAutoOrbit: (next: boolean) => void;
     onNearLandmark: (id: LandmarkId | null) => void;
     onInspectNear: () => void;
+    onSelectLandmarkIdx: (idx: number) => void;
     onExitToHero: () => void;
     onWebGLError: () => void;
     onRegisterActions: (actions: EngineActions) => void;
@@ -2688,7 +2750,7 @@ function compileShader(type: number, src: string) {
       void main() {
         vec4 wp = uModel * vec4(aPos, 1.0) + vec4(uOffset, 0.0);
         if (aWaterFlag > 0.5 && aWaterFlag < 1.5) {
-          float edgeFade = clamp(min(min(wp.x, 104.0 - wp.x), min(wp.z, 104.0 - wp.z)) * 0.25, 0.0, 1.0);
+          float edgeFade = clamp(min(min(wp.x, 128.0 - wp.x), min(wp.z, 128.0 - wp.z)) * 0.25, 0.0, 1.0);
           wp.y += (sin(wp.x * 1.4 + uTime * 2.3) * 0.035 + cos(wp.z * 1.6 + uTime * 1.9) * 0.035) * edgeFade;
         }
         if (aWindFlag > 0.05 && aWaterFlag < 0.5) {
@@ -2774,10 +2836,14 @@ function compileShader(type: number, src: string) {
         vec3 skyLit = uAmbientColor * mix(vec3(0.84, 0.90, 0.80), vec3(1.06, 1.12, 1.18), hemi) + uSunColor * (ndl * 0.78);
         vec3 litColor = tex.rgb * skyLit * vShade;
 
-        // Organic World-Space Meadow, Beach & Cliff Tonal Variation (breaks block tiling naturally)
+        // Organic World-Space Meadow, Beach & Forest Dappled Sunlight
         if (vWater < 0.5) {
           float macroVar = 0.93 + 0.07 * (sin(vWorldPos.x * 0.21) * cos(vWorldPos.z * 0.23) + 0.5 * sin((vWorldPos.x - vWorldPos.z) * 0.12));
           litColor *= macroVar;
+          if (vWorldPos.y > 9.0 && vWorldPos.y < 19.0 && uSunDir.y > 0.12) {
+            float dapple = 0.92 + 0.14 * smoothstep(0.15, 0.88, sin(vWorldPos.x * 0.95 + vTime * 0.42) * cos(vWorldPos.z * 1.05 - vTime * 0.36));
+            litColor *= mix(1.0, dapple, 0.65);
+          }
         }
 
         // Subsurface Golden-Emerald Leaf & Vine Translucency (Enhanced mode)
@@ -2831,6 +2897,21 @@ function compileShader(type: number, src: string) {
           if (vFoliage > 0.2) {
             float foamWave = smoothstep(0.45, 0.92, sin(vWorldPos.x * 3.1 + vWorldPos.z * 2.7 + vTime * 2.4) * 0.5 + 0.5);
             litColor = mix(litColor, vec3(0.88, 0.96, 0.95) * max(uAmbientColor * 1.9, vec3(0.42)), vFoliage * foamWave * 0.48);
+          }
+          // River current foam streaks heading south toward the cove
+          if (vWorldPos.x > 46.0 && vWorldPos.x < 68.0 && vWorldPos.z > 50.0 && vWorldPos.z < 92.0) {
+            float streak = smoothstep(0.62, 0.95, sin(vWorldPos.z * 2.1 - vTime * 3.8 + sin(vWorldPos.x * 1.6)) * 0.5 + 0.5);
+            litColor = mix(litColor, vec3(0.86, 0.96, 0.98) * max(uAmbientColor * 1.8, vec3(0.45)), streak * 0.34);
+          }
+          // Twin Waterfall concentric splash foam rings
+          float dw1 = length(vWorldPos.xz - vec2(51.5, 51.5));
+          float dw2 = length(vWorldPos.xz - vec2(78.5, 49.5));
+          float wSplash = max(
+            smoothstep(4.2, 0.4, dw1) * smoothstep(0.35, 0.92, sin(dw1 * 4.4 - vTime * 6.5) * 0.5 + 0.5),
+            smoothstep(4.2, 0.4, dw2) * smoothstep(0.35, 0.92, sin(dw2 * 4.4 - vTime * 6.5) * 0.5 + 0.5)
+          );
+          if (wSplash > 0.01) {
+            litColor = mix(litColor, vec3(0.92, 0.98, 1.0) * max(uAmbientColor * 2.0, vec3(0.55)), wSplash * 0.72);
           }
         }
 
@@ -2924,6 +3005,13 @@ function compileShader(type: number, src: string) {
           vec2 grid = floor(dir.xz / max(0.12, dir.y) * 28.0);
           float star = hash(grid);
           if (star > 0.986) sky += vec3(0.85, 0.9, 1.0) * starVis * (0.45 + 0.55 * (star - 0.986) / 0.014);
+        }
+        // Magic Forest Night Aurora Ribbons
+        if (uNightAmount > 0.05 && dir.y > 0.05 && uRainAmount < 0.7) {
+          float aurBand = smoothstep(0.22, 0.88, sin(dir.x * 7.5 + sin(dir.z * 4.2 + uTime * 0.25) + uTime * 0.42) * 0.5 + 0.5);
+          float aurArc = smoothstep(0.05, 0.30, dir.y) * smoothstep(0.76, 0.24, dir.y);
+          vec3 aurCol = mix(vec3(0.10, 0.72, 0.52), vec3(0.42, 0.26, 0.78), 0.5 + 0.5 * sin(dir.x * 3.8 + uTime * 0.3));
+          sky += aurCol * aurBand * aurArc * uNightAmount * (1.0 - uRainAmount) * 0.42;
         }
 
         if (uUnderwater > 0.5) {
@@ -3106,9 +3194,9 @@ function compileShader(type: number, src: string) {
     // Animated Land Mobs (Sheep & Pig)
     const mobRng = mulberry32(777);
     const landMobs = [
-      { kind: "sheep", x: 49.5, z: 60.5, y: 12, yaw: 0.4, phase: 0, walkTime: 1.5, pauseTime: 0 },
-      { kind: "sheep", x: 63.5, z: 59.5, y: 12, yaw: 2.1, phase: 1.7, walkTime: 2.2, pauseTime: 0 },
-      { kind: "pig",   x: 36.5, z: 60.5, y: 12, yaw: -1.1, phase: 0.8, walkTime: 1.8, pauseTime: 0 },
+      { kind: "sheep", x: 57.5, z: 73.5, y: 12, yaw: 0.4, phase: 0, walkTime: 1.5, pauseTime: 0 },
+      { kind: "sheep", x: 75.5, z: 71.5, y: 12, yaw: 2.1, phase: 1.7, walkTime: 2.2, pauseTime: 0 },
+      { kind: "pig",   x: 43.5, z: 71.5, y: 12, yaw: -1.1, phase: 0.8, walkTime: 1.8, pauseTime: 0 },
     ];
     for (const m of landMobs) {
       let sy = getSurfaceY(m.x, m.z);
@@ -3153,7 +3241,7 @@ function compileShader(type: number, src: string) {
         const curBlock = getB(Math.floor(nx), ny - 1, Math.floor(nz));
         const aboveBlock = getB(Math.floor(nx), ny, Math.floor(nz));
         const valid =
-          nx > 22 && nx < 82 && nz > 42 && nz < 74 &&
+          nx > 22 && nx < 106 && nz > 52 && nz < 90 &&
           (curBlock === B.GRASS || curBlock === B.MOSS || curBlock === B.PODZOL || curBlock === B.SAND || curBlock === B.OAK_PLANKS) &&
           aboveBlock !== B.WATER && Math.abs(ny - m.y) <= 1.05;
 
@@ -3169,26 +3257,35 @@ function compileShader(type: number, src: string) {
       }
     }
 
-    // Underwater Fish & Squid across front cove & lagoon
+    // Underwater Fish & Squid across wider southern crescent beach & lagoon
     const swimmers = [
-      { kind: "fish", cx: 51, cz: 78, r: 4.0, y: 6.8, speed: 0.55, phase: 0.0 },
-      { kind: "fish", cx: 56, cz: 76, r: 3.4, y: 6.4, speed: -0.68, phase: 1.8 },
-      { kind: "fish", cx: 43, cz: 49, r: 2.2, y: 7.0, speed: 0.65, phase: 3.1 },
-      { kind: "fish", cx: 62, cz: 78, r: 3.2, y: 6.8, speed: 0.72, phase: 4.2 },
-      { kind: "squid", cx: 46, cz: 80, r: 3.6, y: 5.8, speed: 0.28, phase: 0.7 },
-      { kind: "squid", cx: 65, cz: 77, r: 3.2, y: 5.6, speed: -0.25, phase: 2.6 },
+      { kind: "fish", cx: 63, cz: 96, r: 4.5, y: 6.8, speed: 0.55, phase: 0.0 },
+      { kind: "fish", cx: 69, cz: 94, r: 3.6, y: 6.4, speed: -0.68, phase: 1.8 },
+      { kind: "fish", cx: 52, cz: 56, r: 2.2, y: 7.0, speed: 0.65, phase: 3.1 },
+      { kind: "fish", cx: 75, cz: 95, r: 3.4, y: 6.8, speed: 0.72, phase: 4.2 },
+      { kind: "squid", cx: 56, cz: 97, r: 3.8, y: 5.8, speed: 0.28, phase: 0.7 },
+      { kind: "squid", cx: 79, cz: 94, r: 3.4, y: 5.6, speed: -0.25, phase: 2.6 },
     ];
 
-    // Soaring Island Birds (circling forest, waterfalls, beach & mountains)
+    // Soaring Island Birds (circling widened beach, dense forest, waterfalls & mountains)
     const birds = [
-      { cx: 52, cy: 27, cz: 48, rx: 16, rz: 12, speed: 0.45, phase: 0.0 },
-      { cx: 52, cy: 29, cz: 45, rx: 19, rz: 14, speed: 0.41, phase: 0.7 },
-      { cx: 44, cy: 23, cz: 54, rx: 11, rz: 9,  speed: -0.52, phase: 1.9 },
-      { cx: 64, cy: 24, cz: 56, rx: 12, rz: 10, speed: 0.48, phase: 2.8 },
-      { cx: 52, cy: 17, cz: 75, rx: 14, rz: 8,  speed: 0.58, phase: 3.7 },
-      { cx: 36, cy: 26, cz: 40, rx: 9,  rz: 8,  speed: -0.50, phase: 4.4 },
-      { cx: 70, cy: 25, cz: 42, rx: 10, rz: 9,  speed: 0.46, phase: 5.1 },
+      { cx: 64, cy: 30, cz: 58, rx: 24, rz: 18, speed: 0.44, phase: 0.0 },
+      { cx: 64, cy: 32, cz: 54, rx: 27, rz: 20, speed: 0.40, phase: 0.7 },
+      { cx: 48, cy: 24, cz: 62, rx: 14, rz: 11, speed: -0.52, phase: 1.9 },
+      { cx: 80, cy: 25, cz: 64, rx: 15, rz: 12, speed: 0.48, phase: 2.8 },
+      { cx: 64, cy: 18, cz: 92, rx: 18, rz: 9,  speed: 0.58, phase: 3.7 },
+      { cx: 40, cy: 27, cz: 46, rx: 12, rz: 10, speed: -0.50, phase: 4.4 },
+      { cx: 88, cy: 26, cz: 48, rx: 13, rz: 10, speed: 0.46, phase: 5.1 },
     ];
+
+    // Friendly Explorer NPCs with glowing lanterns beside each landmark
+    const npcs = [
+      { x: 35.5, z: 68.5, yaw: 0.55, phase: 0.2 },
+      { x: 36.2, z: 44.5, yaw: -0.8, phase: 1.4 },
+      { x: 66.0, z: 67.5, yaw: -0.3, phase: 2.5 },
+      { x: 84.5, z: 67.5, yaw: -0.9, phase: 3.7 },
+      { x: 88.2, z: 78.2, yaw: 0.65, phase: 4.9 },
+    ].map((n) => ({ ...n, y: getSurfaceY(n.x, n.z) }));
 
     // Bees buzzing near meadow flowers
     const beeAnchors = flowerPositions.length ? flowerPositions.slice(0, 4) : [[52.5, 13.2, 57.5], [64.5, 13.5, 58.5], [48.5, 14.5, 55.5]];
@@ -3225,9 +3322,9 @@ function compileShader(type: number, src: string) {
       ];
       for (let i = 0; i < count; i++) {
         fireworks.push({
-          x: 41 + Math.random() * 22,
-          y: 35,
-          z: 29.0 + Math.random() * 4,
+          x: 50 + Math.random() * 28,
+          y: 37,
+          z: 32.0 + Math.random() * 4,
           vy: 12 + Math.random() * 4,
           color: palette[Math.floor(Math.random() * palette.length)],
           fuse: 0.72 + Math.random() * 0.35,
@@ -3354,14 +3451,14 @@ function compileShader(type: number, src: string) {
     
 
   const camPresets: Record<CamPresetKey, { yaw: number; pitch: number; dist: number; target: [number, number, number] }> = {
-    overview: { yaw: 0.05, pitch: 0.33, dist: 64, target: [52.0, 17.5, 52.0] },
-    sign:     { yaw: 0.04, pitch: 0.16, dist: 38, target: [52.0, 31.0, 34.0] },
-    cove:     { yaw: 0.35, pitch: 0.30, dist: 24, target: [52.0, 10.5, 75.0] },
-    cave:     { yaw: 0.72, pitch: 0.28, dist: 21, target: [74.0, 12.0, 64.5] },
-    tower:    { yaw: 2.35, pitch: 0.28, dist: 23, target: [30.0, 23.0, 39.0] },
-    portal:   { yaw: -2.20, pitch: 0.30, dist: 20, target: [29.5, 13.5, 55.5] },
-    farm:     { yaw: 0.65, pitch: 0.34, dist: 22, target: [68.5, 13.5, 56.5] },
-    camp:     { yaw: 0.42, pitch: 0.32, dist: 21, target: [54.5, 13.5, 55.5] },
+    overview: { yaw: 0.05, pitch: 0.33, dist: 76, target: [64.0, 19.0, 62.0] },
+    sign:     { yaw: 0.04, pitch: 0.14, dist: 40, target: [64.0, 34.5, 35.5] },
+    cove:     { yaw: 0.32, pitch: 0.30, dist: 26, target: [64.0, 10.5, 92.0] },
+    cave:     { yaw: 0.72, pitch: 0.28, dist: 22, target: [90.0, 12.0, 77.0] },
+    tower:    { yaw: 2.35, pitch: 0.28, dist: 24, target: [34.0, 25.0, 44.0] },
+    portal:   { yaw: -2.20, pitch: 0.30, dist: 21, target: [33.5, 13.5, 66.5] },
+    farm:     { yaw: 0.65, pitch: 0.34, dist: 23, target: [82.5, 13.5, 66.5] },
+    camp:     { yaw: 0.42, pitch: 0.32, dist: 22, target: [64.0, 13.5, 66.5] },
   };
 
   const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
@@ -3370,12 +3467,13 @@ function compileShader(type: number, src: string) {
   const camGoal = { ...camPresets.overview, target: [...camPresets.overview.target] as [number, number, number] };
   let rainBlend = 0;
   let cycleAngle = 0.9;
+  let tourTime = 0;
 
-  const player = { x: 52.0, y: 10.1, z: 81.5, vy: 0, yaw: 3.1416, pitch: 0.14, onGround: false };
+  const player = { x: 63.5, y: 10.1, z: 100.5, vy: 0, yaw: 3.1416, pitch: 0.14, onGround: false };
 
   function resetPlayerForWalk() {
-    player.x = 52.0;
-    player.z = 81.5;
+    player.x = 63.5;
+    player.z = 100.5;
     player.y = getSurfaceY(player.x, player.z) + 0.1;
     player.vy = 0;
     player.yaw = 3.1416;
@@ -3385,6 +3483,7 @@ function compileShader(type: number, src: string) {
   }
 
   function applyPreset(name: CamPresetKey) {
+    tourTime = 0;
     const p = camPresets[name];
     camGoal.yaw = p.yaw;
     camGoal.pitch = p.pitch;
@@ -3394,6 +3493,7 @@ function compileShader(type: number, src: string) {
 
   callbacks.onRegisterActions({
     enterWorld: () => {
+      tourTime = 0;
       // Begin orbiting immediately from right in front of the HACKTONIX sign out into full island view
       const s = camPresets.sign;
       cam.yaw = s.yaw;
@@ -3403,6 +3503,7 @@ function compileShader(type: number, src: string) {
       applyPreset("overview");
     },
     returnToHero: () => {
+      tourTime = 0;
       const s = camPresets.sign;
       cam.yaw = s.yaw;
       cam.pitch = s.pitch;
@@ -3417,6 +3518,9 @@ function compileShader(type: number, src: string) {
       else keys.delete(code);
     },
     launchFireworks,
+    startTour: () => {
+      tourTime = 14.0;
+    },
   });
 
   const keys = new Set<string>();
@@ -3431,6 +3535,7 @@ function compileShader(type: number, src: string) {
     if (activeTag === "INPUT" || activeTag === "SELECT" || activeTag === "TEXTAREA") return;
 
     if (e.code === "KeyF") {
+      tourTime = 0;
       const nextWalk = !st.walkMode;
       if (nextWalk) resetPlayerForWalk();
       callbacks.onToggleWalk(nextWalk);
@@ -3440,6 +3545,10 @@ function compileShader(type: number, src: string) {
       e.preventDefault();
     } else if (e.code === "Space" && !st.walkMode) {
       callbacks.onToggleAutoOrbit(!st.autoOrbit);
+      e.preventDefault();
+    } else if (/^Digit[1-5]$/.test(e.code)) {
+      tourTime = 0;
+      callbacks.onSelectLandmarkIdx(Number(e.code.slice(5)) - 1);
       e.preventDefault();
     } else {
       if (e.code === "Space") e.preventDefault();
@@ -3457,6 +3566,7 @@ function compileShader(type: number, src: string) {
   let hoverEdgeTurn = 0;
   const onContextMenu = (e: MouseEvent) => e.preventDefault();
   const onMouseDown = (e: MouseEvent) => {
+    tourTime = 0;
     dragMode = stateRef.current.walkMode ? "look" : (e.button === 2 || e.shiftKey ? "pan" : "orbit");
     lastMX = e.clientX;
     lastMY = e.clientY;
@@ -3483,8 +3593,9 @@ function compileShader(type: number, src: string) {
       lastMX = e.clientX;
       lastMY = e.clientY;
       if (Math.abs(dx) < 120 && Math.abs(dy) < 120) {
-        player.yaw -= dx * 0.0045;
-        player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch - dy * 0.0040));
+        const sens = Math.max(0.4, Math.min(2.4, st.lookSens || 1.0));
+        player.yaw -= dx * 0.0045 * sens;
+        player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch - dy * 0.0040 * sens));
       }
       const edgeW = 48;
       if (e.clientX < edgeW) hoverEdgeTurn = (1 - e.clientX / edgeW) * 1.65;
@@ -3510,14 +3621,16 @@ function compileShader(type: number, src: string) {
     }
   };
   const onWheel = (e: WheelEvent) => {
+    tourTime = 0;
     if (!stateRef.current.walkMode) {
-      camGoal.dist = Math.max(5, Math.min(115, camGoal.dist * (1 + e.deltaY * 0.001)));
+      camGoal.dist = Math.max(5, Math.min(125, camGoal.dist * (1 + e.deltaY * 0.001)));
     }
     e.preventDefault();
   };
 
   let lastTouchDist = 0;
   const onTouchStart = (e: TouchEvent) => {
+    tourTime = 0;
     if (e.touches.length === 1) {
       dragMode = stateRef.current.walkMode ? "look" : "orbit";
       lastMX = e.touches[0].clientX;
@@ -3537,8 +3650,9 @@ function compileShader(type: number, src: string) {
       lastMX = e.touches[0].clientX;
       lastMY = e.touches[0].clientY;
       if (stateRef.current.walkMode) {
-        player.yaw -= dx * 0.006;
-        player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch - dy * 0.006));
+        const sens = Math.max(0.4, Math.min(2.4, stateRef.current.lookSens || 1.0));
+        player.yaw -= dx * 0.006 * sens;
+        player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch - dy * 0.006 * sens));
       } else {
         camGoal.yaw -= dx * 0.008;
         camGoal.pitch = Math.max(-0.5, Math.min(1.42, camGoal.pitch + dy * 0.008));
@@ -3575,6 +3689,7 @@ function compileShader(type: number, src: string) {
   }
 
   let wasInWater = false;
+  let stepAccum = 0;
   function updatePlayer(dt: number) {
     if (hoverEdgeTurn !== 0) player.yaw += hoverEdgeTurn * dt;
     const inWater = getB(Math.floor(player.x), Math.floor(player.y + 0.5), Math.floor(player.z)) === B.WATER;
@@ -3629,6 +3744,21 @@ function compileShader(type: number, src: string) {
     } else {
       player.y = Math.max(1.5, nextY);
       player.onGround = false;
+    }
+    if (mLen > 0.001 && player.onGround && !inWater) {
+      stepAccum += moveSpeed * dt;
+      if (stepAccum >= 1.75) {
+        stepAccum = 0;
+        const under = getB(Math.floor(player.x), Math.floor(player.y - 0.35), Math.floor(player.z));
+        const surf: "grass" | "sand" | "wood" | "stone" =
+          under === B.SAND || under === B.SANDSTONE ? "sand"
+          : under === B.OAK_PLANKS || under === B.OAK_LOG ? "wood"
+          : under === B.STONE || under === B.COBBLESTONE || under === B.STONE_BRICKS || under === B.DEEPSLATE_BRICKS ? "stone"
+          : "grass";
+        sfx.step(surf);
+      }
+    } else {
+      stepAccum = 0.9;
     }
   }
 
@@ -3754,9 +3884,22 @@ function compileShader(type: number, src: string) {
     const drawPart = (b: UploadedBatch[], m: Float32Array<ArrayBufferLike>) => drawBatches(b, [0, 0, 0], m as Float32Array<ArrayBuffer>);
 
     const bobY = WATER_LEVEL + 0.72 + Math.sin(t * 2.1) * 0.055;
-    drawPart(meshes.boat, mat4Transform(54.2, bobY, 79.5, Math.sin(t * 1.7) * 0.04, 0.15, Math.cos(t * 1.4) * 0.045));
+    drawPart(meshes.boat, mat4Transform(66.5, bobY, 98.5, Math.sin(t * 1.7) * 0.04, 0.15, Math.cos(t * 1.4) * 0.045));
     const galY = WATER_LEVEL + 0.72 + Math.sin(t * 1.4 + 1.0) * 0.08;
-    drawPart(meshes.galleon, mat4Transform(31.0, galY, 77.5, Math.sin(t * 1.1) * 0.025, -0.55 + Math.sin(t * 0.5) * 0.04, Math.cos(t * 0.9) * 0.03));
+    drawPart(meshes.galleon, mat4Transform(36.0, galY, 95.0, Math.sin(t * 1.1) * 0.025, -0.55 + Math.sin(t * 0.5) * 0.04, Math.cos(t * 0.9) * 0.03));
+
+    for (const npc of npcs) {
+      const lookYaw = npc.yaw + Math.sin(t * 0.8 + npc.phase) * 0.32;
+      const bodyMat = mat4Transform(npc.x, npc.y, npc.z, 0, npc.yaw, 0);
+      drawPart(meshes.npcParts.legs, bodyMat);
+      drawPart(meshes.npcParts.body, bodyMat);
+      drawPart(meshes.npcParts.head, mat4Mul(bodyMat, mat4Transform(0, 1.12, 0, Math.sin(t * 1.4 + npc.phase) * 0.06, lookYaw - npc.yaw, 0)));
+      const armWave = Math.sin(t * 1.9 + npc.phase) * 0.14;
+      drawPart(meshes.npcParts.arm, mat4Mul(bodyMat, mat4Transform(-0.30, 1.04, 0, armWave, 0, 0.08)));
+      const rArmMat = mat4Mul(bodyMat, mat4Transform(0.30, 1.04, 0, -0.45 + Math.sin(t * 1.5 + npc.phase) * 0.08, 0, -0.06));
+      drawPart(meshes.npcParts.arm, rArmMat);
+      drawPart(meshes.npcParts.lantern, mat4Mul(rArmMat, mat4Transform(0, -0.46, 0.08, 0.45, 0, 0)));
+    }
 
     for (const m of landMobs) {
       const parts = m.kind === "sheep" ? meshes.sheepParts : meshes.pigParts;
@@ -3850,6 +3993,7 @@ function compileShader(type: number, src: string) {
   let rafId = 0;
   let lastTime = performance.now();
   let lastNearId: LandmarkId | null = null;
+  let ambientAccum = 0;
 
   function frame(now: number) {
     rafId = requestAnimationFrame(frame);
@@ -3861,8 +4005,17 @@ function compileShader(type: number, src: string) {
     const dt = Math.min(0.05, rawDt);
     lastTime = now;
 
-    // Runtime FPS Monitor: only enable Enhanced graphics if device sustains high FPS
-    if (rawDt > 0 && rawDt < 0.25) {
+    const stNow = stateRef.current;
+    // Graphics Preference override or Runtime FPS Monitor
+    if (stNow.gfxPref === "high" && qualityLevel !== 1) {
+      qualityLevel = 1;
+      resize();
+      callbacks.onQualityChange?.("enhanced");
+    } else if (stNow.gfxPref === "fast" && qualityLevel !== 0) {
+      qualityLevel = 0;
+      resize();
+      callbacks.onQualityChange?.("balanced");
+    } else if (stNow.gfxPref === "auto" && rawDt > 0 && rawDt < 0.25) {
       fpsFrames++;
       fpsAccum += rawDt;
       if (downgradeCooldown > 0) downgradeCooldown -= rawDt;
@@ -3884,7 +4037,7 @@ function compileShader(type: number, src: string) {
       }
     }
     const t = now / 1000;
-    const st = stateRef.current;
+    const st = stNow;
 
     updateLandMobs(dt, t);
     updateParticles(dt);
@@ -3909,7 +4062,29 @@ function compileShader(type: number, src: string) {
         if (keys.has("KeyD") || keys.has("ArrowRight")) { camGoal.target[0] += rx * panSpeed; camGoal.target[2] += rz * panSpeed; }
         if (keys.has("KeyA") || keys.has("ArrowLeft"))  { camGoal.target[0] -= rx * panSpeed; camGoal.target[2] -= rz * panSpeed; }
       }
-      if (st.autoOrbit && !dragMode) {
+      if (tourTime > 0 && st.siteMode === "world") {
+        tourTime = Math.max(0, tourTime - dt);
+        const prog = 1 - tourTime / 14.0;
+        const wps = [
+          { yaw: 0.25, pitch: 0.26, dist: 34, target: [64.0, 12.0, 92.0] },
+          { yaw: -0.35, pitch: 0.28, dist: 28, target: [64.0, 15.0, 68.0] },
+          { yaw: 0.38, pitch: 0.22, dist: 29, target: [52.0, 20.0, 52.0] },
+          { yaw: 0.05, pitch: 0.14, dist: 42, target: [64.0, 34.5, 35.5] },
+        ];
+        const seg = Math.min(wps.length - 2, Math.floor(prog * (wps.length - 1)));
+        const u = Math.max(0, Math.min(1, prog * (wps.length - 1) - seg));
+        const su = u * u * (3 - 2 * u);
+        const A = wps[seg], Bw = wps[seg + 1];
+        camGoal.yaw = A.yaw + (Bw.yaw - A.yaw) * su;
+        camGoal.pitch = A.pitch + (Bw.pitch - A.pitch) * su;
+        camGoal.dist = A.dist + (Bw.dist - A.dist) * su;
+        camGoal.target = [
+          A.target[0] + (Bw.target[0] - A.target[0]) * su,
+          A.target[1] + (Bw.target[1] - A.target[1]) * su,
+          A.target[2] + (Bw.target[2] - A.target[2]) * su,
+        ];
+        if (tourTime === 0) applyPreset("overview");
+      } else if (st.autoOrbit && !dragMode) {
         camGoal.yaw += dt * 0.14;
       }
 
@@ -3935,6 +4110,21 @@ function compileShader(type: number, src: string) {
     const projView = mat4Mul(proj, view);
     const invProjView = mat4Invert(projView);
     const atm = getAtmosphere(t, dt);
+
+    // Zone-aware 0 KB Ambient Soundscape pulse (waves, waterfalls, forest, portal)
+    if (st.siteMode === "world") {
+      ambientAccum += dt;
+      if (ambientAccum >= 2.2) {
+        ambientAccum = -Math.random() * 0.9;
+        const ax = st.walkMode ? player.x : cam.target[0];
+        const az = st.walkMode ? player.z : cam.target[2];
+        const nearWaterfall = waterfallPositions.some(([wx, , wz]) => Math.hypot(ax - wx, az - wz) < 16);
+        const nearPortal = portalPositions.some(([px, , pz]) => Math.hypot(ax - px, az - pz) < 11);
+        const zone: "ocean" | "forest" | "waterfall" | "portal" =
+          nearWaterfall ? "waterfall" : nearPortal ? "portal" : (az > 50 && az < 84 ? "forest" : "ocean");
+        sfx.ambientPulse(zone, atm.nightT > 0.45);
+      }
+    }
 
     // Project 3D landmark floating nametags directly onto DOM (zero React re-renders)
     if (st.siteMode === "world") {
@@ -4131,6 +4321,9 @@ export default function MinecraftIsland({
   const [soundOn, setSoundOn] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [gfxTier, setGfxTier] = useState<"enhanced" | "balanced">("balanced");
+  const [gfxPref, setGfxPref] = useState<"auto" | "high" | "fast">("auto");
+  const [lookSens, setLookSens] = useState(1.0);
+  const [savedPass, setSavedPass] = useState<string | null>(null);
   const [activeLandmark, setActiveLandmark] = useState<LandmarkId | null>(null);
   const [nearLandmark, setNearLandmark] = useState<LandmarkId | null>(null);
   const nearLandmarkRef = useRef<LandmarkId | null>(null);
@@ -4153,17 +4346,25 @@ export default function MinecraftIsland({
     isRaining,
     autoOrbit,
     walkMode,
+    gfxPref,
+    lookSens,
   });
 
   useEffect(() => {
-    engineStateRef.current = { siteMode, timeMode, isRaining, autoOrbit, walkMode };
-  }, [siteMode, timeMode, isRaining, autoOrbit, walkMode]);
+    engineStateRef.current = { siteMode, timeMode, isRaining, autoOrbit, walkMode, gfxPref, lookSens };
+  }, [siteMode, timeMode, isRaining, autoOrbit, walkMode, gfxPref, lookSens]);
 
   const [isTouchDevice, setIsTouchDevice] = useState(false);
 
   useEffect(() => {
     const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
     setIsTouchDevice(mobile || "ontouchstart" in window || navigator.maxTouchPoints > 0);
+    try {
+      const saved = window.localStorage.getItem("hacktonix_builder_pass");
+      if (saved) setSavedPass(saved);
+    } catch {
+      // Ignore storage access errors in private browsing
+    }
   }, []);
 
   useEffect(() => {
@@ -4205,6 +4406,17 @@ export default function MinecraftIsland({
         const id = nearLandmarkRef.current;
         if (!id) return;
         const lm = LANDMARKS.find((l) => l.id === id);
+        if (lm) {
+          sfx.cardOpen();
+          setWalkMode(false);
+          setAutoOrbit(false);
+          setActivePreset(lm.preset);
+          actionsRef.current?.applyPreset(lm.preset);
+          setActiveLandmark(lm.id);
+        }
+      },
+      onSelectLandmarkIdx: (idx: number) => {
+        const lm = LANDMARKS[idx];
         if (lm) {
           sfx.cardOpen();
           setWalkMode(false);
@@ -4279,9 +4491,23 @@ export default function MinecraftIsland({
       teamSize: regTeam,
     };
     onRegister?.(payload);
+    setSavedPass(`${payload.name} • ${payload.track}`);
+    try {
+      window.localStorage.setItem("hacktonix_builder_pass", `${payload.name} • ${payload.track}`);
+    } catch {
+      // Ignore storage access errors
+    }
     setRegSubmitted(true);
     sfx.achievement();
     actionsRef.current?.launchFireworks(7);
+  };
+
+  const handleStartTour = () => {
+    sfx.click();
+    if (walkMode) setWalkMode(false);
+    setActiveLandmark(null);
+    setAutoOrbit(false);
+    actionsRef.current?.startTour();
   };
 
   const currentLandmark = activeLandmark ? LANDMARKS.find((l) => l.id === activeLandmark) || null : null;
@@ -4410,6 +4636,7 @@ export default function MinecraftIsland({
           <div>
             <h1>{title} ISLAND</h1>
             <p>Seed #1337 &bull; Voxel AO &bull; Live World</p>
+            {savedPass && <div className="pass-chip">🎟️ {savedPass}</div>}
           </div>
         </div>
 
@@ -4461,12 +4688,43 @@ export default function MinecraftIsland({
             <button type="button" className="mc-btn" onClick={() => { sfx.click(); actionsRef.current?.launchFireworks(6); }}>
               🎆 Launch Fireworks
             </button>
-            <div style={{ fontSize: 10, color: "#9db0c9", textAlign: "center", paddingTop: 2 }}>
-              Graphics: Auto ({gfxTier === "enhanced" ? "Enhanced • God Rays & Water" : "Balanced • High FPS"})
+            <div style={{ paddingTop: 4 }}>
+              <div className="settings-label" style={{ marginBottom: 4 }}>
+                Graphics ({gfxTier === "enhanced" ? "Enhanced" : "Balanced"})
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 4 }}>
+                {(["auto", "high", "fast"] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    className={`mc-btn ${gfxPref === m ? "active" : ""}`}
+                    style={{ fontSize: 10, padding: "4px 4px" }}
+                    onClick={() => { sfx.click(); setGfxPref(m); }}
+                  >
+                    {m[0].toUpperCase() + m.slice(1)}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div style={{ paddingTop: 2 }}>
+              <div className="settings-label" style={{ marginBottom: 2 }}>
+                Look Sensitivity ({lookSens.toFixed(1)}x)
+              </div>
+              <input
+                type="range"
+                min="0.5"
+                max="2.0"
+                step="0.1"
+                value={lookSens}
+                onChange={(e) => setLookSens(Number(e.target.value))}
+                className="settings-range"
+              />
             </div>
           </div>
         </div>
       </aside>
+
+      {siteMode === "world" && walkMode && !currentLandmark && <div className="walk-crosshair" />}
 
       {/* Floating 3D Landmark Nametags */}
       <div className="landmark-tags-layer">
@@ -4546,15 +4804,19 @@ export default function MinecraftIsland({
           >
             Island View
           </button>
+          <button type="button" className="mc-btn" onClick={handleStartTour} title="Guided scenic flyover across the island">
+            🎬 Tour
+          </button>
           <div className="sep" />
-          {LANDMARKS.map((lm) => (
+          {LANDMARKS.map((lm, i) => (
             <button
               key={lm.id}
               type="button"
               className={`mc-btn ${activeLandmark === lm.id ? "active" : ""}`}
               onClick={() => openLandmark(lm)}
+              title={`Shortcut: Press [${i + 1}]`}
             >
-              {lm.icon} {lm.label}
+              [{i + 1}] {lm.icon} {lm.label}
             </button>
           ))}
           <div className="sep" />
@@ -4562,9 +4824,9 @@ export default function MinecraftIsland({
         </div>
         <div className="help-strip">
           {walkMode ? (
-            <>Walk Mode: <b>Move Mouse</b> Look &bull; <b>WASD</b> Move &bull; <b>Space</b> Jump/Swim &bull; <b>F</b> Exit</>
+            <>Walk Mode: <b>Move Mouse</b> Look &bull; <b>WASD</b> Move &bull; <b>Space</b> Jump/Swim &bull; <b>1–5</b> Cards &bull; <b>F</b> Exit</>
           ) : (
-            <>Click any glowing tag (<b>Tracks, Schedule, Prizes, Rules, Sponsors</b>) to open details &bull; Drag: Orbit &bull; F: Walk</>
+            <>Click any glowing tag or press <b>1–5</b> (<b>Tracks, Schedule, Prizes, Rules, Sponsors</b>) &bull; Drag: Orbit &bull; F: Walk</>
           )}
         </div>
       </div>
