@@ -718,7 +718,7 @@ export function buildWorldMeshes(gl: WebGLRenderingContext, wd: WorldData) {
     solidBatcher.addBox(ix - ir * 0.35, WATER_LEVEL + ih * 0.55, iz - ir * 0.35, ix + ir * 0.35, WATER_LEVEL + ih, iz + ir * 0.35, allT(TILE.PINE_LEAVES), 0.76, 0.0);
   }
 
-  const far = 260;
+  const far = 520;
   const wy = WATER_LEVEL + 0.86;
   const addSkirt = (x0: number, z0: number, x1: number, z1: number) => {
     solidBatcher.addQuad([x0, 3.0, z0], [x0, 3.0, z1], [x1, 3.0, z1], [x1, 3.0, z0], [0, 1, 0], TILE.SAND, [0.64, 0.64, 0.64, 0.64], [0, 0, 0, 0], 0, false, [0.35, 0.35, 0.65, 0.65]);

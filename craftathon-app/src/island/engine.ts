@@ -915,9 +915,9 @@ export function initMinecraftWorld(
       : Math.max(0, Math.min(1, (0.34 - sunElev) / 0.48));
     const lerp3 = (a: number[], b: number[], k: number) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 
-    // Deep indigo-violet night ambient (gently lifted so whole island reads clearly) vs airy pastel cyan-to-cream Day sky
-    let skyTop = lerp3([0.04, 0.07, 0.19], [0.28, 0.66, 0.96], dayT);
-    let skyHorizon = lerp3([0.09, 0.15, 0.31], [0.94, 0.92, 0.82], dayT);
+    // Deep indigo-violet night ambient vs airy pastel-cyan (#cde6f5) Day horizon & fog
+    let skyTop = lerp3([0.04, 0.07, 0.19], [0.24, 0.62, 0.95], dayT);
+    let skyHorizon = lerp3([0.09, 0.15, 0.31], [0.804, 0.902, 0.961], dayT);
     let fogColor = [...skyHorizon];
     let sunColor = lerp3([0.24, 0.30, 0.50], [1.10, 1.01, 0.86], dayT);
     let ambient = lerp3([0.18, 0.21, 0.36], [0.43, 0.50, 0.56], dayT);
@@ -1261,7 +1261,7 @@ export function initMinecraftWorld(
     }
 
     const underwater = eye[1] < WATER_LEVEL + 0.86 ? 1.0 : 0.0;
-    const proj = mat4Perspective((st.walkMode ? 65 : 48) * Math.PI / 180, canvas.width / Math.max(1, canvas.height), 0.2, 520);
+    const proj = mat4Perspective((st.walkMode ? 65 : 48) * Math.PI / 180, canvas.width / Math.max(1, canvas.height), 0.2, 1100);
     const view = mat4LookAt(eye, target, [0, 1, 0]);
     const projView = mat4Mul(proj, view);
     const invProjView = mat4Invert(projView);

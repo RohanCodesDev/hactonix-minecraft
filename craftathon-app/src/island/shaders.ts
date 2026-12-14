@@ -372,10 +372,10 @@ export const WORLD_FS = `
       }
     }
 
-    // Atmospheric Aurora-Mist, Valley Fog & Golden Mist Weather (dialed back for crisp Day/Sunset colors)
+    // Atmospheric Aurora-Mist, Valley Fog & Golden Mist Weather (clean, airy Day/Sunset)
     float dist = length(uCamPos - vWorldPos);
-    float fogStart = mix(mix(115.0, 88.0, uMistFocus), 3.5, uUnderwater);
-    float fogSpan = mix(mix(210.0, 165.0, uMistFocus), 28.0, uUnderwater);
+    float fogStart = mix(mix(125.0, 94.0, uMistFocus), 3.5, uUnderwater);
+    float fogSpan = mix(mix(220.0, 170.0, uMistFocus), 28.0, uUnderwater);
     float horizonFog = clamp((dist - fogStart) / fogSpan, 0.0, 1.0);
     float valleyWisp = 0.55 + 0.45 * sin(vWorldPos.x * 0.13 + vTime * 0.26) * cos(vWorldPos.z * 0.11 - vTime * 0.20);
     float valleyMist = smoothstep(16.0, 8.8, vWorldPos.y) * smoothstep(28.0, 84.0, dist) * valleyWisp * (0.045 + 0.055 * uMistFocus) * (1.0 - uUnderwater);
@@ -388,34 +388,35 @@ export const WORLD_FS = `
     float goldenMistAmt = uGoldenMist * clamp(gCove, 0.0, 1.0) * smoothstep(15.5, 8.5, vWorldPos.y) * (0.42 + 0.35 * valleyWisp) * (1.0 - uUnderwater);
 
     float fogFactor = clamp(max(horizonFog, max(auroraVeil, max(mountainMist, valleyMist))), 0.0, 1.0);
-    if (vWater > 7.5) fogFactor *= 0.25;
+    if (vWater > 7.5) fogFactor *= 0.22;
     float aurWave = 0.5 + 0.5 * sin(vWorldPos.x * 0.055 + vWorldPos.z * 0.035 + vTime * 0.32);
     vec3 aurTint = mix(vec3(0.58, 0.92, 0.88), vec3(0.84, 0.78, 0.98), aurWave);
-    vec3 mistTint = mix(vec3(0.86, 0.93, 0.98), vec3(0.92, 0.60, 0.42), uSunsetAmount);
-    vec3 baseMist = mix(uFogColor, mistTint, clamp((mountainMist + valleyMist) * 1.15, 0.0, 0.38));
+    vec3 mistTint = mix(vec3(0.804, 0.902, 0.961), vec3(0.92, 0.60, 0.42), uSunsetAmount);
+    vec3 baseMist = mix(uFogColor, mistTint, clamp((mountainMist + valleyMist) * 1.15, 0.0, 0.34));
     vec3 mistCol = mix(baseMist, mix(baseMist, aurTint, 0.45), uMistFocus * 0.42);
     vec3 fogCol = mix(mistCol, vec3(0.07, 0.26, 0.46), uUnderwater);
     if (uUnderwater < 0.5 && uSunDir.y > -0.05) {
       float sunHalo = pow(max(dot(-viewDir, normalize(uSunDir)), 0.0001), 4.0);
       float thinBeam = smoothstep(0.42, 0.95, sin(vWorldPos.x * 0.28 - vWorldPos.y * 0.44 + vTime * 0.32) * 0.5 + 0.5);
-      fogCol += uSunColor * vec3(0.20, 0.18, 0.11) * (sunHalo * (0.45 + 0.35 * uMistFocus) + thinBeam * 0.15 * uMistFocus) * (1.0 - uRainAmount * 0.75);
+      fogCol += uSunColor * vec3(0.16, 0.14, 0.09) * (sunHalo * (0.40 + 0.32 * uMistFocus) + thinBeam * 0.14 * uMistFocus) * (1.0 - uRainAmount * 0.75);
     }
 
-    vec3 finalRGB = mix(litColor, fogCol, fogFactor);
+    // ACES Filmic Tone Mapping applied to lit world surfaces BEFORE distance fog so horizon & ocean match Sky Dome 1:1
+    vec3 x = litColor * 0.90;
+    vec3 toneLit = clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+
+    vec3 finalRGB = mix(toneLit, fogCol, fogFactor);
     finalRGB = mix(finalRGB, vec3(1.0, 0.80, 0.42), clamp(goldenMistAmt, 0.0, 0.58));
 
-    float oceanExpFog = 1.0 - exp(-pow(max(0.0, dist - 88.0) / 108.0, 2.0));
-    if (vWater > 7.5) oceanExpFog *= 0.22;
+    float oceanExpFog = 1.0 - exp(-pow(max(0.0, dist - 105.0) / 145.0, 2.0));
+    if (vWater > 7.5) oceanExpFog *= 0.20;
     finalRGB = mix(finalRGB, uFogColor, clamp(oceanExpFog * (1.0 - uUnderwater), 0.0, 1.0));
     if (uUnderwater > 0.5 && vWater < 0.5) {
       finalRGB = mix(finalRGB, finalRGB * vec3(0.62, 0.84, 1.10), 0.55);
     }
 
-    // ACES Filmic Tone Mapping (keeps voxel edges crisp and prevents neon/golden hotspots from blowing out to white)
-    vec3 x = finalRGB * 0.84;
-    finalRGB = clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
-
-    float alpha = (vWater > 0.5 && vWater < 1.5) ? mix(0.68, 0.84, uNightAmount) : 1.0;
+    float waterBaseAlpha = mix(0.68, 0.84, uNightAmount);
+    float alpha = (vWater > 0.5 && vWater < 1.5) ? mix(waterBaseAlpha, 1.0, clamp(oceanExpFog * (1.0 - uUnderwater), 0.0, 1.0)) : 1.0;
     gl_FragColor = vec4(finalRGB, alpha);
   }
 `;
@@ -464,8 +465,9 @@ export const SKY_FS = `
     vec4 worldFar = uInvProjView * vec4(vScreen, 1.0, 1.0);
     vec3 dir = normalize(worldFar.xyz / worldFar.w - uCamPos);
 
-    float h = clamp(dir.y * 1.45, 0.0, 1.0);
-    vec3 sky = mix(uSkyHorizon, uSkyTop, h > 0.0001 ? pow(h, 0.72) : 0.0);
+    float h = clamp(dir.y * 1.35, 0.0, 1.0);
+    float skySmooth = h * h * (3.0 - 2.0 * h);
+    vec3 sky = mix(uSkyHorizon, uSkyTop, skySmooth);
     // Sunset 3-stop sky gradient: gold horizon (#ffb35c) -> coral mid-sky (#d96b52) -> dusk violet top (#2b244d)
     if (uSunsetAmount > 0.01) {
       float coralBand = exp(-pow((h - 0.28) / 0.22, 2.0));
@@ -581,14 +583,14 @@ export const SKY_FS = `
       sky = mix(sky, cloudCol, cMask * (0.48 - uNightAmount * 0.32));
     }
 
-    // Distant Misty Horizon Archipelago Silhouettes
-    if (dir.y > -0.005 && dir.y < 0.075) {
+    // Subtle Distant Archipelago Silhouettes (faded softly into horizon so no dark equator band forms)
+    if (dir.y > 0.002 && dir.y < 0.060) {
       float az = atan(dir.z, dir.x + 0.0001);
-      float silH = 0.034 * max(0.0, sin(az * 5.0 + 0.8) * 0.6 + cos(az * 9.0 - 0.4) * 0.4);
+      float silH = 0.026 * max(0.0, sin(az * 5.0 + 0.8) * 0.6 + cos(az * 9.0 - 0.4) * 0.4);
       if (dir.y < silH) {
-        float silFade = smoothstep(silH, 0.0, dir.y);
-        vec3 silCol = mix(uSkyHorizon, vec3(0.24, 0.32, 0.48), 0.35 + uNightAmount * 0.3);
-        sky = mix(sky, silCol, silFade * 0.55);
+        float silFade = smoothstep(silH, 0.002, dir.y) * smoothstep(0.0, 0.010, dir.y);
+        vec3 silCol = mix(uSkyHorizon, vec3(0.32, 0.46, 0.62), 0.18 + uNightAmount * 0.24);
+        sky = mix(sky, silCol, silFade * 0.42);
       }
     }
 

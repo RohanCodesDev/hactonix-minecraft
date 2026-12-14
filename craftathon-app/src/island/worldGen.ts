@@ -538,12 +538,46 @@ export function generateIsland(): WorldData {
     }
   }
 
-  // 4. Wide Beach Harbor Pier + Walkable Walkway to Sand Beach
+  // 4. Wide Beach Harbor Pier + 3-Voxel Walkable Walkway Anchored to the Sandy Beach
   const dockY = WATER_LEVEL + 1;
   for (let z = 104; z <= 123; z++) {
     for (let x = 78; x <= 81; x++) {
       setB(x, dockY, z, B.OAK_PLANKS);
       setB(x, dockY + 1, z, B.AIR);
+    }
+  }
+  // Extend a 3-voxel wide wooden walkway north from z=103 until all columns cleanly meet dry beach sand
+  for (let z = 103; z >= 88; z--) {
+    let allOnDryBeach = true;
+    for (let x = 78; x <= 80; x++) {
+      if (heightMap[z * WX + x] < dockY) { allOnDryBeach = false; break; }
+    }
+    for (let x = 78; x <= 80; x++) {
+      setB(x, dockY, z, B.OAK_PLANKS);
+      for (let ay = dockY + 1; ay <= dockY + 3; ay++) setB(x, ay, z, B.AIR);
+    }
+    if (z % 3 === 0) {
+      for (const px of [78, 80]) {
+        for (let y = 2; y <= dockY; y++) setB(px, y, z, B.OAK_LOG);
+      }
+      if (z === 99) {
+        setB(78, dockY + 1, z, B.FENCE); setB(78, dockY + 2, z, B.LANTERN);
+        lanternFlickerPositions.push([78, dockY + 2, z]);
+        setB(80, dockY + 1, z, B.FENCE); setB(80, dockY + 2, z, B.LANTERN);
+        lanternFlickerPositions.push([80, dockY + 2, z]);
+      }
+    }
+    if (allOnDryBeach) {
+      // Smooth 2-block transition onto beach sand
+      for (let tz = z - 1; tz >= z - 2; tz--) {
+        for (let x = 78; x <= 80; x++) {
+          if (heightMap[tz * WX + x] <= dockY) {
+            setB(x, dockY, tz, B.OAK_PLANKS);
+            setB(x, dockY + 1, tz, B.AIR);
+          }
+        }
+      }
+      break;
     }
   }
   for (const pz of [105, 108, 112, 115, 118, 121, 123]) {
@@ -573,11 +607,12 @@ export function generateIsland(): WorldData {
   for (const px of [83, 85]) {
     for (const pz of [107, 108]) for (let y = 2; y <= dockY; y++) setB(px, y, pz, B.OAK_LOG);
   }
-  for (let x = 86; x <= 88; x++) {
-    for (let z = 107; z <= 108; z++) {
-      for (let y = WATER_LEVEL - 1; y <= dockY; y++) setB(x, y, z, B.SAND);
-      setB(x, dockY + 1, z, B.AIR);
-      setB(x, dockY + 2, z, B.AIR);
+  for (let x = 86; x <= 90; x++) {
+    for (let z = 101; z <= 109; z++) {
+      const targetTop = z <= 107 ? dockY : WATER_LEVEL;
+      for (let y = WATER_LEVEL - 2; y <= targetTop; y++) setB(x, y, z, B.SAND);
+      setB(x, targetTop + 1, z, B.AIR);
+      setB(x, targetTop + 2, z, B.AIR);
     }
   }
 
