@@ -2023,6 +2023,27 @@ function mulberry32(seed: number) {
       setB(82, dockY, 111, B.SAND); setB(82, dockY + 1, 111, B.OAK_PLANKS); setB(82, dockY + 2, 111, B.LANTERN);
       lanternFlickerPositions.push([82, dockY + 2, 111]);
 
+      // Narrow walkable wooden walkway connecting the pier (x=81) across the water onto the sandy beach (x=86..88, z=107..108)
+      for (let x = 82; x <= 85; x++) {
+        for (let z = 107; z <= 108; z++) {
+          setB(x, dockY, z, B.OAK_PLANKS);
+          setB(x, dockY + 1, z, B.AIR);
+          setB(x, dockY + 2, z, B.AIR);
+        }
+      }
+      for (const px of [83, 85]) {
+        for (const pz of [107, 108]) {
+          for (let y = 2; y <= dockY; y++) setB(px, y, pz, B.OAK_LOG);
+        }
+      }
+      for (let x = 86; x <= 88; x++) {
+        for (let z = 107; z <= 108; z++) {
+          for (let y = WATER_LEVEL - 1; y <= dockY; y++) setB(x, y, z, B.SAND);
+          setB(x, dockY + 1, z, B.AIR);
+          setB(x, dockY + 2, z, B.AIR);
+        }
+      }
+
       // Beach Campfire by the Pier + Second Beach Campfire on Right Eastern Shore
       setB(86, dockY, 109, B.SAND);
       setB(86, dockY + 1, 109, B.CAMPFIRE); campfirePositions.push([86, dockY + 1, 109]);
@@ -2892,14 +2913,15 @@ class MeshBatcher {
             };
             const isOpaqueFull = (bx: number, by: number, bz: number) => isOpaque(getB(bx, by, bz)) && blockTopOffset(bx, by, bz) >= 0.99;
             const topOffset = blockTopOffset(x, y, z);
+            const blockAO = (v: number) => (id === B.SAND ? 0.84 + 0.16 * v : v);
 
             if (!isOpaque(getB(x, y + 1, z))) {
               const l = id === B.GLOWSTONE ? 1.0 : sampleLight(x, y + 1, z);
               const ny = y + 1;
-              const ao0 = vertexAO(occludesAO(x - 1, ny, z), occludesAO(x, ny, z - 1), occludesAO(x - 1, ny, z - 1));
-              const ao1 = vertexAO(occludesAO(x - 1, ny, z), occludesAO(x, ny, z + 1), occludesAO(x - 1, ny, z + 1));
-              const ao2 = vertexAO(occludesAO(x + 1, ny, z), occludesAO(x, ny, z + 1), occludesAO(x + 1, ny, z + 1));
-              const ao3 = vertexAO(occludesAO(x + 1, ny, z), occludesAO(x, ny, z - 1), occludesAO(x + 1, ny, z - 1));
+              const ao0 = blockAO(vertexAO(occludesAO(x - 1, ny, z), occludesAO(x, ny, z - 1), occludesAO(x - 1, ny, z - 1)));
+              const ao1 = blockAO(vertexAO(occludesAO(x - 1, ny, z), occludesAO(x, ny, z + 1), occludesAO(x - 1, ny, z + 1)));
+              const ao2 = blockAO(vertexAO(occludesAO(x + 1, ny, z), occludesAO(x, ny, z + 1), occludesAO(x + 1, ny, z + 1)));
+              const ao3 = blockAO(vertexAO(occludesAO(x + 1, ny, z), occludesAO(x, ny, z - 1), occludesAO(x + 1, ny, z - 1)));
               solidBatcher.addQuad(
                 [x, y + topOffset, z], [x, y + topOffset, z + 1], [x + 1, y + topOffset, z + 1], [x + 1, y + topOffset, z],
                 [0, 1, 0], tex[0], [ao0, ao1, ao2, ao3], [l, l, l, l], 0, ao0 + ao2 < ao1 + ao3, null, wf
@@ -2918,11 +2940,11 @@ class MeshBatcher {
             if ((z < WZ - 1 || y > 2) && !isOpaqueFull(x, y, z + 1)) {
               const l = id === B.GLOWSTONE ? 1.0 : sampleLight(x, y, z + 1);
               const nz = z + 1;
-              const m = 0.84;
-              const ao0 = vertexAO(occludesAO(x - 1, y, nz), occludesAO(x, y + 1, nz), occludesAO(x - 1, y + 1, nz)) * m;
-              const ao1 = vertexAO(occludesAO(x - 1, y, nz), occludesAO(x, y - 1, nz), occludesAO(x - 1, y - 1, nz)) * m;
-              const ao2 = vertexAO(occludesAO(x + 1, y, nz), occludesAO(x, y - 1, nz), occludesAO(x + 1, y - 1, nz)) * m;
-              const ao3 = vertexAO(occludesAO(x + 1, y, nz), occludesAO(x, y + 1, nz), occludesAO(x + 1, y + 1, nz)) * m;
+              const m = id === B.SAND ? 0.90 : 0.84;
+              const ao0 = blockAO(vertexAO(occludesAO(x - 1, y, nz), occludesAO(x, y + 1, nz), occludesAO(x - 1, y + 1, nz))) * m;
+              const ao1 = blockAO(vertexAO(occludesAO(x - 1, y, nz), occludesAO(x, y - 1, nz), occludesAO(x - 1, y - 1, nz))) * m;
+              const ao2 = blockAO(vertexAO(occludesAO(x + 1, y, nz), occludesAO(x, y - 1, nz), occludesAO(x + 1, y - 1, nz))) * m;
+              const ao3 = blockAO(vertexAO(occludesAO(x + 1, y, nz), occludesAO(x, y + 1, nz), occludesAO(x + 1, y + 1, nz))) * m;
               solidBatcher.addQuad(
                 [x, y + topOffset, z + 1], [x, y, z + 1], [x + 1, y, z + 1], [x + 1, y + topOffset, z + 1],
                 [0, 0, 1], tex[2], [ao0, ao1, ao2, ao3], [l, l, l, l], 0, ao0 + ao2 < ao1 + ao3, null, wf
@@ -2932,11 +2954,11 @@ class MeshBatcher {
             if ((z > 0 || y > 2) && !isOpaqueFull(x, y, z - 1)) {
               const l = id === B.GLOWSTONE ? 1.0 : sampleLight(x, y, z - 1);
               const nz = z - 1;
-              const m = 0.84;
-              const ao0 = vertexAO(occludesAO(x + 1, y, nz), occludesAO(x, y + 1, nz), occludesAO(x + 1, y + 1, nz)) * m;
-              const ao1 = vertexAO(occludesAO(x + 1, y, nz), occludesAO(x, y - 1, nz), occludesAO(x + 1, y - 1, nz)) * m;
-              const ao2 = vertexAO(occludesAO(x - 1, y, nz), occludesAO(x, y - 1, nz), occludesAO(x - 1, y - 1, nz)) * m;
-              const ao3 = vertexAO(occludesAO(x - 1, y, nz), occludesAO(x, y + 1, nz), occludesAO(x - 1, y + 1, nz)) * m;
+              const m = id === B.SAND ? 0.90 : 0.84;
+              const ao0 = blockAO(vertexAO(occludesAO(x + 1, y, nz), occludesAO(x, y + 1, nz), occludesAO(x + 1, y + 1, nz))) * m;
+              const ao1 = blockAO(vertexAO(occludesAO(x + 1, y, nz), occludesAO(x, y - 1, nz), occludesAO(x + 1, y - 1, nz))) * m;
+              const ao2 = blockAO(vertexAO(occludesAO(x - 1, y, nz), occludesAO(x, y - 1, nz), occludesAO(x - 1, y - 1, nz))) * m;
+              const ao3 = blockAO(vertexAO(occludesAO(x - 1, y, nz), occludesAO(x, y + 1, nz), occludesAO(x - 1, y + 1, nz))) * m;
               solidBatcher.addQuad(
                 [x + 1, y + topOffset, z], [x + 1, y, z], [x, y, z], [x, y + topOffset, z],
                 [0, 0, -1], tex[3], [ao0, ao1, ao2, ao3], [l, l, l, l], 0, ao0 + ao2 < ao1 + ao3, null, wf
@@ -2946,11 +2968,11 @@ class MeshBatcher {
             if ((x < WX - 1 || y > 2) && !isOpaqueFull(x + 1, y, z)) {
               const l = id === B.GLOWSTONE ? 1.0 : sampleLight(x + 1, y, z);
               const nx = x + 1;
-              const m = 0.70;
-              const ao0 = vertexAO(occludesAO(nx, y, z + 1), occludesAO(nx, y + 1, z), occludesAO(nx, y + 1, z + 1)) * m;
-              const ao1 = vertexAO(occludesAO(nx, y, z + 1), occludesAO(nx, y - 1, z), occludesAO(nx, y - 1, z + 1)) * m;
-              const ao2 = vertexAO(occludesAO(nx, y, z - 1), occludesAO(nx, y - 1, z), occludesAO(nx, y - 1, z - 1)) * m;
-              const ao3 = vertexAO(occludesAO(nx, y, z - 1), occludesAO(nx, y + 1, z), occludesAO(nx, y + 1, z - 1)) * m;
+              const m = id === B.SAND ? 0.82 : 0.70;
+              const ao0 = blockAO(vertexAO(occludesAO(nx, y, z + 1), occludesAO(nx, y + 1, z), occludesAO(nx, y + 1, z + 1))) * m;
+              const ao1 = blockAO(vertexAO(occludesAO(nx, y, z + 1), occludesAO(nx, y - 1, z), occludesAO(nx, y - 1, z + 1))) * m;
+              const ao2 = blockAO(vertexAO(occludesAO(nx, y, z - 1), occludesAO(nx, y - 1, z), occludesAO(nx, y - 1, z - 1))) * m;
+              const ao3 = blockAO(vertexAO(occludesAO(nx, y, z - 1), occludesAO(nx, y + 1, z), occludesAO(nx, y + 1, z - 1))) * m;
               solidBatcher.addQuad(
                 [x + 1, y + topOffset, z + 1], [x + 1, y, z + 1], [x + 1, y, z], [x + 1, y + topOffset, z],
                 [1, 0, 0], tex[4], [ao0, ao1, ao2, ao3], [l, l, l, l], 0, ao0 + ao2 < ao1 + ao3, null, wf
@@ -2960,11 +2982,11 @@ class MeshBatcher {
             if ((x > 0 || y > 2) && !isOpaqueFull(x - 1, y, z)) {
               const l = id === B.GLOWSTONE ? 1.0 : sampleLight(x - 1, y, z);
               const nx = x - 1;
-              const m = 0.70;
-              const ao0 = vertexAO(occludesAO(nx, y, z - 1), occludesAO(nx, y + 1, z), occludesAO(nx, y + 1, z - 1)) * m;
-              const ao1 = vertexAO(occludesAO(nx, y, z - 1), occludesAO(nx, y - 1, z), occludesAO(nx, y - 1, z - 1)) * m;
-              const ao2 = vertexAO(occludesAO(nx, y, z + 1), occludesAO(nx, y - 1, z), occludesAO(nx, y - 1, z + 1)) * m;
-              const ao3 = vertexAO(occludesAO(nx, y, z + 1), occludesAO(nx, y + 1, z), occludesAO(nx, y + 1, z + 1)) * m;
+              const m = id === B.SAND ? 0.82 : 0.70;
+              const ao0 = blockAO(vertexAO(occludesAO(nx, y, z - 1), occludesAO(nx, y + 1, z), occludesAO(nx, y + 1, z - 1))) * m;
+              const ao1 = blockAO(vertexAO(occludesAO(nx, y, z - 1), occludesAO(nx, y - 1, z), occludesAO(nx, y - 1, z - 1))) * m;
+              const ao2 = blockAO(vertexAO(occludesAO(nx, y, z + 1), occludesAO(nx, y - 1, z), occludesAO(nx, y - 1, z + 1))) * m;
+              const ao3 = blockAO(vertexAO(occludesAO(nx, y, z + 1), occludesAO(nx, y + 1, z), occludesAO(nx, y + 1, z + 1))) * m;
               solidBatcher.addQuad(
                 [x, y + topOffset, z], [x, y, z], [x, y, z + 1], [x, y + topOffset, z + 1],
                 [-1, 0, 0], tex[5], [ao0, ao1, ao2, ao3], [l, l, l, l], 0, ao0 + ao2 < ao1 + ao3, null, wf
@@ -4169,6 +4191,12 @@ function compileShader(type: number, src: string) {
         for (const [wx, wy, wz] of waterfallPositions) {
           if (Math.random() < 0.52) {
             spawnParticle(wx + (Math.random() - 0.5) * 0.8, wy + Math.random() * 0.5, wz + (Math.random() - 0.5) * 0.7, (Math.random() - 0.5) * 0.65, 0.65 + Math.random() * 0.7, 0.4 + Math.random() * 0.5, 1.25, 0.88, 0.96, 1.0, 0.56, 26);
+          }
+        }
+        // Extra rising white mist plume cluster at the far-right Eastern Waterfall base
+        for (const [mx, my, mz] of [[109.5, 9.5, 56.5], [110.5, 9.6, 57.6], [109.8, 9.7, 58.8]]) {
+          if (Math.random() < 0.62) {
+            spawnParticle(mx + (Math.random() - 0.5) * 1.1, my + Math.random() * 0.6, mz + (Math.random() - 0.5) * 1.1, (Math.random() - 0.5) * 0.55, 1.05 + Math.random() * 0.85, (Math.random() - 0.5) * 0.55, 1.7 + Math.random() * 0.5, 0.94, 0.98, 1.0, 0.68, 30);
           }
         }
         // Slow-Drifting Cherry Blossom Petals in the Western Sakura Grove
