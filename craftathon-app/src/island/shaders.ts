@@ -242,34 +242,37 @@ export const WORLD_FS = `
       litColor = mix(vec3(luma), litColor, 1.12);
     }
 
-    // Subsurface Leaf & Vine Translucency
-    if (uQuality > 0.5 && vFoliage > 0.12 && vWater < 0.5) {
-      float sunBack = pow(max(dot(-viewDir, normalize(uSunDir)), 0.0001), 2.6);
-      float rimGlow = pow(max(1.0 - abs(dot(normalize(vNorm), viewDir)), 0.0001), 2.0) * 0.35;
-      litColor += tex.rgb * uSunColor * vec3(0.45, 0.62, 0.25) * (sunBack * 0.85 + rimGlow);
+    // Subsurface Leaf & Vine Translucency + Delicate Night Leaf Bioluminescence
+    if (vFoliage > 0.12 && vWater < 0.5) {
+      if (uQuality > 0.5) {
+        float sunBack = pow(max(dot(-viewDir, normalize(uSunDir)), 0.0001), 2.6);
+        float rimGlow = pow(max(1.0 - abs(dot(normalize(vNorm), viewDir)), 0.0001), 2.0) * 0.35;
+        litColor += tex.rgb * uSunColor * vec3(0.45, 0.62, 0.25) * (sunBack * 0.85 + rimGlow);
+      }
+      litColor += tex.rgb * vec3(0.14, 0.54, 0.58) * uNightAmount * 0.26 * vShade;
     }
 
     // Luminous Lily Pads & Lotuses at night
     if (vWater > 5.5) {
-      litColor += vec3(0.16, 0.92, 0.74) * uNightAmount * 0.65;
+      litColor += vec3(0.16, 0.92, 0.74) * uNightAmount * 0.55;
     }
 
-    // Sequential Dusk Torch Ignition + Colored Point Lights + Selective Emissive Glow
+    // Sequential Dusk Torch Ignition + Focused Point Lights (preserves crisp AO & architectural structure)
     float flicker = 0.94 + 0.06 * sin(vTime * 9.0 + vWorldPos.x * 2.1 + vWorldPos.z * 1.7);
     float blRaw = clamp(vBlockLight, 0.0, 1.0);
     float nightBoost = max(uNightAmount, uSunsetAmount * 0.75);
     float igniteGate = smoothstep(0.0, 0.22, uDuskProgress - clamp((vWorldPos.y - 9.0) / 26.0, 0.0, 0.78));
-    float bl = blRaw > 0.001 ? pow(blRaw, 1.28) * flicker * (0.28 + 1.38 * igniteGate * (0.55 + 0.65 * nightBoost)) : 0.0;
+    float bl = blRaw > 0.001 ? pow(blRaw, 2.25) * flicker * (0.16 + 0.86 * igniteGate * (0.45 + 0.45 * nightBoost)) : 0.0;
 
-    vec3 ptCol = vec3(1.16, 0.72, 0.28);
+    vec3 ptCol = vec3(1.08, 0.68, 0.26);
     if (vWorldPos.x < 54.0 && vWorldPos.z > 74.0 && vWorldPos.z < 90.0) {
-      ptCol = vec3(0.92, 0.40, 1.28);
+      ptCol = vec3(0.86, 0.38, 1.18);
     } else if (vWorldPos.x > 102.0 || vWorldPos.y > 28.0) {
-      ptCol = vec3(0.28, 1.02, 1.08);
+      ptCol = vec3(0.24, 0.92, 0.98);
     }
-    vec3 torchGlow = tex.rgb * ptCol * (bl * 1.06);
-    float bloom = blRaw > 0.68 ? pow((blRaw - 0.68) / 0.32, 1.7) * (0.11 + 0.36 * nightBoost) * igniteGate : 0.0;
-    litColor = max(litColor, torchGlow * 0.78) + torchGlow * 0.28 + ptCol * bloom;
+    vec3 torchGlow = tex.rgb * ptCol * (bl * 0.78) * vShade;
+    float bloom = blRaw > 0.80 ? pow((blRaw - 0.80) / 0.20, 1.8) * (0.06 + 0.18 * nightBoost) * igniteGate : 0.0;
+    litColor += torchGlow + ptCol * bloom;
 
     // Walk Mode Cozy Handheld Lantern Light
     if (uPlayerLightOn > 0.5) {
@@ -659,7 +662,7 @@ export const BLOOM_EXTRACT_FS = `
   void main() {
     vec3 c = texture2D(uTex, vUV).rgb;
     float lum = dot(c, vec3(0.299, 0.587, 0.114));
-    float mask = smoothstep(0.76, 1.08, lum);
+    float mask = smoothstep(0.84, 1.15, lum);
     gl_FragColor = vec4(c * mask, 1.0);
   }
 `;

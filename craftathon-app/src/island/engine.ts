@@ -1425,8 +1425,8 @@ export function initMinecraftWorld(
         const pulse = 0.85 + 0.15 * Math.sin(t * 5.2 + gn.phase);
         glowPosArr[gCount * 3] = gn.x; glowPosArr[gCount * 3 + 1] = gn.y; glowPosArr[gCount * 3 + 2] = gn.z;
         glowColArr[gCount * 4] = gn.r; glowColArr[gCount * 4 + 1] = gn.g; glowColArr[gCount * 4 + 2] = gn.b;
-        glowColArr[gCount * 4 + 3] = 0.42 * glowVis * pulse;
-        glowSizeArr[gCount] = gn.size * pulse;
+        glowColArr[gCount * 4 + 3] = 0.20 * glowVis * pulse;
+        glowSizeArr[gCount] = gn.size * 0.72 * pulse;
         gCount++;
       }
       if (gCount > 0) {
@@ -1542,7 +1542,7 @@ export function initMinecraftWorld(
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, bloomA.tex);
       gl.uniform1i(locComp.uBloom, 1);
-      gl.uniform1f(locComp.uStrength, 0.28 + Math.max(atm.nightT, atm.sunsetT * 0.85) * 0.24);
+      gl.uniform1f(locComp.uStrength, 0.16 + Math.max(atm.nightT, atm.sunsetT * 0.85) * 0.14);
       gl.enableVertexAttribArray(locComp.aPos);
       gl.vertexAttribPointer(locComp.aPos, 2, gl.FLOAT, false, 0, 0);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
