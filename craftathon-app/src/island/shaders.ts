@@ -510,22 +510,30 @@ export const SKY_FS = `
       }
     }
 
-    // Twinkling Multi-Layer Spherical Starfield (Night, zero vertical streaks)
+    // Twinkling Pinpoint Spherical Starfield (Night, tiny crisp dots)
     float starVis = uNightAmount * (1.0 - uRainAmount * 0.92);
     if (starVis > 0.04 && dir.y > 0.015) {
-      vec2 starUV = vec2(atan(dir.z, dir.x), asin(clamp(dir.y, -1.0, 1.0))) * 46.0;
+      float lat = asin(clamp(dir.y, -1.0, 1.0));
+      vec2 starUV = vec2(atan(dir.z, dir.x) * max(0.25, cos(lat)), lat) * 90.0;
       vec2 grid = floor(starUV);
       float star = hash(grid);
-      if (star > 0.980) {
+      if (star > 0.965) {
+        vec2 offset = vec2(fract(star * 17.3), fract(star * 31.7)) * 0.5 - 0.25;
+        float d = length(fract(starUV) - 0.5 - offset);
+        float dotMask = smoothstep(0.14, 0.03, d);
         float twinkle = 0.45 + 0.55 * sin(uTime * (2.2 + star * 4.5) + star * 90.0);
         vec3 stCol = mix(vec3(0.75, 0.86, 1.0), vec3(1.0, 0.92, 0.74), fract(star * 43.0));
-        sky += stCol * starVis * twinkle * (0.55 + 0.65 * (star - 0.980) / 0.020);
+        sky += stCol * dotMask * starVis * twinkle * (0.60 + 0.65 * (star - 0.965) / 0.035);
       }
-      vec2 fineGrid = floor(starUV * 1.7 + vec2(17.3));
+      vec2 fineUV = starUV * 1.65 + vec2(17.3);
+      vec2 fineGrid = floor(fineUV);
       float star2 = hash(fineGrid);
-      if (star2 > 0.988) {
+      if (star2 > 0.972) {
+        vec2 off2 = vec2(fract(star2 * 13.7), fract(star2 * 29.3)) * 0.5 - 0.25;
+        float d2 = length(fract(fineUV) - 0.5 - off2);
+        float dot2 = smoothstep(0.11, 0.02, d2);
         float tw2 = 0.40 + 0.60 * cos(uTime * 3.1 + star2 * 120.0);
-        sky += vec3(0.84, 0.90, 1.0) * starVis * tw2 * 0.65;
+        sky += vec3(0.84, 0.90, 1.0) * dot2 * starVis * tw2 * 0.60;
       }
     }
 
