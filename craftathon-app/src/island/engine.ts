@@ -919,8 +919,8 @@ export function initMinecraftWorld(
     let skyTop = lerp3([0.04, 0.07, 0.19], [0.24, 0.62, 0.95], dayT);
     let skyHorizon = lerp3([0.09, 0.15, 0.31], [0.804, 0.902, 0.961], dayT);
     let fogColor = [...skyHorizon];
-    let sunColor = lerp3([0.24, 0.30, 0.50], [1.10, 1.01, 0.86], dayT);
-    let ambient = lerp3([0.18, 0.21, 0.36], [0.43, 0.50, 0.56], dayT);
+    let sunColor = lerp3([0.24, 0.30, 0.50], [1.12, 1.05, 0.93], dayT);
+    let ambient = lerp3([0.18, 0.21, 0.36], [0.36, 0.48, 0.64], dayT);
 
     if (sunsetT > 0.01) {
       // Sunset targets: #2b244d top, #ffb35c gold horizon, #e69367 peach-amber fog, #ff8c42 warm sun, #2d1e3e/#ff9e7d ambient

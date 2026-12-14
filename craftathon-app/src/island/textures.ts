@@ -140,6 +140,7 @@ export const TILE = {
   AUTUMN_LEAVES: 86,
   WARPED_LEAVES: 87,
   PINK_PETALS: 88,
+  BANNER_PLATE: 89,
 };
 
 export function createTextureAtlas(): HTMLCanvasElement {
@@ -958,6 +959,22 @@ export function createTextureAtlas(): HTMLCanvasElement {
     for (const [px, py] of [[3,3],[4,3],[3,4],[11,2],[12,3],[6,8],[7,9],[8,8],[2,12],[3,13],[12,11],[13,12],[9,13]]) {
       set(px, py, 252, 168 + rng() * 30, 206 + rng() * 24, 255);
       if (px + 1 < 16) set(px + 1, py, 244, 152, 194, 255);
+    }
+  });
+
+  // Warm Golden Wood-Plank Banner Plate with subtle horizontal wood grain + weathered edge vignette
+  drawTile(TILE.BANNER_PLATE, (set, rng) => {
+    for (let y = 0; y < 16; y++) {
+      const seam = y % 4 === 0 ? -24 : y % 4 === 3 ? 10 : 0;
+      for (let x = 0; x < 16; x++) {
+        const edgeDist = Math.min(x, 15 - x, y, 15 - y);
+        const vig = edgeDist === 0 ? -36 : edgeDist === 1 ? -16 : 0;
+        const streak = (hash2(x >> 2, y, 901) - 0.5) * 22 + (rng() - 0.5) * 10;
+        const r = 244 + seam + vig + streak;
+        const g = 198 + seam * 0.9 + vig * 0.9 + streak * 0.85;
+        const b = 52 + seam * 0.4 + vig * 0.5 + streak * 0.4;
+        set(x, y, r, g, b, 255);
+      }
     }
   });
 

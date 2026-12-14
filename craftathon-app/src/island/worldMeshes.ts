@@ -369,7 +369,10 @@ export function buildWorldMeshes(gl: WebGLRenderingContext, wd: WorldData) {
         const isOpaqueFull = (bx: number, by: number, bz: number) =>
           isOpaque(getB(bx, by, bz)) && blockTopOffset(bx, by, bz) >= 0.99;
         const topOffset = blockTopOffset(x, y, z);
-        const blockAO = (v: number) => (id === B.SAND ? 0.94 + 0.06 * v : v);
+        // Deterministic per-voxel brightness jitter (±4.5%) so adjacent stone/snow/grass blocks never look uniform
+        const vh = (((Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 1442695041)) >>> 0) % 1024) / 1024;
+        const vJitter = 1.0 + (vh - 0.5) * 0.09;
+        const blockAO = (v: number) => (id === B.SAND ? 0.94 + 0.06 * v : v) * vJitter;
         // Tag wettable stone/wood with slight waterFlag (0) & glowstone/emissive with high blockLight
         const isSelfLit = id === B.GLOWSTONE || id === B.EMERALD_BLOCK || id === B.CRYING_OBSIDIAN || id === B.FURNACE;
 
@@ -473,7 +476,8 @@ export function buildWorldMeshes(gl: WebGLRenderingContext, wd: WorldData) {
   const signZ = 0.0;
   const allT = (t: number) => [t, t, t, t, t, t];
   const darkTextT = allT(TILE.OBSIDIAN);
-  const goldPlateT = allT(TILE.GOLD_BLOCK);
+  const shadowTextT = allT(TILE.DEEPSLATE_BRICKS);
+  const goldPlateT = allT(TILE.BANNER_PLATE);
   const woodFrameT = allT(TILE.CHERRY_LOG_SIDE);
 
   const padX = 0.65, padY = 0.55;
@@ -496,8 +500,10 @@ export function buildWorldMeshes(gl: WebGLRenderingContext, wd: WorldData) {
         if (glyph[row][col] === "1") {
           const by = signBaseY + (4 - row) * sUnit;
           const bxF = curXFront + col * sUnit;
+          signBatch.addBox(bxF + 0.09, by - 0.09, signZ + 0.13, bxF + sUnit + 0.09, by + sUnit - 0.09, signZ + 0.22, shadowTextT, 0.45, 0.0, 0, 8.0);
           signBatch.addBox(bxF, by, signZ + 0.14, bxF + sUnit, by + sUnit, signZ + 0.44, darkTextT, 0.92, 0.0, 0, 8.0);
           const bxB = curXBack + (gW - 1 - col) * sUnit;
+          signBatch.addBox(bxB - 0.09, by - 0.09, signZ - 0.22, bxB + sUnit - 0.09, by + sUnit - 0.09, signZ - 0.13, shadowTextT, 0.45, 0.0, 0, 8.0);
           signBatch.addBox(bxB, by, signZ - 0.44, bxB + sUnit, by + sUnit, signZ - 0.14, darkTextT, 0.92, 0.0, 0, 8.0);
         }
       }
@@ -570,13 +576,13 @@ export function buildWorldMeshes(gl: WebGLRenderingContext, wd: WorldData) {
       const tx = x0 + (x1 - x0) * u;
       const ty = y0 + (y1 - y0) * u - sag;
       const tz = z0 + (z1 - z0) * u;
-      solidBatcher.addBox(tx - 0.21, ty - 0.21, tz - 0.21, tx + 0.21, ty + 0.21, tz + 0.21, allT(TILE.DEEPSLATE_BRICKS), 0.94, 0.12);
+      solidBatcher.addBox(tx - 0.21, ty - 0.21, tz - 0.21, tx + 0.21, ty + 0.21, tz + 0.21, allT(TILE.DEEPSLATE_BRICKS), 0.94, 0.12, 0, 9.0);
       if (i % 5 === 0 && i > 0 && i < steps) {
-        solidBatcher.addBox(tx - 0.26, ty - 0.26, tz - 0.26, tx + 0.26, ty + 0.26, tz + 0.26, allT(gemTile), 0.98, 0.85);
+        solidBatcher.addBox(tx - 0.26, ty - 0.26, tz - 0.26, tx + 0.26, ty + 0.26, tz + 0.26, allT(gemTile), 0.98, 0.85, 0, 9.0);
       }
     }
-    solidBatcher.addBox(x1 - 0.45, groundY - 1.2, z1 - 0.45, x1 + 0.45, groundY + 0.55, z1 + 0.45, allT(TILE.DEEPSLATE_BRICKS), 0.92, 0.08);
-    solidBatcher.addBox(x1 - 0.28, groundY + 0.55, z1 - 0.28, x1 + 0.28, groundY + 0.92, z1 + 0.28, allT(gemTile), 1.0, 0.88);
+    solidBatcher.addBox(x1 - 0.45, groundY - 1.2, z1 - 0.45, x1 + 0.45, groundY + 0.55, z1 + 0.45, allT(TILE.DEEPSLATE_BRICKS), 0.92, 0.08, 0, 9.0);
+    solidBatcher.addBox(x1 - 0.28, groundY + 0.55, z1 - 0.28, x1 + 0.28, groundY + 0.92, z1 + 0.28, allT(gemTile), 1.0, 0.88, 0, 9.0);
   };
   addAnchorTether(57.8, 38.0, 46.2, 44.5, 31.0, 56.5, TILE.EMERALD_BLOCK);
   addAnchorTether(58.2, 37.8, 46.2, 67.0, 34.0, 46.0, TILE.EMERALD_BLOCK);

@@ -190,15 +190,20 @@ export const WORLD_FS = `
       return;
     }
 
-    // Micro-Relief Procedural Normal Bump
+    vec2 tileCoord = floor(vUV * 16.0);
+    float tileId = tileCoord.y * 16.0 + tileCoord.x;
+    bool isSmoothTile = abs(tileId - 81.0) < 0.5 || abs(tileId - 47.0) < 0.5 || abs(tileId - 67.0) < 0.5 || abs(tileId - 19.0) < 0.5 || abs(tileId - 48.0) < 0.5;
+
+    // Material-Aware Micro-Relief Normal Bump (stronger crisp relief on stone/wood, sleek on snow/crystals)
     if (uQuality > 0.5 && (vWater < 0.5 || vWater > 5.5)) {
-      vec2 tileMin = floor(vUV * 16.0) / 16.0 + vec2(0.0016);
+      vec2 tileMin = tileCoord / 16.0 + vec2(0.0016);
       vec2 tileMax = tileMin + vec2(1.0 / 16.0 - 0.0032);
       float eps = 1.0 / 256.0;
       float lumC = dot(tex.rgb, vec3(0.299, 0.587, 0.114));
       float lumX = dot(texture2D(uAtlas, clamp(uv + vec2(eps, 0.0), tileMin, tileMax)).rgb, vec3(0.299, 0.587, 0.114));
       float lumY = dot(texture2D(uAtlas, clamp(uv + vec2(0.0, eps), tileMin, tileMax)).rgb, vec3(0.299, 0.587, 0.114));
-      float bumpGain = mix(2.1, 1.35, uMistFocus);
+      float baseBump = isSmoothTile ? 0.85 : 2.65;
+      float bumpGain = mix(baseBump, baseBump * 0.65, uMistFocus);
       float gx = (lumC - lumX) * bumpGain;
       float gy = (lumC - lumY) * bumpGain;
       if (abs(nNorm.y) > 0.7) nNorm = normalize(nNorm + vec3(gx, 0.0, gy));
@@ -216,12 +221,17 @@ export const WORLD_FS = `
       cloudShadow = 1.0 - smoothstep(0.32, 0.72, cField) * 0.24 * clamp(uSunDir.y * 2.0, 0.0, 1.0);
     }
 
+    // Warm Sun / Cool Sky-Blue Shadow Split + Colored Blue-Grey Voxel AO + Per-Voxel Warm/Cool Jitter
     float hemi = nNorm.y * 0.5 + 0.5;
-    vec3 stdHemi = uAmbientColor * mix(vec3(0.78, 0.80, 0.96), vec3(1.06, 1.12, 1.20), hemi);
-    // Sunset hemisphere: deep indigo ground (#2d1e3e) -> warm coral sky (#ff9e7d) for rich warm/cool split
+    vec3 stdHemi = uAmbientColor * mix(vec3(0.60, 0.74, 0.98), vec3(1.12, 1.09, 1.03), hemi);
     vec3 sunsetHemi = mix(vec3(0.176, 0.118, 0.243), vec3(1.000, 0.620, 0.490) * 0.54, hemi);
-    vec3 skyLit = mix(stdHemi, sunsetHemi, uSunsetAmount) + uSunColor * (ndl * 0.92 * cloudShadow);
-    vec3 litColor = tex.rgb * skyLit * vShade;
+    vec3 skyLit = mix(stdHemi, sunsetHemi, uSunsetAmount) + uSunColor * (ndl * 0.94 * cloudShadow);
+    float aoVal = clamp(vShade, 0.0, 1.0);
+    vec3 aoTint = mix(mix(vec3(0.56, 0.70, 0.92), vec3(0.42, 0.32, 0.56), uSunsetAmount), vec3(1.0), aoVal);
+    vec3 voxCell = floor(vWorldPos - nNorm * 0.02);
+    float vHash = fract(sin(dot(voxCell, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+    vec3 vTint = mix(vec3(0.97, 0.99, 1.03), vec3(1.03, 1.00, 0.96), vHash);
+    vec3 litColor = tex.rgb * skyLit * aoVal * aoTint * vTint;
 
     if (vWater < 0.5 || vWater > 5.5) {
       float macroVar = 0.93 + 0.08 * (sin(vWorldPos.x * 0.19) * cos(vWorldPos.z * 0.21) + 0.5 * sin((vWorldPos.x - vWorldPos.z) * 0.11));
@@ -230,11 +240,20 @@ export const WORLD_FS = `
         float dapple = 0.91 + 0.16 * smoothstep(0.15, 0.88, sin(vWorldPos.x * 0.95 + vTime * 0.42) * cos(vWorldPos.z * 1.05 - vTime * 0.36));
         litColor *= mix(1.0, dapple, 0.68);
       }
-      // Micro-specular & Wet Rain Glint off stone/wood surfaces
+      // Fake Micro-Bevels on block edges (top rim catch-light + subtle seam darkening up close)
+      if (vWater < 0.5) {
+        vec2 localUV = fract(vUV * 16.0);
+        float edgeDist = min(min(localUV.x, 1.0 - localUV.x), min(localUV.y, 1.0 - localUV.y));
+        float topRim = step(localUV.y, 0.055) * 0.065;
+        float seamShade = (1.0 - smoothstep(0.0, 0.032, edgeDist)) * 0.075;
+        float bevelFade = smoothstep(75.0, 14.0, length(uCamPos - vWorldPos));
+        litColor *= 1.0 + (topRim - seamShade) * bevelFade;
+      }
+      // Material-aware Roughness Specular (glossy Snow/Crystals vs matte Stone/Wood, plus wet Rain glint)
       vec3 Hsurf = normalize(normalize(uSunDir) + viewDir);
-      float specPow = mix(24.0, 44.0, uRainAmount);
-      float wetBoost = mix(0.12, 0.42, uRainAmount);
-      if (uQuality > 0.5 || uRainAmount > 0.1) {
+      float specPow = isSmoothTile ? mix(54.0, 68.0, uRainAmount) : mix(14.0, 38.0, uRainAmount);
+      float wetBoost = isSmoothTile ? mix(0.42, 0.56, uRainAmount) : mix(0.06, 0.34, uRainAmount);
+      if (uQuality > 0.5 || uRainAmount > 0.1 || isSmoothTile) {
         float microSpec = pow(max(dot(nNorm, Hsurf), 0.0001), specPow);
         litColor += (uSunColor + vec3(0.24, 0.30, 0.45) * uRainAmount) * microSpec * wetBoost;
       }
@@ -259,13 +278,20 @@ export const WORLD_FS = `
     }
 
     // Ambient Night & Mist Illumination on HACKTONIX 27 Sky Banner (glowing golden plate + crisp dark lettering)
-    if (vWater > 7.5) {
+    if (vWater > 7.5 && vWater < 8.5) {
       float bannerBoost = max(uNightAmount, uMistFocus * 0.45);
       if (vBlockLight > 0.35) {
         litColor = mix(litColor, tex.rgb * vec3(1.12, 0.94, 0.56) * max(vShade, 0.78), bannerBoost * 0.85);
       } else {
         litColor = mix(litColor, tex.rgb * vec3(0.24, 0.26, 0.34) * max(vShade, 0.65), bannerBoost * 0.55);
       }
+    }
+
+    // Upward-traveling emerald energy pulses along Floating Sky Citadel Tethers
+    if (vWater > 8.5) {
+      float pulseWave = pow(max(0.0, sin(vWorldPos.y * 0.90 - vTime * 3.4)), 5.0);
+      float pulseSub = pow(max(0.0, sin(vWorldPos.y * 0.90 - vTime * 3.4 + 2.2)), 6.0) * 0.45;
+      litColor += vec3(0.18, 0.98, 0.62) * (pulseWave * 0.90 + pulseSub) * (0.55 + 0.65 * uNightAmount);
     }
 
     // Sequential Dusk Torch Ignition + Balanced Point Lights (softly lights parts of island without oversaturating)
@@ -388,7 +414,7 @@ export const WORLD_FS = `
     float goldenMistAmt = uGoldenMist * clamp(gCove, 0.0, 1.0) * smoothstep(15.5, 8.5, vWorldPos.y) * (0.42 + 0.35 * valleyWisp) * (1.0 - uUnderwater);
 
     float fogFactor = clamp(max(horizonFog, max(auroraVeil, max(mountainMist, valleyMist))), 0.0, 1.0);
-    if (vWater > 7.5) fogFactor *= 0.22;
+    if (vWater > 7.5 && vWater < 8.5) fogFactor *= 0.22;
     float aurWave = 0.5 + 0.5 * sin(vWorldPos.x * 0.055 + vWorldPos.z * 0.035 + vTime * 0.32);
     vec3 aurTint = mix(vec3(0.58, 0.92, 0.88), vec3(0.84, 0.78, 0.98), aurWave);
     vec3 mistTint = mix(vec3(0.804, 0.902, 0.961), vec3(0.92, 0.60, 0.42), uSunsetAmount);
@@ -409,7 +435,7 @@ export const WORLD_FS = `
     finalRGB = mix(finalRGB, vec3(1.0, 0.80, 0.42), clamp(goldenMistAmt, 0.0, 0.58));
 
     float oceanExpFog = 1.0 - exp(-pow(max(0.0, dist - 105.0) / 145.0, 2.0));
-    if (vWater > 7.5) oceanExpFog *= 0.20;
+    if (vWater > 7.5 && vWater < 8.5) oceanExpFog *= 0.20;
     finalRGB = mix(finalRGB, uFogColor, clamp(oceanExpFog * (1.0 - uUnderwater), 0.0, 1.0));
     if (uUnderwater > 0.5 && vWater < 0.5) {
       finalRGB = mix(finalRGB, finalRGB * vec3(0.62, 0.84, 1.10), 0.55);
