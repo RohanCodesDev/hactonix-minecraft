@@ -28,7 +28,7 @@ const LANDMARKS: LandmarkDef[] = [
     icon: "🟣",
     accent: "#c06cff",
     preset: "portal",
-    pos: [24.0, 17.0, 75.0],
+    pos: [29.5, 16.5, 55.0],
     title: "Problem Statements & Tracks",
     subtitle: "Four themed portals to build across — pick your arena or remix ideas.",
     items: [
@@ -45,7 +45,7 @@ const LANDMARKS: LandmarkDef[] = [
     icon: "🗼",
     accent: "#ffde59",
     preset: "tower",
-    pos: [26.5, 26.8, 37.5],
+    pos: [30.0, 29.0, 39.0],
     title: "36-Hour Hackathon Timeline",
     subtitle: "From opening ceremony to live demos on Hacktonix Island.",
     items: [
@@ -62,7 +62,7 @@ const LANDMARKS: LandmarkDef[] = [
     icon: "🏆",
     accent: "#7ee372",
     preset: "camp",
-    pos: [55.5, 23.5, 50.5],
+    pos: [54.5, 16.5, 55.5],
     title: "Prizes & Swag Loot",
     subtitle: "$10,000+ in cash, pro dev gear, cloud credits, and limited-edition merch.",
     items: [
@@ -79,7 +79,7 @@ const LANDMARKS: LandmarkDef[] = [
     icon: "🛠️",
     accent: "#ffa94d",
     preset: "farm",
-    pos: [83.5, 16.5, 39.0],
+    pos: [68.5, 16.0, 56.5],
     title: "Rules & Team Building",
     subtitle: "Fair play, fresh builds, and friendly collaboration for everyone.",
     items: [
@@ -96,7 +96,7 @@ const LANDMARKS: LandmarkDef[] = [
     icon: "💎",
     accent: "#5ce1e6",
     preset: "cave",
-    pos: [85.0, 17.5, 75.0],
+    pos: [74.0, 15.5, 64.5],
     title: "Sponsors & Mentors",
     subtitle: "Powered by cloud partners, developer platforms, and 20+ live mentors.",
     items: [
@@ -378,6 +378,9 @@ function mulberry32(seed: number) {
       PINE_LEAVES: 78,
       FERN: 79,
       BLUE_ORCHID: 80,
+      SNOW: 81,
+      BIRD_BODY: 82,
+      BIRD_WING: 83,
     };
 
     function createTextureAtlas() {
@@ -1353,15 +1356,35 @@ function mulberry32(seed: number) {
         set(8, 5, 224, 252, 255, 255);
       });
 
+      // 81: Crisp Alpine Snow Cap
+      drawTile(TILE.SNOW, (set, rng) => {
+        for (let y = 0; y < 16; y++) {
+          for (let x = 0; x < 16; x++) {
+            const v = 238 + rng() * 17;
+            set(x, y, v - 4, v, 255);
+          }
+        }
+      });
+
+      // 82..83: Island Bird Body & Wing
+      drawTile(TILE.BIRD_BODY, (set) => {
+        for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) set(x, y, 242, 246, 250);
+        for (let y = 4; y <= 7; y++) for (let x = 4; x <= 6; x++) set(x, y, 28, 32, 38);
+        for (let y = 8; y <= 10; y++) for (let x = 6; x <= 9; x++) set(x, y, 246, 178, 52);
+      });
+      drawTile(TILE.BIRD_WING, (set) => {
+        for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) set(x, y, x > 10 ? 196 : 238, x > 10 ? 206 : 242, x > 10 ? 222 : 248);
+      });
+
       return canvas;
     }
 
     // =========================================================================
-    // 3. BLOCK DEFINITIONS & VOXEL WORLD DATA (112 x 42 x 112 ARCHIPELAGO)
+    // 3. BLOCK DEFINITIONS & VOXEL WORLD DATA (104 x 52 x 104 HACKTONIX ISLAND)
     // =========================================================================
-    const WX = 112;
-    const WY = 42;
-    const WZ = 112;
+    const WX = 104;
+    const WY = 52;
+    const WZ = 104;
     const WATER_LEVEL = 8;
 
     const B = {
@@ -1430,9 +1453,10 @@ function mulberry32(seed: number) {
       PINE_LEAVES: 59,
       FERN: 60,
       BLUE_ORCHID: 61,
+      SNOW: 62,
     };
 
-    const isSolid = (id: number): boolean => ((id >= 1 && id <= 39) || id === B.PODZOL || id === B.PINE_LEAVES) && id !== B.WATER;
+    const isSolid = (id: number): boolean => ((id >= 1 && id <= 39) || id === B.PODZOL || id === B.PINE_LEAVES || id === B.SNOW) && id !== B.WATER;
     const isOpaque = (id: number): boolean => isSolid(id) && id !== B.OAK_LEAVES && id !== B.BIRCH_LEAVES && id !== B.AZALEA_LEAVES && id !== B.PINE_LEAVES;
     const isPlant = (id: number): boolean => (id >= B.TALL_GRASS && id <= B.WHEAT) || id === B.BAMBOO || id === B.REEDS || id === B.FERN || id === B.BLUE_ORCHID;
 
@@ -1480,6 +1504,7 @@ function mulberry32(seed: number) {
         case B.AZALEA_LEAVES: return [TILE.AZALEA_LEAVES, TILE.AZALEA_LEAVES, TILE.AZALEA_LEAVES, TILE.AZALEA_LEAVES, TILE.AZALEA_LEAVES, TILE.AZALEA_LEAVES];
         case B.PODZOL: return [TILE.PODZOL, TILE.DIRT, TILE.PODZOL, TILE.PODZOL, TILE.PODZOL, TILE.PODZOL];
         case B.PINE_LEAVES: return [TILE.PINE_LEAVES, TILE.PINE_LEAVES, TILE.PINE_LEAVES, TILE.PINE_LEAVES, TILE.PINE_LEAVES, TILE.PINE_LEAVES];
+        case B.SNOW: return [TILE.SNOW, TILE.STONE, TILE.SNOW, TILE.SNOW, TILE.SNOW, TILE.SNOW];
         default: return [TILE.STONE, TILE.STONE, TILE.STONE, TILE.STONE, TILE.STONE, TILE.STONE];
       }
     }
@@ -1514,98 +1539,104 @@ function mulberry32(seed: number) {
       const rng = mulberry32(1337);
       const heightMap = new Int32Array(WX * WZ);
 
-      // 1. Sculpt Multi-Island Archipelago (5 main islands + 4 distant sea islets in 112x112)
-      const islandPeak = (x: number, z: number, cx: number, cz: number, rx: number, rz: number, amp: number, warp: number) => {
-        const ang = Math.atan2(z - cz, x - cx);
-        const w = 1.0 + warp * (0.22 * Math.sin(ang * 2.0 + cx * 0.1) + 0.14 * Math.cos(ang * 3.0 - cz * 0.1));
-        const d = Math.hypot((x - cx) / (rx * w), (z - cz) / (rz * w));
-        return d < 1.0 ? smooth(1.0 - d) * amp : 0.0;
+      // 1. Sculpt Cohesive 3-Zone Natural Island (104x52x104):
+      //    Front Crescent Beach (+Z) -> Dense Forest Valley (Center) -> Rising Misty Mountains (-Z, 360° continuous back!)
+      const gaussianHill = (x: number, z: number, cx: number, cz: number, rx: number, rz: number, amp: number) => {
+        const d2 = ((x - cx) / rx) ** 2 + ((z - cz) / rz) ** 2;
+        return amp * Math.exp(-d2);
       };
 
       for (let z = 0; z < WZ; z++) {
         for (let x = 0; x < WX; x++) {
           const n = fbm2(x * 0.055, z * 0.055, 4, 1337);
           const detail = fbm2(x * 0.14, z * 0.14, 3, 4242);
+          const mNoise = fbm2(x * 0.10, z * 0.10, 3, 909);
 
-          // Main Center Island (Royal Citadel + Summit Ridge)
-          let lift = islandPeak(x, z, 55.5, 53.0, 21.0, 19.0, 10.5, 0.75);
-          // Cove indent on southern harbor
-          const coveD = Math.hypot((x - 56) / 7.5, (z - 67) / 6.5);
-          if (coveD < 1.0) lift -= smooth(1.0 - coveD) * 4.8;
+          // Organic island silhouette (centered at 52, 51, radius ~31)
+          const ang = Math.atan2(z - 51.0, x - 52.0);
+          const lobe = 1.0 + 0.12 * Math.sin(ang * 2.0 + 0.5) + 0.08 * Math.cos(ang * 3.0 - 0.6);
+          const dist = Math.hypot((x - 52.0) / (32.5 * lobe), (z - 51.0) / (31.5 * lobe));
 
-          // Neighboring Satellite Islands
-          lift = Math.max(lift, islandPeak(x, z, 85.0, 75.0, 11.5, 11.0, 5.2, 0.9));  // SE Mystic Mangrove Sanctuary
-          lift = Math.max(lift, islandPeak(x, z, 27.0, 38.0, 9.5, 9.5, 8.2, 0.7));    // NW Lighthouse & Harbor Isle
-          lift = Math.max(lift, islandPeak(x, z, 24.0, 76.0, 10.0, 9.5, 6.8, 0.85));  // SW Volcanic Portal Outpost
-          lift = Math.max(lift, islandPeak(x, z, 84.0, 39.0, 11.0, 10.0, 6.5, 0.7));  // NE Bamboo & Farm Meadow
+          // Front south crescent beach cove indent & gentle back cove for natural 360° shape
+          const southCove = gaussianHill(x, z, 52.0, 77.5, 9.5, 6.0, 0.24);
+          const radial = Math.max(0, 1.0 - dist * 0.96 - southCove);
 
-          // 4 Distant Scenic Sea Islets
-          lift = Math.max(lift, islandPeak(x, z, 15.0, 16.0, 4.8, 4.5, 5.0, 0.6));
-          lift = Math.max(lift, islandPeak(x, z, 97.0, 16.0, 4.5, 4.8, 4.8, 0.6));
-          lift = Math.max(lift, islandPeak(x, z, 96.0, 96.0, 4.8, 4.5, 5.2, 0.6));
-          lift = Math.max(lift, islandPeak(x, z, 17.0, 96.0, 4.5, 4.5, 4.6, 0.6));
+          // Base gentle island rise (smooth sandy seabed -> beach -> lush forest valley)
+          let h = 2.6 + smooth(Math.min(1, radial * 1.15)) * 7.8 + (n - 0.45) * 3.6 + (detail - 0.5) * 1.5;
 
-          // Shallow turquoise sandbar ridges between islands + mossy sea-stack rocks
-          lift = Math.max(lift, islandPeak(x, z, 72.0, 66.0, 7.0, 5.5, 4.0, 0.4));
-          lift = Math.max(lift, islandPeak(x, z, 37.0, 66.0, 6.5, 5.0, 3.8, 0.4));
-          lift = Math.max(lift, islandPeak(x, z, 71.0, 56.0, 2.6, 2.4, 6.2, 0.5));
-          lift = Math.max(lift, islandPeak(x, z, 40.0, 73.0, 2.5, 2.5, 6.4, 0.5));
-          lift = Math.max(lift, islandPeak(x, z, 39.0, 32.0, 2.8, 2.6, 6.6, 0.5));
-
-          let h = 2.8 + lift + (n - 0.45) * 4.8 + (detail - 0.5) * 2.0;
-
-          // Gentle flattening for Royal Citadel courtyard (51..60, 46..56)
-          const campD = Math.hypot((x - 55.5) / 7.0, (z - 51.0) / 7.0);
-          if (campD < 1.0) {
-            const blend = smooth(1.0 - campD);
-            h = h * (1 - blend * 0.76) + 14.0 * (blend * 0.76);
+          // Dense Forest Zone subtle rolling woodland hills (z=42..65)
+          if (radial > 0.25) {
+            h += gaussianHill(x, z, 36.0, 56.0, 11.0, 9.0, 2.5);
+            h += gaussianHill(x, z, 68.0, 55.0, 11.0, 9.0, 2.2);
           }
 
+          // Zone 3: Majestic Rising Mountains behind Forest (z=22..44, sloping smoothly down back to z=16!)
+          const ridgeMask = radial > 0.12 ? smooth(Math.min(1, (radial - 0.12) / 0.25)) : 0;
+          if (ridgeMask > 0) {
+            const centerPeak = gaussianHill(x, z, 52.0, 31.0, 15.0, 9.8, 22.8);
+            const westPeak   = gaussianHill(x, z, 30.0, 35.0, 9.5, 8.5, 16.5);
+            const eastPeak   = gaussianHill(x, z, 74.0, 35.0, 9.5, 8.5, 15.5);
+            const foothills  = gaussianHill(x, z, 52.0, 40.0, 22.0, 7.5, 6.2);
+            const peakAdd = Math.max(centerPeak, westPeak, eastPeak) + foothills * 0.35 + (mNoise - 0.45) * 4.5 * Math.min(1, centerPeak / 12);
+            h += peakAdd * ridgeMask;
+          }
+
+          // Natural flat crest saddle atop Mount Hacktonix for the HACKTONIX sign (x=39..65, z=30..33)
+          const crestDist = Math.max(Math.abs(x - 52.0) / 13.5, Math.abs(z - 31.5) / 2.2);
+          if (crestDist < 1.0) {
+            const cBlend = smooth(1.0 - crestDist);
+            h = h * (1 - cBlend * 0.85) + 32.0 * (cBlend * 0.85);
+          }
+
+          // Smooth outer border taper to seabed (y=3.0) for seamless ocean horizon
           const borderDist = Math.min(x, WX - 1 - x, z, WZ - 1 - z);
           const borderFade = borderDist < 7 ? smooth(borderDist / 7.0) : 1.0;
           h = 2.0 + (h - 2.0) * borderFade;
-          heightMap[z * WX + x] = Math.max(2, Math.min(WY - 12, Math.round(h)));
+          heightMap[z * WX + x] = Math.max(2, Math.min(WY - 10, Math.round(h)));
         }
       }
 
-      // 2. Fill terrain strata, mossy rocky cliffs & turquoise seabed
+      // 2. Fill Terrain Strata: Crystal Beaches -> Dense Forest Floor -> Granite/Snowy Mountains (360°)
       for (let z = 0; z < WZ; z++) {
         for (let x = 0; x < WX; x++) {
           const h = heightMap[z * WX + x];
-          const isCliffSide = h >= 13 && (
-            heightMap[Math.max(0, z - 1) * WX + x] <= h - 2 ||
-            heightMap[Math.min(WZ - 1, z + 1) * WX + x] <= h - 2 ||
-            heightMap[z * WX + Math.max(0, x - 1)] <= h - 2 ||
-            heightMap[z * WX + Math.min(WX - 1, x + 1)] <= h - 2
+          const neighborDrop = Math.max(
+            h - heightMap[Math.max(0, z - 1) * WX + x],
+            h - heightMap[Math.min(WZ - 1, z + 1) * WX + x],
+            h - heightMap[z * WX + Math.max(0, x - 1)],
+            h - heightMap[z * WX + Math.min(WX - 1, x + 1)]
           );
-          const inVolcanic = Math.hypot(x - 24, z - 76) < 11;
-          const inMangrove = Math.hypot(x - 85, z - 75) < 13;
+          const isCliffSide = h >= 14 && neighborDrop >= 2;
+          const isBeachSide = z >= 64 || h <= WATER_LEVEL + 2;
 
           for (let y = 0; y <= h; y++) {
             if (y === 0) { setB(x, y, z, B.STONE); continue; }
             if (h <= WATER_LEVEL) {
               if (y === h) {
                 const sN = fbm2(x * 0.18, z * 0.18, 2, 777);
-                if (inVolcanic && h >= 5) setB(x, y, z, B.DEEPSLATE_BRICKS);
-                else if (h <= 4 && sN > 0.62) setB(x, y, z, B.GRAVEL);
-                else if (h <= 6 && sN < 0.3) setB(x, y, z, B.CLAY);
+                if (h <= 4 && sN > 0.62) setB(x, y, z, B.GRAVEL);
+                else if (h <= 6 && sN < 0.28) setB(x, y, z, B.CLAY);
                 else setB(x, y, z, B.SAND);
               } else if (y >= h - 2) setB(x, y, z, B.SAND);
               else setB(x, y, z, B.STONE);
-            } else if (h === WATER_LEVEL + 1 && !inMangrove && !inVolcanic) {
+            } else if (h <= WATER_LEVEL + 2 && isBeachSide && (z >= 62 || z <= 25 || Math.abs(x - 52) > 25)) {
+              // Wide smooth sandy beaches front & back coves
               if (y >= h - 2) setB(x, y, z, B.SAND);
               else if (y === h - 3) setB(x, y, z, B.SANDSTONE);
               else setB(x, y, z, B.STONE);
-            } else if (inVolcanic) {
-              if (y === h) setB(x, y, z, rng() < 0.4 ? B.MOSSY_COBBLE : (rng() < 0.65 ? B.DEEPSLATE_BRICKS : B.COBBLESTONE));
-              else setB(x, y, z, y >= h - 2 ? B.DEEPSLATE_BRICKS : B.STONE);
+            } else if (h >= 29 && y === h) {
+              // High alpine mountain peak (snow caps & exposed granite)
+              setB(x, y, z, (h >= 30 && !isCliffSide) || rng() < 0.45 ? B.SNOW : B.STONE);
+            } else if (h >= 22) {
+              // Upper rocky mountain slopes & mossy granite crags
+              if (y === h) setB(x, y, z, isCliffSide ? (rng() < 0.3 ? B.COBBLESTONE : B.STONE) : (rng() < 0.45 ? B.MOSS : B.STONE));
+              else setB(x, y, z, B.STONE);
             } else if (isCliffSide && y >= h - 2) {
-              setB(x, y, z, rng() < 0.34 ? B.MOSSY_COBBLE : (y === h - 2 && rng() < 0.35 ? B.SANDSTONE : B.STONE));
+              setB(x, y, z, rng() < 0.35 ? B.MOSSY_COBBLE : B.STONE);
             } else {
-              if (y === h) {
-                const floorB = inMangrove ? (rng() < 0.35 ? B.PODZOL : B.MOSS) : (rng() < 0.14 ? B.PODZOL : (rng() < 0.28 ? B.MOSS : B.GRASS));
-                setB(x, y, z, floorB);
-              } else if (y >= h - 3) setB(x, y, z, B.DIRT);
+              // Lush Forest Valley (grass + mossy glades + woodland floor)
+              if (y === h) setB(x, y, z, rng() < 0.24 ? B.MOSS : (rng() < 0.12 ? B.PODZOL : B.GRASS));
+              else if (y >= h - 3) setB(x, y, z, B.DIRT);
               else setB(x, y, z, B.STONE);
             }
           }
@@ -1613,44 +1644,200 @@ function mulberry32(seed: number) {
         }
       }
 
-      // 3. Cascading Cliffside Waterfall & Turquoise Splash Pool on Center Island (x=45..48, z=42..52)
-      const wfCols: [number, number, number, number][] = [
-        [47, 19, 15, 43],
-        [46, 19, 15, 43],
-        [46, 15, 11, 44],
-        [45, 15, 11, 44],
-        [45, 11, 9, 45],
+      // 3. Twin Mountain Waterfalls -> Crystal Forest Lagoon & Winding Stream to Ocean
+      const carvePool = (cx: number, cz: number, rad: number, depth = 2) => {
+        for (let z = Math.floor(cz - rad - 1); z <= Math.ceil(cz + rad + 1); z++) {
+          for (let x = Math.floor(cx - rad - 1); x <= Math.ceil(cx + rad + 1); x++) {
+            const d = Math.hypot(x - cx, z - cz);
+            if (d <= rad) {
+              const bedY = WATER_LEVEL - (d < rad * 0.55 ? depth : 1);
+              for (let y = bedY; y <= WATER_LEVEL; y++) setB(x, y, z, y === bedY ? B.SAND : B.WATER);
+              for (let y = WATER_LEVEL + 1; y <= WATER_LEVEL + 6; y++) setB(x, y, z, B.AIR);
+            }
+          }
+        }
+      };
+
+      // Main Mount Hacktonix Waterfall (x=42..43, stepping down z=38..46 into Lagoon)
+      const mainWF: [number, number, number, number][] = [
+        [42, 26, 20, 38], [43, 26, 20, 38],
+        [42, 20, 14, 40], [43, 20, 14, 40],
+        [42, 14, 9, 43],  [43, 14, 9, 43],
       ];
-      for (const [wx, yTop, yBot, wz] of wfCols) {
+      for (const [wx, yTop, yBot, wz] of mainWF) {
         setB(wx, yTop, wz - 1, B.MOSSY_COBBLE);
         setB(wx, yTop, wz, B.WATER);
         for (let y = yTop; y >= yBot; y--) {
           setB(wx, y, wz + 1, B.WATERFALL);
           setB(wx, y, wz, B.STONE);
+          setB(wx, y, wz + 2, B.AIR);
         }
         waterfallPositions.push([wx + 0.5, yBot + 0.5, wz + 1.4]);
       }
-      // Lagoon splash pool at base of waterfall
-      for (let z = 45; z <= 50; z++) {
-        for (let x = 43; x <= 48; x++) {
-          if (Math.hypot(x - 45.5, z - 47.5) <= 2.9) {
-            for (let y = 7; y <= WATER_LEVEL; y++) setB(x, y, z, B.WATER);
-            for (let y = WATER_LEVEL + 1; y <= WATER_LEVEL + 5; y++) setB(x, y, z, B.AIR);
-          }
-        }
-      }
-      // Second scenic Waterfall cascading from NW Lighthouse Cliff into Galleon Bay
-      for (const [wx, yTop, yBot, wz] of [[29, 14, 9, 41], [30, 14, 9, 41]] as [number, number, number, number][]) {
+      // Eastern Cliff Waterfall (x=65..66, z=39..42)
+      for (const [wx, yTop, yBot, wz] of [[65, 22, 15, 39], [66, 22, 15, 39], [65, 15, 9, 41], [66, 15, 9, 41]] as [number, number, number, number][]) {
         setB(wx, yTop, wz - 1, B.MOSSY_COBBLE);
         setB(wx, yTop, wz, B.WATER);
         for (let y = yTop; y >= yBot; y--) {
           setB(wx, y, wz + 1, B.WATERFALL);
           setB(wx, y, wz, B.STONE);
+          setB(wx, y, wz + 2, B.AIR);
         }
         waterfallPositions.push([wx + 0.5, yBot + 0.5, wz + 1.4]);
       }
 
-      // Natural Winding Stepping-Stone Paths & Beach Driftwood Logs
+      // Forest Lagoon & Winding Forest River flowing out to the front South Cove
+      carvePool(42.5, 48.0, 4.2, 2);
+      carvePool(65.5, 45.5, 3.2, 2);
+      for (let z = 49; z <= 73; z++) {
+        const rx = 43.0 + Math.sin((z - 49) * 0.26) * 2.8 + (z - 49) * 0.25;
+        const rad = z > 66 ? 2.8 : 1.9;
+        for (let x = Math.floor(rx - rad); x <= Math.ceil(rx + rad); x++) {
+          if (Math.abs(x - rx) <= rad) {
+            setB(x, WATER_LEVEL - 1, z, B.SAND);
+            setB(x, WATER_LEVEL, z, B.WATER);
+            for (let y = WATER_LEVEL + 1; y <= WATER_LEVEL + 5; y++) setB(x, y, z, B.AIR);
+          }
+        }
+      }
+      // Arched Wooden Forest Bridge crossing the River (x=42..50, z=59..61)
+      for (let x = 41; x <= 49; x++) {
+        const t = (x - 41) / 8;
+        const arch = Math.round(Math.sin(t * Math.PI) * 1.4);
+        const by = WATER_LEVEL + 2 + arch;
+        for (let z = 59; z <= 61; z++) {
+          setB(x, by, z, z === 60 ? B.OAK_PLANKS : B.OAK_LOG);
+          for (let cy = by + 1; cy <= by + 4; cy++) setB(x, cy, z, B.AIR);
+          if (z !== 60 && x % 2 === 1) {
+            setB(x, by + 1, z, B.FENCE);
+            if (x === 41 || x === 45 || x === 49) {
+              setB(x, by + 2, z, B.LANTERN);
+              lanternFlickerPositions.push([x, by + 2, z]);
+            }
+          }
+        }
+        if (x === 41 || x === 49) {
+          for (let py = 5; py < by; py++) { setB(x, py, 59, B.OAK_LOG); setB(x, py, 61, B.OAK_LOG); }
+        }
+      }
+
+      // 4. Beach Pier Dock, Beach Campfire & Driftwood (Front Cove: x=50..53, z=74..82)
+      const dockY = WATER_LEVEL + 1;
+      for (let z = 74; z <= 82; z++) {
+        for (let x = 51; x <= 53; x++) {
+          setB(x, dockY, z, B.OAK_PLANKS);
+          setB(x, dockY + 1, z, B.AIR);
+        }
+      }
+      for (const [px, pz] of [[51, 75], [53, 75], [51, 82], [53, 82]]) {
+        for (let y = 3; y <= dockY; y++) setB(px, y, pz, B.OAK_LOG);
+        setB(px, dockY + 1, pz, B.FENCE);
+        setB(px, dockY + 2, pz, B.LANTERN);
+        lanternFlickerPositions.push([px, dockY + 2, pz]);
+      }
+      // Cozy Beach Campfire & Logs (x=57, z=72)
+      setB(57, dockY, 72, B.SAND);
+      setB(57, dockY + 1, 72, B.CAMPFIRE); campfirePositions.push([57, dockY + 1, 72]);
+      setB(55, dockY + 1, 72, B.OAK_LOG);
+      setB(57, dockY + 1, 74, B.OAK_LOG);
+      // Natural Driftwood
+      for (const [dx, dz] of [[37, 73], [38, 73], [67, 72], [68, 72]]) {
+        const top = heightMap[dz * WX + dx];
+        if (top >= WATER_LEVEL && top <= WATER_LEVEL + 2) setB(dx, top + 1, dz, B.OAK_LOG);
+      }
+
+      // 5. Landmarks Integrated Naturally Across the Island
+      // 5a. PRIZES: Forest Explorer Royal Camp Pavilion beside Lagoon (x=52..57, z=54..58, y=12)
+      const campY = 12;
+      for (let z = 53; z <= 58; z++) {
+        for (let x = 51; x <= 58; x++) {
+          for (let y = 8; y < campY; y++) setB(x, y, z, y === campY - 1 ? B.COBBLESTONE : B.DIRT);
+          for (let y = campY; y <= campY + 6; y++) setB(x, y, z, B.AIR);
+        }
+      }
+      for (const [px, pz] of [[52, 54], [57, 54], [52, 57], [57, 57]]) {
+        for (let y = campY; y <= campY + 3; y++) setB(px, y, pz, B.OAK_LOG);
+      }
+      for (let x = 52; x <= 57; x++) {
+        for (let z = 54; z <= 57; z++) setB(x, campY + 4, z, (x + z) % 2 === 0 ? B.OAK_PLANKS : B.ROYAL_BANNER);
+      }
+      setB(53, campY, 55, B.CHEST); setB(54, campY, 55, B.CHEST);
+      setB(56, campY, 55, B.CRAFTING); setB(56, campY, 56, B.FURNACE); lanternFlickerPositions.push([56, campY, 56]);
+      setB(54, campY, 57, B.CAMPFIRE); campfirePositions.push([54, campY, 57]);
+      setB(51, campY + 1, 58, B.LANTERN); lanternFlickerPositions.push([51, campY + 1, 58]);
+      setB(58, campY + 1, 58, B.LANTERN); lanternFlickerPositions.push([58, campY + 1, 58]);
+      setB(53, campY + 2, 53, B.ROYAL_BANNER); setB(56, campY + 2, 53, B.ROYAL_BANNER);
+
+      // 5b. SCHEDULE: Mountain Cliff Watchtower on West Spur (x=29..31, z=38..40)
+      const twBaseY = 20;
+      for (let x = 29; x <= 31; x++) {
+        for (let z = 38; z <= 40; z++) {
+          for (let y = 10; y <= twBaseY; y++) setB(x, y, z, (x + y + z) % 4 === 0 ? B.DEEPSLATE_BRICKS : B.STONE_BRICKS);
+          for (let y = twBaseY + 1; y <= twBaseY + 9; y++) setB(x, y, z, B.AIR);
+        }
+      }
+      for (let y = twBaseY + 1; y <= twBaseY + 5; y++) {
+        setB(29, y, 38, B.OAK_LOG); setB(31, y, 38, B.OAK_LOG);
+        setB(29, y, 40, B.OAK_LOG); setB(31, y, 40, B.OAK_LOG);
+      }
+      for (let x = 29; x <= 31; x++) for (let z = 38; z <= 40; z++) { setB(x, twBaseY + 4, z, B.STONE_BRICKS); setB(x, twBaseY + 7, z, B.DEEPSLATE_BRICKS); }
+      setB(30, twBaseY + 5, 38, B.FENCE); setB(30, twBaseY + 5, 40, B.FENCE);
+      setB(29, twBaseY + 5, 39, B.FENCE); setB(31, twBaseY + 5, 39, B.FENCE);
+      setB(30, twBaseY + 5, 39, B.GLOWSTONE); setB(30, twBaseY + 6, 39, B.GLOWSTONE);
+      lanternFlickerPositions.push([30, twBaseY + 5, 39], [30, twBaseY + 6, 39]);
+      setB(29, twBaseY + 6, 38, B.LANTERN); setB(31, twBaseY + 6, 40, B.LANTERN);
+      setB(30, twBaseY + 8, 39, B.GOLD_BLOCK);
+
+      // 5c. TRACKS: Mossy Ruined Nether Portal Shrine in Western Forest Glade (x=27..32, z=54..58)
+      const rpY = 12;
+      for (let x = 27; x <= 32; x++) {
+        for (let z = 54; z <= 57; z++) {
+          for (let y = 7; y < rpY; y++) setB(x, y, z, rng() < 0.35 ? B.MOSSY_COBBLE : B.STONE_BRICKS);
+          for (let y = rpY; y <= rpY + 6; y++) setB(x, y, z, B.AIR);
+        }
+      }
+      setB(27, rpY, 55, B.GOLD_BLOCK);
+      for (let x = 28; x <= 31; x++) setB(x, rpY, 55, x === 29 ? B.CRYING_OBSIDIAN : B.OBSIDIAN);
+      for (let y = rpY + 1; y <= rpY + 4; y++) {
+        setB(28, y, 55, y === rpY + 3 ? B.CRYING_OBSIDIAN : B.OBSIDIAN);
+        if (y <= rpY + 3) setB(31, y, 55, B.OBSIDIAN);
+      }
+      setB(28, rpY + 4, 55, B.CRYING_OBSIDIAN); setB(29, rpY + 4, 55, B.OBSIDIAN); setB(30, rpY + 4, 55, B.CRYING_OBSIDIAN);
+      for (let x = 29; x <= 30; x++) for (let y = rpY + 1; y <= rpY + 3; y++) { setB(x, y, 55, B.NETHER_PORTAL); portalPositions.push([x, y, 55]); }
+      setB(28, rpY, 57, B.LANTERN); setB(31, rpY, 57, B.LANTERN); lanternFlickerPositions.push([28, rpY, 57], [31, rpY, 57]);
+
+      // 5d. RULES: Sunlit Woodland Farm Meadow (x=66..71, z=54..59)
+      const fmY = 12;
+      for (let z = 54; z <= 59; z++) {
+        for (let x = 66; x <= 71; x++) {
+          for (let y = 8; y < fmY; y++) setB(x, y, z, y === fmY - 1 ? B.GRASS : B.DIRT);
+          for (let y = fmY; y <= fmY + 4; y++) setB(x, y, z, B.AIR);
+        }
+      }
+      for (let x = 66; x <= 71; x++) { if (x !== 68) setB(x, fmY, 54, B.FENCE); setB(x, fmY, 59, B.FENCE); }
+      for (let z = 55; z <= 58; z++) { setB(66, fmY, z, B.FENCE); if (z !== 56) setB(71, fmY, z, B.FENCE); }
+      for (let x = 67; x <= 70; x++) {
+        setB(x, fmY - 1, 56, B.WATER);
+        setB(x, fmY - 1, 55, B.FARMLAND); setB(x, fmY, 55, B.WHEAT);
+        setB(x, fmY - 1, 57, B.FARMLAND); setB(x, fmY, 57, B.WHEAT);
+      }
+      setB(67, fmY, 58, B.MELON); setB(68, fmY, 58, B.MELON);
+      setB(70, fmY, 58, B.HAY_BALE); setB(70, fmY + 1, 58, B.HAY_BALE);
+      setB(69, fmY, 58, B.FENCE); setB(69, fmY + 1, 58, B.OAK_PLANKS); setB(69, fmY + 2, 58, B.PUMPKIN);
+      setB(66, fmY, 54, B.CRAFTING); setB(71, fmY + 1, 54, B.LANTERN); lanternFlickerPositions.push([71, fmY + 1, 54]);
+
+      // 5e. SPONSORS: Crystal Sea Cave Grotto on Eastern Coastal Cliff (x=72..78, z=62..67)
+      for (const [cx, cy, cz, rad] of [[73, 11, 64, 2.3], [75, 11, 64, 2.2], [76, 10, 65, 2.2]]) {
+        for (let dy = -2; dy <= 2; dy++) for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) {
+          if (Math.hypot(dx, dy * 1.15, dz) <= rad && cy + dy >= WATER_LEVEL + 1) setB(cx + dx, cy + dy, cz + dz, B.AIR);
+        }
+      }
+      for (const [ox, oy, oz, ore] of [[73, 13, 62, B.DIAMOND_ORE], [75, 12, 62, B.GOLD_ORE], [74, 10, 62, B.IRON_ORE]] as [number, number, number, number][]) {
+        if (isSolid(getB(ox, oy, oz))) setB(ox, oy, oz, ore);
+      }
+      setB(73, 10, 63, B.TORCH); setB(75, 10, 63, B.TORCH); torchPositions.push([73, 10, 63], [75, 10, 63]);
+
+      // Natural Stepping-Stone Forest Trail connecting Pier -> Bridge -> Camp -> Farm & Portal
       const pavePath = (x0: number, z0: number, x1: number, z1: number) => {
         const steps = Math.max(Math.abs(x1 - x0), Math.abs(z1 - z0));
         for (let i = 0; i <= steps; i++) {
@@ -1668,363 +1855,11 @@ function mulberry32(seed: number) {
           }
         }
       };
-      pavePath(56, 62, 68, 63); // Staircase -> SE Mangrove Bridge
-      pavePath(53, 62, 43, 67); // Staircase -> SW Portal Viaduct
-      pavePath(52, 65, 55, 65); // Beach Driftwood & Campfire Walk
-      for (const [dx, dz] of [[52, 66], [53, 66], [75, 81], [76, 81]]) {
-        const top = heightMap[dz * WX + dx];
-        if (top >= WATER_LEVEL && top <= WATER_LEVEL + 2) setB(dx, top + 1, dz, B.OAK_LOG);
-      }
+      pavePath(52, 74, 54, 59); // Pier -> Forest Camp
+      pavePath(41, 60, 32, 57); // Footbridge -> Nether Portal
+      pavePath(58, 57, 66, 57); // Forest Camp -> Farm Meadow
 
-      // 4. Center Island Dock & Wooden Suspension Bridges Linking Neighboring Islands
-      const dockY = WATER_LEVEL + 1;
-      for (let x = 57; x <= 64; x++) {
-        for (let z = 62; z <= 64; z++) {
-          setB(x, dockY, z, B.OAK_PLANKS);
-          setB(x, dockY + 1, z, B.AIR);
-        }
-      }
-      for (const [px, pz] of [[58, 62], [58, 64], [64, 62], [64, 64]]) {
-        for (let y = 3; y <= dockY; y++) setB(px, y, pz, B.OAK_LOG);
-        setB(px, dockY + 1, pz, B.FENCE);
-        setB(px, dockY + 2, pz, B.LANTERN);
-        lanternFlickerPositions.push([px, dockY + 2, pz]);
-      }
-
-      // Helper for arched wooden suspension bridges
-      const buildWoodBridge = (x0: number, z0: number, x1: number, z1: number, baseH = WATER_LEVEL + 2) => {
-        const steps = Math.max(Math.abs(x1 - x0), Math.abs(z1 - z0));
-        for (let i = 0; i <= steps; i++) {
-          const t = i / Math.max(1, steps);
-          const bx = Math.round(x0 + (x1 - x0) * t);
-          const bz = Math.round(z0 + (z1 - z0) * t);
-          const arch = Math.round(Math.sin(t * Math.PI) * 1.4);
-          const by = baseH + arch;
-          const perpX = Math.abs(x1 - x0) < Math.abs(z1 - z0) ? 1 : 0;
-          const perpZ = 1 - perpX;
-          for (let w = -1; w <= 1; w++) {
-            const px = bx + w * perpX, pz = bz + w * perpZ;
-            setB(px, by, pz, w === 0 ? B.OAK_PLANKS : B.OAK_LOG);
-            for (let cy = by + 1; cy <= by + 4; cy++) setB(px, cy, pz, B.AIR);
-            if (Math.abs(w) === 1 && i % 2 === 0) {
-              setB(px, by + 1, pz, B.FENCE);
-              if (i === Math.floor(steps / 2) || i === 1 || i === steps - 1) {
-                setB(px, by + 2, pz, B.LANTERN);
-                lanternFlickerPositions.push([px, by + 2, pz]);
-              }
-            }
-          }
-          if (i === 1 || i === steps - 1) {
-            for (let py = 4; py < by; py++) {
-              setB(bx - perpX, py, bz - perpZ, B.OAK_LOG);
-              setB(bx + perpX, py, bz + perpZ, B.OAK_LOG);
-            }
-          }
-        }
-      };
-
-      // Connect Center Island to all 4 Satellite Islands!
-      buildWoodBridge(68, 63, 76, 68, WATER_LEVEL + 1); // To Mystic Mangrove Sanctuary (SE)
-      buildWoodBridge(35, 42, 43, 45, WATER_LEVEL + 2); // To Harbor & Lighthouse Isle (NW)
-      buildWoodBridge(67, 45, 76, 42, WATER_LEVEL + 2); // To Bamboo & Farm Meadow Isle (NE)
-
-      // Arched Stone-Brick Viaduct Bridge to Volcanic Portal Outpost (SW: 32..43, z=66..68)
-      for (let x = 31; x <= 43; x++) {
-        const t = (x - 31) / 12;
-        const arch = Math.round(Math.sin(t * Math.PI) * 2.0);
-        const deckY = WATER_LEVEL + 2 + arch;
-        for (let z = 66; z <= 68; z++) {
-          setB(x, deckY, z, z === 67 ? B.STONE_BRICKS : B.DEEPSLATE_BRICKS);
-          for (let cy = deckY + 1; cy <= deckY + 4; cy++) setB(x, cy, z, B.AIR);
-          if (z !== 67) {
-            setB(x, deckY + 1, z, B.FENCE);
-            if (x === 33 || x === 37 || x === 41) {
-              setB(x, deckY + 2, z, B.LANTERN);
-              lanternFlickerPositions.push([x, deckY + 2, z]);
-            }
-          }
-        }
-        if (x === 31 || x === 37 || x === 43) {
-          for (let y = 5; y < deckY; y++) {
-            setB(x, y, 66, B.STONE_BRICKS);
-            setB(x, y, 68, B.STONE_BRICKS);
-          }
-        }
-      }
-
-      // 5. ROYAL CITADEL KEEP & COURTYARD (Center Island: X=52..59, Z=47..54, campY=14)
-      const campY = 14;
-      for (let z = 47; z <= 59; z++) {
-        for (let x = 51; x <= 60; x++) {
-          for (let y = 9; y < campY; y++) setB(x, y, z, y === campY - 1 ? B.STONE_BRICKS : B.STONE);
-          for (let y = campY; y <= campY + 11; y++) setB(x, y, z, B.AIR);
-        }
-      }
-      for (let y = campY; y <= campY + 5; y++) {
-        for (let x = 52; x <= 59; x++) {
-          for (let z = 47; z <= 54; z++) {
-            const isEdge = x === 52 || x === 59 || z === 47 || z === 54;
-            if (!isEdge) continue;
-            if (z === 54 && (x === 55 || x === 56) && y <= campY + 2) continue;
-            if ((x === 52 || x === 59) && (z === 50 || z === 51) && (y === campY + 2 || y === campY + 3)) continue;
-            const isTrim = y === campY || y === campY + 5 || ((x === 52 || x === 59) && (z === 47 || z === 54));
-            setB(x, y, z, isTrim ? B.DEEPSLATE_BRICKS : B.STONE_BRICKS);
-          }
-        }
-      }
-      for (let x = 52; x <= 59; x++) {
-        for (let z = 47; z <= 54; z++) {
-          setB(x, campY + 6, z, B.STONE_BRICKS);
-          const isEdge = x === 52 || x === 59 || z === 47 || z === 54;
-          if (isEdge && (x + z) % 2 === 0) setB(x, campY + 7, z, B.DEEPSLATE_BRICKS);
-        }
-      }
-      for (const [tx, tz] of [[52, 47], [59, 47], [52, 54], [59, 54]]) {
-        setB(tx, campY + 7, tz, B.STONE_BRICKS);
-        setB(tx, campY + 8, tz, B.DEEPSLATE_BRICKS);
-        setB(tx, campY + 9, tz, B.LANTERN);
-        lanternFlickerPositions.push([tx, campY + 9, tz]);
-      }
-      for (let y = campY + 1; y <= campY + 3; y++) {
-        setB(54, y, 55, B.ROYAL_BANNER);
-        setB(57, y, 55, B.ROYAL_BANNER);
-      }
-      // Gold & Emerald Beacon Pyramid
-      for (let x = 54; x <= 57; x++) for (let z = 49; z <= 52; z++) setB(x, campY + 7, z, B.GOLD_BLOCK);
-      for (let x = 55; x <= 56; x++) for (let z = 50; z <= 51; z++) setB(x, campY + 8, z, B.EMERALD_BLOCK);
-      setB(55, campY + 9, 50, B.GLOWSTONE);
-      lanternFlickerPositions.push([55, campY + 9, 50]);
-
-      // Citadel Interior & Grand Staircase
-      setB(53, campY, 48, B.CRAFTING);
-      setB(54, campY, 48, B.FURNACE); lanternFlickerPositions.push([54, campY, 48]);
-      setB(57, campY, 48, B.CHEST); setB(58, campY, 48, B.CHEST);
-      setB(53, campY + 1, 53, B.TORCH); torchPositions.push([53, campY + 1, 53]);
-      setB(58, campY + 1, 53, B.TORCH); torchPositions.push([58, campY + 1, 53]);
-      for (let z = 55; z <= 59; z++) {
-        setB(51, campY, z, B.STONE_BRICKS);
-        setB(60, campY, z, B.STONE_BRICKS);
-      }
-      setB(51, campY + 1, 59, B.LANTERN); lanternFlickerPositions.push([51, campY + 1, 59]);
-      setB(60, campY + 1, 59, B.LANTERN); lanternFlickerPositions.push([60, campY + 1, 59]);
-      for (let step = 0; step < 4; step++) {
-        const sy = campY - 1 - step;
-        const sz = 59 + step;
-        for (let x = 55; x <= 57; x++) {
-          for (let y = 8; y <= sy; y++) setB(x, y, sz, B.STONE_BRICKS);
-          for (let y = sy + 1; y <= sy + 4; y++) setB(x, y, sz, B.AIR);
-        }
-      }
-
-      // Beach Campfire & Log Benches (x=59, z=65)
-      const cfY = WATER_LEVEL + 1;
-      setB(59, cfY, 65, B.SAND);
-      setB(59, cfY + 1, 65, B.CAMPFIRE);
-      campfirePositions.push([59, cfY + 1, 65]);
-      setB(57, cfY + 1, 65, B.OAK_LOG);
-      setB(59, cfY + 1, 67, B.OAK_LOG);
-
-      // 5b. Elevated Northern Cliff Summit for the HACKTONIX Sign (x=42..70, z=33..39)
-      for (let x = 42; x <= 70; x++) {
-        const edgeFade = Math.min(1, Math.min(x - 41, 71 - x) / 3.5);
-        const crestH = Math.round(15 + 8.5 * edgeFade);
-        for (let z = 33; z <= 39; z++) {
-          const slopeDrop = z <= 36 ? (z < 34 ? 1 : 0) : (z - 36) * 2;
-          const ridgeH = Math.max(12, crestH - slopeDrop);
-          for (let y = 7; y <= ridgeH; y++) {
-            const topMat = y === ridgeH ? B.MOSS : (y >= ridgeH - 1 ? B.DIRT : ((x + y + z) % 4 === 0 ? B.MOSSY_COBBLE : B.STONE));
-            setB(x, y, z, topMat);
-          }
-          for (let y = ridgeH + 1; y <= ridgeH + 10; y++) setB(x, y, z, B.AIR);
-        }
-      }
-
-      // 6. NW ISLE: Harbor & Lighthouse Sea-Stack (x=25..28, z=36..39)
-      const twBaseY = 17;
-      for (let x = 25; x <= 27; x++) {
-        for (let z = 36; z <= 38; z++) {
-          for (let y = 10; y <= twBaseY; y++) {
-            setB(x, y, z, (x + y + z) % 4 === 0 ? B.DEEPSLATE_BRICKS : B.STONE_BRICKS);
-          }
-          for (let y = twBaseY + 1; y <= twBaseY + 9; y++) setB(x, y, z, B.AIR);
-        }
-      }
-      for (let y = twBaseY + 1; y <= twBaseY + 5; y++) {
-        setB(25, y, 36, B.OAK_LOG); setB(27, y, 36, B.OAK_LOG);
-        setB(25, y, 38, B.OAK_LOG); setB(27, y, 38, B.OAK_LOG);
-      }
-      for (let x = 25; x <= 27; x++) {
-        for (let z = 36; z <= 38; z++) {
-          setB(x, twBaseY + 4, z, B.STONE_BRICKS);
-          setB(x, twBaseY + 7, z, B.DEEPSLATE_BRICKS);
-        }
-      }
-      setB(26, twBaseY + 5, 36, B.FENCE); setB(26, twBaseY + 5, 38, B.FENCE);
-      setB(25, twBaseY + 5, 37, B.FENCE); setB(27, twBaseY + 5, 37, B.FENCE);
-      setB(26, twBaseY + 5, 37, B.GLOWSTONE); setB(26, twBaseY + 6, 37, B.GLOWSTONE);
-      lanternFlickerPositions.push([26, twBaseY + 5, 37], [26, twBaseY + 6, 37]);
-      setB(25, twBaseY + 6, 36, B.LANTERN); setB(27, twBaseY + 6, 38, B.LANTERN);
-      setB(26, twBaseY + 8, 37, B.GOLD_BLOCK);
-      // Harbor Pier at NW Cove
-      for (let x = 29; x <= 35; x++) {
-        for (let z = 44; z <= 46; z++) {
-          setB(x, dockY, z, B.OAK_PLANKS);
-          setB(x, dockY + 1, z, B.AIR);
-        }
-      }
-      setB(35, dockY + 1, 44, B.FENCE); setB(35, dockY + 2, 44, B.LANTERN);
-      lanternFlickerPositions.push([35, dockY + 2, 44]);
-
-      // 6b. SW ISLE: Volcanic Ruined Nether Portal Outpost (x=21..27, z=73..79)
-      const rpY = 12;
-      for (let x = 21; x <= 27; x++) {
-        for (let z = 73; z <= 78; z++) {
-          for (let y = 7; y < rpY; y++) setB(x, y, z, rng() < 0.35 ? B.DEEPSLATE_BRICKS : B.STONE_BRICKS);
-          for (let y = rpY; y <= rpY + 6; y++) setB(x, y, z, B.AIR);
-        }
-      }
-      setB(21, rpY, 74, B.GOLD_BLOCK);
-      setB(26, rpY, 74, B.CAMPFIRE); campfirePositions.push([26, rpY, 74]);
-      for (let x = 22; x <= 25; x++) setB(x, rpY, 75, x === 23 ? B.CRYING_OBSIDIAN : B.OBSIDIAN);
-      for (let y = rpY + 1; y <= rpY + 4; y++) {
-        setB(22, y, 75, y === rpY + 3 ? B.CRYING_OBSIDIAN : B.OBSIDIAN);
-        if (y <= rpY + 3) setB(25, y, 75, B.OBSIDIAN);
-      }
-      setB(22, rpY + 4, 75, B.CRYING_OBSIDIAN);
-      setB(23, rpY + 4, 75, B.OBSIDIAN);
-      setB(24, rpY + 4, 75, B.CRYING_OBSIDIAN);
-      for (let x = 23; x <= 24; x++) {
-        for (let y = rpY + 1; y <= rpY + 3; y++) {
-          setB(x, y, 75, B.NETHER_PORTAL);
-          portalPositions.push([x, y, 75]);
-        }
-      }
-
-      // 6c. NE ISLE: Terraced Bamboo & Wheat/Melon Farm + Rustic Windmill Lantern Tower
-      const fmY = 12;
-      for (let z = 36; z <= 41; z++) {
-        for (let x = 80; x <= 85; x++) {
-          for (let y = 8; y < fmY; y++) setB(x, y, z, y === fmY - 1 ? B.GRASS : B.DIRT);
-          for (let y = fmY; y <= fmY + 4; y++) setB(x, y, z, B.AIR);
-        }
-      }
-      for (let x = 80; x <= 85; x++) {
-        if (x !== 82) setB(x, fmY, 36, B.FENCE);
-        setB(x, fmY, 41, B.FENCE);
-      }
-      for (let z = 37; z <= 40; z++) {
-        setB(80, fmY, z, B.FENCE);
-        if (z !== 38) setB(85, fmY, z, B.FENCE);
-      }
-      for (let x = 81; x <= 84; x++) {
-        setB(x, fmY - 1, 38, B.WATER);
-        setB(x, fmY - 1, 37, B.FARMLAND); setB(x, fmY, 37, B.WHEAT);
-        setB(x, fmY - 1, 39, B.FARMLAND); setB(x, fmY, 39, B.WHEAT);
-      }
-      setB(81, fmY, 40, B.MELON); setB(82, fmY, 40, B.MELON);
-      setB(84, fmY, 40, B.HAY_BALE); setB(84, fmY + 1, 40, B.HAY_BALE);
-      setB(83, fmY, 40, B.FENCE); setB(83, fmY + 1, 40, B.OAK_PLANKS);
-      setB(83, fmY + 2, 40, B.PUMPKIN); setB(84, fmY, 36, B.CRAFTING);
-      // Rustic Windmill Tower (x=88..90, z=33..35)
-      for (let y = 10; y <= 18; y++) {
-        for (let x = 88; x <= 89; x++) for (let z = 33; z <= 34; z++) setB(x, y, z, y < 13 ? B.STONE_BRICKS : B.OAK_PLANKS);
-      }
-      setB(88, 19, 33, B.DEEPSLATE_BRICKS); setB(89, 19, 34, B.DEEPSLATE_BRICKS);
-      setB(87, 16, 33, B.FENCE); setB(87, 17, 33, B.LANTERN); lanternFlickerPositions.push([87, 17, 33]);
-      for (const [bx, bz] of [[87, 36], [89, 38], [86, 33], [90, 39], [82, 33], [84, 32]]) {
-        const bTop = heightMap[bz * WX + bx];
-        if (bTop > WATER_LEVEL) {
-          const bh = 3 + Math.floor(rng() * 3);
-          for (let i = 1; i <= bh; i++) setB(bx, bTop + i, bz, B.BAMBOO);
-        }
-      }
-
-      // 6d. SE ISLE: MYSTIC MANGROVE SANCTUARY (Inspired by Reference Image!)
-      // Carve shallow mossy lagoon rings & raise central root mound around (85, 75)
-      for (let z = 67; z <= 83; z++) {
-        for (let x = 77; x <= 93; x++) {
-          const d = Math.hypot(x - 85, z - 75);
-          if (d < 3.6) {
-            const mh = Math.round(9.8 + (3.6 - d) * 0.8);
-            for (let y = 5; y <= mh; y++) setB(x, y, z, y === mh ? B.MOSS : (rng() < 0.3 ? B.MOSSY_COBBLE : B.DIRT));
-            for (let y = mh + 1; y <= mh + 4; y++) setB(x, y, z, B.AIR);
-          } else if (d < 8.5 && heightMap[z * WX + x] > WATER_LEVEL) {
-            if (rng() < 0.35) {
-              setB(x, WATER_LEVEL, z, B.WATER);
-              setB(x, WATER_LEVEL + 1, z, B.AIR);
-            }
-          }
-        }
-      }
-      // Giant Gnarled Mangrove Tree (trunk 84..86, z=74..76, exposed roots dipping into water!)
-      for (let y = 9; y <= 20; y++) {
-        for (let x = 84; x <= 85; x++) {
-          for (let z = 74; z <= 75; z++) {
-            setB(x, y, z, B.OAK_LOG);
-          }
-        }
-      }
-      const rootDirs = [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1], [0, 1], [-1, 0], [1, 0]];
-      for (const [rx, rz] of rootDirs) {
-        for (let step = 1; step <= 4; step++) {
-          const px = 85 + rx * step;
-          const pz = 75 + rz * step;
-          const py = Math.max(WATER_LEVEL - 1, 13 - step);
-          setB(px, py, pz, B.OAK_LOG);
-          if (step >= 3) {
-            for (let ry = py - 1; ry >= WATER_LEVEL - 2; ry--) setB(px, ry, pz, B.OAK_LOG);
-          }
-        }
-      }
-      // Sprawling Multi-Layer Leaf + Flowering Azalea Canopy & Hanging Vines!
-      for (let dy = -1; dy <= 5; dy++) {
-        const ly = 19 + dy;
-        const rad = dy <= 1 ? 6.5 : (dy <= 3 ? 5.2 : 3.0);
-        for (let dz = -7; dz <= 7; dz++) {
-          for (let dx = -7; dx <= 7; dx++) {
-            const dist = Math.hypot(dx + (dy % 2) * 0.4, dz);
-            if (dist <= rad && (dist < rad - 0.8 || rng() < 0.72)) {
-              const cx = 85 + dx, cz = 75 + dz;
-              if (getB(cx, ly, cz) === B.AIR) {
-                setB(cx, ly, cz, rng() < 0.34 ? B.AZALEA_LEAVES : B.OAK_LEAVES);
-              }
-              // Hanging flowering vines around the outer canopy skirt
-              if (dy === 0 && dist >= rad - 2.2 && dist <= rad && rng() < 0.36) {
-                const vLen = 3 + Math.floor(rng() * 5);
-                for (let v = 1; v <= vLen; v++) {
-                  if (ly - v > WATER_LEVEL + 1 && getB(cx, ly - v, cz) === B.AIR) {
-                    setB(cx, ly - v, cz, B.VINE);
-                  } else break;
-                }
-              }
-            }
-          }
-        }
-      }
-      // Floating Water Lanterns, Lily Pads, Pink Lotus Blooms & Fireflies around Mangrove Sanctuary
-      for (const [lx, lz] of [[81, 72], [89, 73], [82, 79], [88, 79], [85, 81]]) {
-        if (getB(lx, WATER_LEVEL, lz) === B.WATER) {
-          setB(lx, WATER_LEVEL + 1, lz, B.LANTERN);
-          lanternFlickerPositions.push([lx, WATER_LEVEL + 1, lz]);
-        }
-      }
-      for (let z = 64; z <= 86; z++) {
-        for (let x = 74; x <= 96; x++) {
-          if (getB(x, WATER_LEVEL, z) === B.WATER && getB(x, WATER_LEVEL + 1, z) === B.AIR) {
-            const d = Math.hypot(x - 85, z - 75);
-            if (d > 3.2 && d < 11.5) {
-              const r = rng();
-              if (r < 0.08) setB(x, WATER_LEVEL + 1, z, B.LOTUS);
-              else if (r < 0.24) setB(x, WATER_LEVEL + 1, z, B.LILY_PAD);
-            }
-          }
-          if (rng() < 0.025 && Math.hypot(x - 85, z - 75) < 9.5) {
-            fireflyPositions.push([x + 0.5, WATER_LEVEL + 2.2 + rng() * 5.0, z + 0.5]);
-          }
-        }
-      }
-
-      // 7. Layered Ancient, Alpine Pine, Oak, Birch & Palm Trees + Podzol Forest Floor
+      // 6. DENSE MULTI-SPECIES FOREST (Oak, Birch, Flowering Azalea, Alpine Pine, Beach Palm & Lagoon Willow)
       function placeTree(tx: number, tz: number, type: "oak" | "birch" | "ancient" | "palm" | "pine" = "oak") {
         let topY = -1;
         for (let y = WY - 8; y > WATER_LEVEL; y--) {
@@ -2034,25 +1869,20 @@ function mulberry32(seed: number) {
         if (topY < 0) return;
 
         const logId = type === "birch" ? B.BIRCH_LOG : B.OAK_LOG;
-        const trunkH = type === "ancient" ? 6 + Math.floor(rng() * 2) : (type === "pine" ? 6 + Math.floor(rng() * 2) : (type === "palm" ? 5 : 4 + Math.floor(rng() * 2)));
+        const trunkH = type === "ancient" ? 6 + Math.floor(rng() * 2) : (type === "pine" ? 6 + Math.floor(rng() * 3) : (type === "palm" ? 5 : 4 + Math.floor(rng() * 2)));
 
         for (let y = 1; y <= trunkH + 2; y++) {
           if (getB(tx, topY + y, tz) !== B.AIR) return;
         }
         setB(tx, topY, tz, B.DIRT);
-        // Natural forest podzol ring under trees
         if (type === "ancient" || type === "pine") {
-          for (let dz = -2; dz <= 2; dz++) {
-            for (let dx = -2; dx <= 2; dx++) {
-              if (Math.hypot(dx, dz) <= 2.2 && getB(tx + dx, topY, tz + dz) === B.GRASS && rng() < 0.7) {
-                setB(tx + dx, topY, tz + dz, B.PODZOL);
-              }
-            }
+          for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) {
+            if (Math.hypot(dx, dz) <= 2.2 && getB(tx + dx, topY, tz + dz) === B.GRASS && rng() < 0.72) setB(tx + dx, topY, tz + dz, B.PODZOL);
           }
         }
         let curX = tx, curZ = tz;
         for (let y = 1; y <= trunkH; y++) {
-          if (type === "palm" && y > 2 && y % 2 === 0) curX += rng() < 0.5 ? 1 : 0;
+          if (type === "palm" && y > 2 && y % 2 === 0) curX += tx < 52 ? -1 : 1;
           setB(curX, topY + y, curZ, logId);
         }
 
@@ -2060,13 +1890,11 @@ function mulberry32(seed: number) {
           for (let dy = 0; dy <= 5; dy++) {
             const ly = topY + 2 + dy;
             const r = dy === 0 ? 2 : (dy === 1 ? 2 : (dy <= 3 ? 1 : 0));
-            for (let dz = -r; dz <= r; dz++) {
-              for (let dx = -r; dx <= r; dx++) {
-                if (dx === 0 && dz === 0 && dy < 4) continue;
-                if (Math.abs(dx) === 2 && Math.abs(dz) === 2) continue;
-                if (dy % 2 === 1 && Math.abs(dx) === r && Math.abs(dz) === r && r > 0) continue;
-                if (getB(curX + dx, ly, curZ + dz) === B.AIR) setB(curX + dx, ly, curZ + dz, B.PINE_LEAVES);
-              }
+            for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
+              if (dx === 0 && dz === 0 && dy < 4) continue;
+              if (Math.abs(dx) === 2 && Math.abs(dz) === 2) continue;
+              if (dy % 2 === 1 && Math.abs(dx) === r && Math.abs(dz) === r && r > 0) continue;
+              if (getB(curX + dx, ly, curZ + dz) === B.AIR) setB(curX + dx, ly, curZ + dz, B.PINE_LEAVES);
             }
           }
           setB(curX, topY + trunkH + 1, curZ, B.PINE_LEAVES);
@@ -2084,12 +1912,12 @@ function mulberry32(seed: number) {
               if (dx === 0 && dz === 0 && dy < maxDy) continue;
               if (type === "palm" && dy === 0 && Math.abs(dx) > 0 && Math.abs(dz) > 0 && Math.abs(dx) + Math.abs(dz) > 2) continue;
               const isCorner = Math.abs(dx) === r && Math.abs(dz) === r;
-              if (isCorner && (dy === maxDy || rng() < 0.55)) continue;
+              if (isCorner && (dy === maxDy || rng() < 0.52)) continue;
               const cx = curX + dx, cz = curZ + dz;
               if (getB(cx, ly, cz) === B.AIR) {
-                const leaf = type === "birch" ? B.BIRCH_LEAVES : (type === "ancient" && rng() < 0.28 ? B.AZALEA_LEAVES : B.OAK_LEAVES);
+                const leaf = type === "birch" ? B.BIRCH_LEAVES : (type === "ancient" && rng() < 0.34 ? B.AZALEA_LEAVES : B.OAK_LEAVES);
                 setB(cx, ly, cz, leaf);
-                if (dy === 0 && (type === "ancient" || type === "oak") && (Math.abs(dx) === r || Math.abs(dz) === r) && rng() < 0.24) {
+                if (dy === 0 && (type === "ancient" || type === "oak") && (Math.abs(dx) === r || Math.abs(dz) === r) && rng() < 0.25) {
                   const vLen = 1 + Math.floor(rng() * 3);
                   for (let v = 1; v <= vLen; v++) {
                     if (getB(cx, ly - v, cz) === B.AIR && ly - v > WATER_LEVEL + 1) setB(cx, ly - v, cz, B.VINE);
@@ -2104,40 +1932,36 @@ function mulberry32(seed: number) {
         if (type === "ancient") fireflyPositions.push([curX + 0.5, crownStart - 0.5, curZ + 0.5]);
       }
 
-      // Main Island Lush Trees & Alpine Pines flanking cliffs behind Summit
-      placeTree(46, 56, "ancient");
-      placeTree(65, 53, "ancient");
-      placeTree(67, 41, "pine");
-      placeTree(40, 39, "pine");
-      placeTree(71, 36, "pine");
-      placeTree(42, 46, "birch");
-      placeTree(51, 63, "oak");
-      placeTree(64, 59, "birch");
-      // Satellite Island Trees
-      placeTree(24, 42, "pine");   // NW Isle
-      placeTree(30, 34, "birch");  // NW Isle
-      placeTree(21, 36, "oak");    // NW Isle
-      placeTree(79, 43, "ancient");// NE Meadow Isle
-      placeTree(90, 44, "birch");  // NE Meadow Isle
-      placeTree(76, 35, "pine");   // NE Meadow Isle
-      placeTree(78, 70, "oak");    // SE Mangrove Isle
-      placeTree(91, 79, "oak");    // SE Mangrove Isle
-      placeTree(26, 80, "pine");   // SW Portal Cliff
-      // Distant Sea Islet Palms
-      placeTree(15, 16, "palm");
-      placeTree(97, 16, "palm");
-      placeTree(96, 96, "palm");
-      placeTree(17, 96, "palm");
+      // Beachfront Leaning Coconut Palms (Zone 1)
+      for (const [px, pz] of [[32, 70], [40, 72], [63, 71], [72, 68], [26, 62], [79, 58]]) placeTree(px, pz, "palm");
 
-      // 8. Overgrown Greenery, Woodland Ferns, Glowing Blue Orchids, Reeds, Lily Pads & Reefs
-      const pumpkinSpots = [[50, 56], [51, 57], [81, 42]];
-      for (const [px, pz] of pumpkinSpots) {
-        for (let y = WY - 6; y > WATER_LEVEL; y--) {
-          const b = getB(px, y, pz);
-          if ((b === B.GRASS || b === B.MOSS || b === B.PODZOL) && getB(px, y + 1, pz) === B.AIR) {
-            setB(px, y + 1, pz, B.PUMPKIN);
-            break;
-          }
+      // Dense Multi-Species Forest Belt (Zone 2: Oak, Birch & Flowering Azalea Canopies)
+      const forestTrees: [number, number, "oak" | "birch" | "ancient"][] = [
+        [25, 49, "oak"], [28, 63, "birch"], [33, 62, "ancient"], [35, 52, "oak"],
+        [36, 46, "birch"], [38, 65, "oak"], [48, 66, "birch"], [59, 64, "ancient"],
+        [63, 62, "oak"], [62, 51, "birch"], [73, 50, "ancient"], [76, 56, "oak"],
+        [78, 48, "birch"], [33, 47, "ancient"], [49, 49, "oak"], [57, 48, "birch"],
+        [39, 53, "birch"], [61, 56, "oak"], [48, 62, "ancient"], [68, 63, "birch"],
+        [24, 57, "ancient"], [74, 44, "oak"], [55, 67, "oak"], [32, 67, "oak"],
+      ];
+      for (const [tx, tz, kind] of forestTrees) placeTree(tx, tz, kind);
+
+      // Mountain Foothills & 360° Backside Alpine Pines (Zone 3 Front + Back continuity!)
+      const alpinePines: [number, number][] = [
+        // Front Mountain Foothills
+        [24, 41], [35, 39], [39, 42], [47, 42], [61, 42], [69, 41], [77, 41], [80, 44],
+        // 360° Northern Backside Cliffs & Pine Woods
+        [29, 25], [35, 22], [42, 20], [48, 19], [55, 19], [62, 20], [69, 22], [75, 25],
+        [24, 30], [38, 25], [66, 25], [79, 30],
+      ];
+      for (const [px, pz] of alpinePines) placeTree(px, pz, "pine");
+
+      // 7. Dense Forest Floor: Ferns, Tall Grass, Flowers, Glowing Orchids, Bamboo, Reeds, Lily Pads & Coral Reef
+      for (const [bx, bz] of [[63, 48], [64, 50], [62, 52], [38, 49], [37, 51]]) {
+        const bTop = heightMap[bz * WX + bx];
+        if (bTop > WATER_LEVEL) {
+          const bh = 3 + Math.floor(rng() * 3);
+          for (let i = 1; i <= bh; i++) if (getB(bx, bTop + i, bz) === B.AIR) setB(bx, bTop + i, bz, B.BAMBOO);
         }
       }
 
@@ -2149,14 +1973,13 @@ function mulberry32(seed: number) {
           }
           const topBlock = getB(x, topY, z);
 
-          // Emergent shoreline reeds, cattails & sugar cane
           if ((topBlock === B.SAND || topBlock === B.GRASS || topBlock === B.MOSS) && topY === WATER_LEVEL + 1 && getB(x, topY + 1, z) === B.AIR) {
             const adjWater =
               getB(x + 1, WATER_LEVEL, z) === B.WATER ||
               getB(x - 1, WATER_LEVEL, z) === B.WATER ||
               getB(x, WATER_LEVEL, z + 1) === B.WATER ||
               getB(x, WATER_LEVEL, z - 1) === B.WATER;
-            if (adjWater && rng() < 0.18) {
+            if (adjWater && rng() < 0.16) {
               if (rng() < 0.65) setB(x, topY + 1, z, B.REEDS);
               else {
                 const caneH = 2 + Math.floor(rng() * 2);
@@ -2166,41 +1989,38 @@ function mulberry32(seed: number) {
             }
           }
 
-          // Dense lush grass, woodland ferns, glowing blue orchids, azalea bushes & mossy rocks
           if ((topBlock === B.GRASS || topBlock === B.MOSS || topBlock === B.PODZOL) && getB(x, topY + 1, z) === B.AIR) {
             const r = rng();
             if (r < 0.16) setB(x, topY + 1, z, B.TALL_GRASS);
-            else if (r < 0.24) setB(x, topY + 1, z, B.FERN);
-            else if (r < 0.262) setB(x, topY + 1, z, B.AZALEA_LEAVES);
-            else if (r < 0.274) setB(x, topY + 1, z, B.MOSS);
-            else if (r < 0.296) {
+            else if (r < 0.25) setB(x, topY + 1, z, B.FERN);
+            else if (r < 0.272) setB(x, topY + 1, z, B.AZALEA_LEAVES);
+            else if (r < 0.285) setB(x, topY + 1, z, B.MOSS);
+            else if (r < 0.305) {
               setB(x, topY + 1, z, B.BLUE_ORCHID);
-              if (Math.hypot(x - 85, z - 75) < 13) cyanLightPositions.push([x, topY + 1, z]);
+              if (Math.hypot(x - 44, z - 50) < 12 || Math.hypot(x - 65, z - 47) < 8) cyanLightPositions.push([x, topY + 1, z]);
               flowerPositions.push([x + 0.5, topY + 1.5, z + 0.5]);
-            } else if (r < 0.312) { setB(x, topY + 1, z, B.POPPY); flowerPositions.push([x + 0.5, topY + 1.5, z + 0.5]); }
-            else if (r < 0.326) { setB(x, topY + 1, z, B.DANDELION); flowerPositions.push([x + 0.5, topY + 1.5, z + 0.5]); }
+            } else if (r < 0.322) { setB(x, topY + 1, z, B.POPPY); flowerPositions.push([x + 0.5, topY + 1.5, z + 0.5]); }
+            else if (r < 0.338) { setB(x, topY + 1, z, B.DANDELION); flowerPositions.push([x + 0.5, topY + 1.5, z + 0.5]); }
           }
 
-          // Shallow lagoon reeds, lily pads, coral reefs & sea pickles
           if ((topBlock === B.SAND || topBlock === B.GRAVEL || topBlock === B.CLAY) && topY <= WATER_LEVEL - 1) {
-            if (topY === WATER_LEVEL - 1 && getB(x, WATER_LEVEL + 1, z) === B.AIR && rng() < 0.045) {
-              setB(x, WATER_LEVEL + 1, z, rng() < 0.25 ? B.LOTUS : B.LILY_PAD);
+            const inLagoon = Math.hypot(x - 43, z - 49) < 6 || Math.hypot(x - 65.5, z - 45.5) < 4.5;
+            if (inLagoon && topY <= WATER_LEVEL - 1 && getB(x, WATER_LEVEL + 1, z) === B.AIR && rng() < 0.20) {
+              setB(x, WATER_LEVEL + 1, z, rng() < 0.32 ? B.LOTUS : B.LILY_PAD);
             } else if (topY <= WATER_LEVEL - 2) {
-              const inReef = (x >= 60 && x <= 74 && z >= 64 && z <= 78) || (x >= 34 && x <= 46 && z >= 56 && z <= 68);
-              if (inReef && rng() < 0.24) {
+              const inReef = (x >= 55 && x <= 72 && z >= 72 && z <= 84) || (x >= 32 && x <= 46 && z >= 72 && z <= 84);
+              if (inReef && rng() < 0.26) {
                 const corals = [B.CORAL_PINK, B.CORAL_BLUE, B.CORAL_ORANGE];
                 const coral = corals[Math.floor(rng() * corals.length)];
                 setB(x, topY + 1, z, coral);
                 if (topY + 2 <= WATER_LEVEL - 1 && rng() < 0.45) setB(x, topY + 2, z, coral);
-                else if (topY + 2 <= WATER_LEVEL - 1 && rng() < 0.42) {
+                else if (topY + 2 <= WATER_LEVEL - 1 && rng() < 0.44) {
                   setB(x, topY + 2, z, B.SEA_PICKLE);
                   cyanLightPositions.push([x, topY + 2, z]);
                 }
               } else if (rng() < 0.045) {
                 const kelpH = Math.min(WATER_LEVEL - topY - 1, 1 + Math.floor(rng() * 3));
-                for (let k = 1; k <= kelpH; k++) {
-                  if (getB(x, topY + k, z) === B.WATER) setB(x, topY + k, z, B.KELP);
-                }
+                for (let k = 1; k <= kelpH; k++) if (getB(x, topY + k, z) === B.WATER) setB(x, topY + k, z, B.KELP);
               }
             }
           }
@@ -2650,10 +2470,10 @@ class MeshBatcher {
         X: ["101", "101", "010", "101", "101"],
       };
       const signWord = "HACKTONIX";
-      const sUnit = 0.68;
-      const signStartX = 44.2;
-      const signBaseY = 25.0;
-      const signZ = 35.8;
+      const sUnit = 0.72;
+      const signStartX = 39.8;
+      const signBaseY = 33.4;
+      const signZ = 31.6;
       const whiteT = [TILE.WOOL_WHITE, TILE.WOOL_WHITE, TILE.WOOL_WHITE, TILE.WOOL_WHITE, TILE.WOOL_WHITE, TILE.WOOL_WHITE];
       const darkRimT = [TILE.OBSIDIAN, TILE.OBSIDIAN, TILE.OBSIDIAN, TILE.OBSIDIAN, TILE.OBSIDIAN, TILE.OBSIDIAN];
       const strutT = [TILE.OAK_LOG_TOP, TILE.OAK_LOG_TOP, TILE.OAK_LOG_SIDE, TILE.OAK_LOG_SIDE, TILE.OAK_LOG_SIDE, TILE.OAK_LOG_SIDE];
@@ -2664,7 +2484,7 @@ class MeshBatcher {
         // Support struts anchored into summit ridge
         for (const colOffset of [0.22, 1.52]) {
           const sx = lx + colOffset;
-          let groundY = 20.0;
+          let groundY = 28.0;
           for (let gy = WY - 2; gy >= 1; gy--) {
             if (isSolid(getB(Math.floor(sx), gy, Math.floor(signZ)))) { groundY = gy + 0.6; break; }
           }
@@ -2682,14 +2502,6 @@ class MeshBatcher {
           }
         }
       }
-
-      // Sky Beacon Beam rising from the Citadel Keep's Gold/Emerald Beacon
-      const bx0 = 55.34, bx1 = 55.66, bz0 = 50.34, bz1 = 50.66;
-      const by0 = 22.8, by1 = 62.0;
-      waterBatcher.addQuad([bx0, by1, bz1], [bx0, by0, bz1], [bx1, by0, bz1], [bx1, by1, bz1], [0, 0, 1], TILE.BEACON_BEAM, [1, 1, 1, 1], [1, 1, 1, 1], 3.0);
-      waterBatcher.addQuad([bx1, by1, bz0], [bx1, by0, bz0], [bx0, by0, bz0], [bx0, by1, bz0], [0, 0, -1], TILE.BEACON_BEAM, [1, 1, 1, 1], [1, 1, 1, 1], 3.0);
-      waterBatcher.addQuad([bx1, by1, bz1], [bx1, by0, bz1], [bx1, by0, bz0], [bx1, by1, bz0], [1, 0, 0], TILE.BEACON_BEAM, [1, 1, 1, 1], [1, 1, 1, 1], 3.0);
-      waterBatcher.addQuad([bx0, by1, bz0], [bx0, by0, bz0], [bx0, by0, bz1], [bx0, by1, bz1], [-1, 0, 0], TILE.BEACON_BEAM, [1, 1, 1, 1], [1, 1, 1, 1], 3.0);
 
       // Dynamic Boat (centered at origin)
       const boatBatch = new MeshBatcher();
@@ -2751,6 +2563,13 @@ class MeshBatcher {
         wing: makePart(0.0, 0.0, -0.08, 0.24, 0.02, 0.08, [TILE.CLOUD, TILE.CLOUD, TILE.CLOUD, TILE.CLOUD, TILE.CLOUD, TILE.CLOUD]),
       };
 
+      const birdBodyT = [TILE.BIRD_BODY, TILE.BIRD_BODY, TILE.BIRD_BODY, TILE.BIRD_BODY, TILE.BIRD_BODY, TILE.BIRD_BODY];
+      const birdWingT = [TILE.BIRD_WING, TILE.BIRD_WING, TILE.BIRD_WING, TILE.BIRD_WING, TILE.BIRD_WING, TILE.BIRD_WING];
+      const birdParts = {
+        body: makePart(-0.14, -0.10, -0.26, 0.14, 0.12, 0.26, birdBodyT),
+        wing: makePart(0.0, -0.02, -0.14, 0.56, 0.03, 0.12, birdWingT),
+      };
+
       // Extend water ocean & seabed skirt seamlessly toward horizon fog (4 clean quads, zero stretched noise)
       const far = 128;
       const wy = WATER_LEVEL + 0.86;
@@ -2779,6 +2598,7 @@ class MeshBatcher {
         fishParts,
         squidParts,
         beeParts,
+        birdParts,
       };
     }
 
@@ -2868,7 +2688,7 @@ function compileShader(type: number, src: string) {
       void main() {
         vec4 wp = uModel * vec4(aPos, 1.0) + vec4(uOffset, 0.0);
         if (aWaterFlag > 0.5 && aWaterFlag < 1.5) {
-          float edgeFade = clamp(min(min(wp.x, 112.0 - wp.x), min(wp.z, 112.0 - wp.z)) * 0.25, 0.0, 1.0);
+          float edgeFade = clamp(min(min(wp.x, 104.0 - wp.x), min(wp.z, 104.0 - wp.z)) * 0.25, 0.0, 1.0);
           wp.y += (sin(wp.x * 1.4 + uTime * 2.3) * 0.035 + cos(wp.z * 1.6 + uTime * 1.9) * 0.035) * edgeFade;
         }
         if (aWindFlag > 0.05 && aWaterFlag < 0.5) {
@@ -2948,8 +2768,10 @@ function compileShader(type: number, src: string) {
           return;
         }
 
-        float ndl = max(dot(normalize(vNorm), normalize(uSunDir)), 0.0);
-        vec3 skyLit = uAmbientColor + uSunColor * (ndl * 0.74);
+        vec3 nNorm = normalize(vNorm);
+        float ndl = max(dot(nNorm, normalize(uSunDir)), 0.0);
+        float hemi = nNorm.y * 0.5 + 0.5;
+        vec3 skyLit = uAmbientColor * mix(vec3(0.84, 0.90, 0.80), vec3(1.06, 1.12, 1.18), hemi) + uSunColor * (ndl * 0.78);
         vec3 litColor = tex.rgb * skyLit * vShade;
 
         // Organic World-Space Meadow, Beach & Cliff Tonal Variation (breaks block tiling naturally)
@@ -3012,23 +2834,25 @@ function compileShader(type: number, src: string) {
           }
         }
 
-        // Misty Atmospheric Jungle Haze & Volumetric Sun-Shaft Scatter
+        // Crisp clear Beach & Dense Forest + Misty High Mountains & Distance Horizon
         float dist = length(uCamPos - vWorldPos);
-        float fogStart = mix(24.0, 3.5, uUnderwater);
-        float fogSpan  = mix(110.0, 28.0, uUnderwater);
-        float expFog = 1.0 - exp(-max(0.0, dist - fogStart) * mix(0.011, 0.052, uUnderwater));
-        float fogFactor = clamp(max(expFog, (dist - fogStart) / fogSpan * 0.65), 0.0, 1.0);
-        vec3 fogCol = mix(uFogColor, vec3(0.07, 0.26, 0.46), uUnderwater);
+        float fogStart = mix(56.0, 3.5, uUnderwater);
+        float fogSpan  = mix(115.0, 28.0, uUnderwater);
+        float horizonFog = clamp((dist - fogStart) / fogSpan, 0.0, 1.0);
+        float mountainMist = smoothstep(19.0, 33.0, vWorldPos.y) * smoothstep(24.0, 58.0, dist) * 0.26 * (1.0 - uUnderwater);
+        float fogFactor = clamp(max(horizonFog, mountainMist), 0.0, 1.0);
+        vec3 mistCol = mix(uFogColor, vec3(0.84, 0.91, 0.96), clamp(mountainMist * 2.2, 0.0, 0.5));
+        vec3 fogCol = mix(mistCol, vec3(0.07, 0.26, 0.46), uUnderwater);
         if (uQuality > 0.5 && uUnderwater < 0.5 && uSunDir.y > 0.0) {
           float sunHalo = pow(max(dot(-viewDir, normalize(uSunDir)), 0.0), 4.0);
-          fogCol += uSunColor * vec3(0.24, 0.22, 0.12) * sunHalo * (1.0 - uRainAmount * 0.75);
+          fogCol += uSunColor * vec3(0.18, 0.16, 0.08) * sunHalo * (1.0 - uRainAmount * 0.75);
         }
         vec3 finalRGB = mix(litColor, fogCol, fogFactor);
         if (uUnderwater > 0.5 && vWater < 0.5) {
           finalRGB = mix(finalRGB, finalRGB * vec3(0.62, 0.84, 1.10), 0.55);
         }
 
-        float alpha = (vWater > 0.5 ? 0.70 : 1.0);
+        float alpha = (vWater > 0.5 ? 0.68 : 1.0);
         gl_FragColor = vec4(finalRGB, alpha);
       }
     `;
@@ -3282,9 +3106,9 @@ function compileShader(type: number, src: string) {
     // Animated Land Mobs (Sheep & Pig)
     const mobRng = mulberry32(777);
     const landMobs = [
-      { kind: "sheep", x: 48.5, z: 55.5, y: 12, yaw: 0.4, phase: 0, walkTime: 1.5, pauseTime: 0 },
-      { kind: "sheep", x: 81.5, z: 42.5, y: 12, yaw: 2.1, phase: 1.7, walkTime: 2.2, pauseTime: 0 },
-      { kind: "pig",   x: 86.5, z: 43.5, y: 12, yaw: -1.1, phase: 0.8, walkTime: 1.8, pauseTime: 0 },
+      { kind: "sheep", x: 49.5, z: 60.5, y: 12, yaw: 0.4, phase: 0, walkTime: 1.5, pauseTime: 0 },
+      { kind: "sheep", x: 63.5, z: 59.5, y: 12, yaw: 2.1, phase: 1.7, walkTime: 2.2, pauseTime: 0 },
+      { kind: "pig",   x: 36.5, z: 60.5, y: 12, yaw: -1.1, phase: 0.8, walkTime: 1.8, pauseTime: 0 },
     ];
     for (const m of landMobs) {
       let sy = getSurfaceY(m.x, m.z);
@@ -3329,8 +3153,8 @@ function compileShader(type: number, src: string) {
         const curBlock = getB(Math.floor(nx), ny - 1, Math.floor(nz));
         const aboveBlock = getB(Math.floor(nx), ny, Math.floor(nz));
         const valid =
-          nx > 20 && nx < 95 && nz > 28 && nz < 86 &&
-          (curBlock === B.GRASS || curBlock === B.MOSS || curBlock === B.SAND || curBlock === B.STONE_BRICKS || curBlock === B.OAK_PLANKS) &&
+          nx > 22 && nx < 82 && nz > 42 && nz < 74 &&
+          (curBlock === B.GRASS || curBlock === B.MOSS || curBlock === B.PODZOL || curBlock === B.SAND || curBlock === B.OAK_PLANKS) &&
           aboveBlock !== B.WATER && Math.abs(ny - m.y) <= 1.05;
 
         if (valid) {
@@ -3345,18 +3169,29 @@ function compileShader(type: number, src: string) {
       }
     }
 
-    // Underwater Fish & Squid across turquoise channels
+    // Underwater Fish & Squid across front cove & lagoon
     const swimmers = [
-      { kind: "fish", cx: 72, cz: 66, r: 4.5, y: 6.8, speed: 0.55, phase: 0.0 },
-      { kind: "fish", cx: 74, cz: 70, r: 3.4, y: 6.4, speed: -0.68, phase: 1.8 },
-      { kind: "fish", cx: 38, cz: 55, r: 4.0, y: 6.7, speed: 0.60, phase: 3.1 },
-      { kind: "fish", cx: 66, cz: 60, r: 3.0, y: 7.0, speed: 0.72, phase: 4.2 },
-      { kind: "squid", cx: 76, cz: 62, r: 3.6, y: 5.8, speed: 0.28, phase: 0.7 },
-      { kind: "squid", cx: 39, cz: 58, r: 3.2, y: 5.6, speed: -0.25, phase: 2.6 },
+      { kind: "fish", cx: 51, cz: 78, r: 4.0, y: 6.8, speed: 0.55, phase: 0.0 },
+      { kind: "fish", cx: 56, cz: 76, r: 3.4, y: 6.4, speed: -0.68, phase: 1.8 },
+      { kind: "fish", cx: 43, cz: 49, r: 2.2, y: 7.0, speed: 0.65, phase: 3.1 },
+      { kind: "fish", cx: 62, cz: 78, r: 3.2, y: 6.8, speed: 0.72, phase: 4.2 },
+      { kind: "squid", cx: 46, cz: 80, r: 3.6, y: 5.8, speed: 0.28, phase: 0.7 },
+      { kind: "squid", cx: 65, cz: 77, r: 3.2, y: 5.6, speed: -0.25, phase: 2.6 },
+    ];
+
+    // Soaring Island Birds (circling forest, waterfalls, beach & mountains)
+    const birds = [
+      { cx: 52, cy: 27, cz: 48, rx: 16, rz: 12, speed: 0.45, phase: 0.0 },
+      { cx: 52, cy: 29, cz: 45, rx: 19, rz: 14, speed: 0.41, phase: 0.7 },
+      { cx: 44, cy: 23, cz: 54, rx: 11, rz: 9,  speed: -0.52, phase: 1.9 },
+      { cx: 64, cy: 24, cz: 56, rx: 12, rz: 10, speed: 0.48, phase: 2.8 },
+      { cx: 52, cy: 17, cz: 75, rx: 14, rz: 8,  speed: 0.58, phase: 3.7 },
+      { cx: 36, cy: 26, cz: 40, rx: 9,  rz: 8,  speed: -0.50, phase: 4.4 },
+      { cx: 70, cy: 25, cz: 42, rx: 10, rz: 9,  speed: 0.46, phase: 5.1 },
     ];
 
     // Bees buzzing near meadow flowers
-    const beeAnchors = flowerPositions.length ? flowerPositions.slice(0, 4) : [[52.5, 13.2, 57.5], [82.5, 13.5, 42.5], [48.5, 14.5, 52.5]];
+    const beeAnchors = flowerPositions.length ? flowerPositions.slice(0, 4) : [[52.5, 13.2, 57.5], [64.5, 13.5, 58.5], [48.5, 14.5, 55.5]];
     const bees = beeAnchors.map((anc, i) => ({
       ax: anc[0], ay: anc[1] + 0.55, az: anc[2], phase: i * 2.1, r: 1.4 + i * 0.35
     }));
@@ -3390,9 +3225,9 @@ function compileShader(type: number, src: string) {
       ];
       for (let i = 0; i < count; i++) {
         fireworks.push({
-          x: 45 + Math.random() * 22,
-          y: 26,
-          z: 33.0 + Math.random() * 4,
+          x: 41 + Math.random() * 22,
+          y: 35,
+          z: 29.0 + Math.random() * 4,
           vy: 12 + Math.random() * 4,
           color: palette[Math.floor(Math.random() * palette.length)],
           fuse: 0.72 + Math.random() * 0.35,
@@ -3519,32 +3354,32 @@ function compileShader(type: number, src: string) {
     
 
   const camPresets: Record<CamPresetKey, { yaw: number; pitch: number; dist: number; target: [number, number, number] }> = {
-    overview: { yaw: 0.06, pitch: 0.35, dist: 64, target: [56, 15.5, 53] },
-    sign:     { yaw: 0.06, pitch: 0.16, dist: 34, target: [56.0, 25.0, 36.0] },
-    cove:     { yaw: 0.50, pitch: 0.32, dist: 24, target: [60.0, 11.0, 64.0] },
-    cave:     { yaw: 0.58, pitch: 0.24, dist: 22, target: [85.0, 14.5, 75.0] },
-    tower:    { yaw: 2.35, pitch: 0.28, dist: 23, target: [26.5, 19.0, 38.0] },
-    portal:   { yaw: -2.25, pitch: 0.30, dist: 20, target: [24.0, 13.0, 75.0] },
-    farm:     { yaw: 0.65, pitch: 0.36, dist: 23, target: [84.0, 13.5, 39.0] },
-    camp:     { yaw: 0.42, pitch: 0.34, dist: 22, target: [55.5, 18.0, 50.5] },
+    overview: { yaw: 0.05, pitch: 0.33, dist: 64, target: [52.0, 17.5, 52.0] },
+    sign:     { yaw: 0.04, pitch: 0.16, dist: 38, target: [52.0, 31.0, 34.0] },
+    cove:     { yaw: 0.35, pitch: 0.30, dist: 24, target: [52.0, 10.5, 75.0] },
+    cave:     { yaw: 0.72, pitch: 0.28, dist: 21, target: [74.0, 12.0, 64.5] },
+    tower:    { yaw: 2.35, pitch: 0.28, dist: 23, target: [30.0, 23.0, 39.0] },
+    portal:   { yaw: -2.20, pitch: 0.30, dist: 20, target: [29.5, 13.5, 55.5] },
+    farm:     { yaw: 0.65, pitch: 0.34, dist: 22, target: [68.5, 13.5, 56.5] },
+    camp:     { yaw: 0.42, pitch: 0.32, dist: 21, target: [54.5, 13.5, 55.5] },
   };
 
   const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-  // Start right in front of the HACKTONIX text and begin orbiting immediately without stopping
+  // Start right in front of the HACKTONIX mountain summit and orbit immediately
   const cam = { ...camPresets.sign, target: [...camPresets.sign.target] as [number, number, number] };
   const camGoal = { ...camPresets.overview, target: [...camPresets.overview.target] as [number, number, number] };
   let rainBlend = 0;
   let cycleAngle = 0.9;
 
-  const player = { x: 63.5, y: 10.1, z: 63.0, vy: 0, yaw: -2.35, pitch: 0.08, onGround: false };
+  const player = { x: 52.0, y: 10.1, z: 81.5, vy: 0, yaw: 3.1416, pitch: 0.14, onGround: false };
 
   function resetPlayerForWalk() {
-    player.x = 63.5;
-    player.z = 63.0;
+    player.x = 52.0;
+    player.z = 81.5;
     player.y = getSurfaceY(player.x, player.z) + 0.1;
     player.vy = 0;
-    player.yaw = -2.35;
-    player.pitch = 0.08;
+    player.yaw = 3.1416;
+    player.pitch = 0.14;
     hasHoverPos = false;
     hoverEdgeTurn = 0;
   }
@@ -3801,8 +3636,8 @@ function compileShader(type: number, src: string) {
     const st = stateRef.current;
     rainBlend += ((st.isRaining ? 1 : 0) - rainBlend) * Math.min(1, dt * 3.0);
 
-    let sunElev = 0.44;
-    if (st.timeMode === "day") sunElev = 0.44;
+    let sunElev = 0.72;
+    if (st.timeMode === "day") sunElev = 0.72;
     else if (st.timeMode === "sunset") sunElev = 0.14;
     else if (st.timeMode === "night") sunElev = -0.55;
     else if (st.timeMode === "cycle") {
@@ -3811,16 +3646,16 @@ function compileShader(type: number, src: string) {
     }
 
     const sunDir = [0.65, sunElev, -0.55];
-    const dayT = Math.max(0, Math.min(1, (sunElev + 0.15) / 0.65));
+    const dayT = Math.max(0, Math.min(1, (sunElev + 0.15) / 0.75));
     const sunsetT = Math.max(0, 1.0 - Math.abs(sunElev - 0.12) * 3.8);
     const nightT = Math.max(0, Math.min(1, (-sunElev + 0.05) / 0.45));
     const lerp3 = (a: number[], b: number[], k: number) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 
-    // Night = Enchanted Magic Forest (luminous teal-indigo mist); Day = Warm Misty Golden-Emerald Jungle
-    let skyTop = lerp3([0.05, 0.11, 0.24], [0.34, 0.58, 0.52], dayT);
-    let skyHorizon = lerp3([0.11, 0.30, 0.36], [0.70, 0.82, 0.62], dayT);
-    let sunColor = lerp3([0.24, 0.40, 0.54], [1.16, 1.02, 0.74], dayT);
-    let ambient = lerp3([0.24, 0.36, 0.42], [0.42, 0.54, 0.44], dayT);
+    // Crisp sunlit Day (clear Beach & Forest, misty Mountains) & Magic Forest Night
+    let skyTop = lerp3([0.05, 0.11, 0.24], [0.22, 0.56, 0.94], dayT);
+    let skyHorizon = lerp3([0.11, 0.28, 0.38], [0.70, 0.88, 0.98], dayT);
+    let sunColor = lerp3([0.24, 0.40, 0.54], [1.08, 1.00, 0.86], dayT);
+    let ambient = lerp3([0.24, 0.35, 0.42], [0.42, 0.50, 0.56], dayT);
 
     if (sunsetT > 0.01) {
       skyTop = lerp3(skyTop, [0.32, 0.24, 0.48], sunsetT * 0.85);
@@ -3919,9 +3754,9 @@ function compileShader(type: number, src: string) {
     const drawPart = (b: UploadedBatch[], m: Float32Array<ArrayBufferLike>) => drawBatches(b, [0, 0, 0], m as Float32Array<ArrayBuffer>);
 
     const bobY = WATER_LEVEL + 0.72 + Math.sin(t * 2.1) * 0.055;
-    drawPart(meshes.boat, mat4Transform(64.5, bobY, 66.2, Math.sin(t * 1.7) * 0.04, 0.15, Math.cos(t * 1.4) * 0.045));
+    drawPart(meshes.boat, mat4Transform(54.2, bobY, 79.5, Math.sin(t * 1.7) * 0.04, 0.15, Math.cos(t * 1.4) * 0.045));
     const galY = WATER_LEVEL + 0.72 + Math.sin(t * 1.4 + 1.0) * 0.08;
-    drawPart(meshes.galleon, mat4Transform(34.5, galY, 51.0, Math.sin(t * 1.1) * 0.025, -0.55 + Math.sin(t * 0.5) * 0.04, Math.cos(t * 0.9) * 0.03));
+    drawPart(meshes.galleon, mat4Transform(31.0, galY, 77.5, Math.sin(t * 1.1) * 0.025, -0.55 + Math.sin(t * 0.5) * 0.04, Math.cos(t * 0.9) * 0.03));
 
     for (const m of landMobs) {
       const parts = m.kind === "sheep" ? meshes.sheepParts : meshes.pigParts;
@@ -3977,6 +3812,19 @@ function compileShader(type: number, src: string) {
       const flap = Math.sin(t * 38 + b.phase) * 0.65;
       drawPart(meshes.beeParts.wing, mat4Mul(bm, mat4Transform(0.08, 0.12, 0, 0, 0, flap)));
       drawPart(meshes.beeParts.wing, mat4Mul(bm, mat4Transform(-0.08, 0.12, 0, 0, Math.PI, -flap)));
+    }
+
+    for (const bd of birds) {
+      const ba = t * bd.speed + bd.phase;
+      const bx = bd.cx + Math.cos(ba) * bd.rx;
+      const bz = bd.cz + Math.sin(ba) * bd.rz;
+      const by = bd.cy + Math.sin(t * 1.3 + bd.phase) * 1.4;
+      const bYaw = Math.atan2(-Math.sin(ba) * bd.speed * bd.rx, Math.cos(ba) * bd.speed * bd.rz);
+      const bm = mat4Transform(bx, by, bz, Math.sin(t * 1.2 + bd.phase) * 0.08, bYaw, 0);
+      drawPart(meshes.birdParts.body, bm);
+      const wingFlap = Math.sin(t * 11.0 + bd.phase) * 0.58;
+      drawPart(meshes.birdParts.wing, mat4Mul(bm, mat4Transform(0.10, 0.06, 0, 0, 0, wingFlap)));
+      drawPart(meshes.birdParts.wing, mat4Mul(bm, mat4Transform(-0.10, 0.06, 0, 0, Math.PI, -wingFlap)));
     }
   }
 
