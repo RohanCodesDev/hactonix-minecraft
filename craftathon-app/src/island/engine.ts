@@ -92,7 +92,7 @@ function mat4Mul(a: Float32Array, b: Float32Array) {
   for (let c = 0; c < 4; c++) {
     for (let r = 0; r < 4; r++) {
       out[c * 4 + r] =
-        a[r] * b[c * 4 + 0] +
+        a[0 * 4 + r] * b[c * 4 + 0] +
         a[1 * 4 + r] * b[c * 4 + 1] +
         a[2 * 4 + r] * b[c * 4 + 2] +
         a[3 * 4 + r] * b[c * 4 + 3];
@@ -606,7 +606,7 @@ export function initMinecraftWorld(
   };
 
   const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-  const cam = { ...camPresets.overview, dist: 72, pitch: 0.20, target: [80.0, 26.0, 68.0] as [number, number, number] };
+  const cam = { ...camPresets.sign, target: [...camPresets.sign.target] as [number, number, number] };
   const camGoal = { ...camPresets.overview, target: [...camPresets.overview.target] as [number, number, number] };
   let rainBlend = 0;
   let goldenMistBlend = 0;
@@ -1184,7 +1184,7 @@ export function initMinecraftWorld(
   resize();
 
   let rafId = 0, lastTime = performance.now(), lastNearId: LandmarkId | null = null;
-  let ambientAccum = 0, humAccum = 0, thunderCooldown = 0, musicAccum = 3.5;
+  let ambientAccum = 0, humAccum = 0, thunderCooldown = 0;
 
   // Catmull-Rom Tour Waypoints (6 scenic beats)
   const tourWaypoints = [
@@ -1349,11 +1349,6 @@ export function initMinecraftWorld(
       });
 
       thunderCooldown = Math.max(0, thunderCooldown - dt);
-      musicAccum += dt;
-      if (musicAccum >= 9.5) {
-        musicAccum = -Math.random() * 5.0;
-        sfx.ambientNote();
-      }
       ambientAccum += dt;
       if (ambientAccum >= 1.1) {
         ambientAccum = -Math.random() * 1.1;
