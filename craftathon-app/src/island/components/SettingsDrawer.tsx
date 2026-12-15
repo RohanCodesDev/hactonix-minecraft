@@ -12,6 +12,10 @@ interface SettingsDrawerProps {
   onToggleAutoOrbit: () => void;
   soundOn: boolean;
   onToggleSound: () => void;
+  musicOn: boolean;
+  onToggleMusic: () => void;
+  volume: number;
+  onVolume: (v: number) => void;
   onLaunchFireworks: () => void;
   gfxTier: "enhanced" | "balanced";
   gfxPref: "auto" | "high" | "fast";
@@ -38,6 +42,10 @@ export function SettingsDrawer({
   onToggleAutoOrbit,
   soundOn,
   onToggleSound,
+  musicOn,
+  onToggleMusic,
+  volume,
+  onVolume,
   onLaunchFireworks,
   gfxTier,
   gfxPref,
@@ -90,9 +98,28 @@ export function SettingsDrawer({
           <button type="button" className={`mc-btn ${autoOrbit ? "active" : ""}`} onClick={() => { sfx.click(); onToggleAutoOrbit(); }}>
             Auto-Orbit: {autoOrbit ? "On" : "Off"}
           </button>
-          <button type="button" className={`mc-btn ${soundOn ? "active" : ""}`} onClick={onToggleSound}>
-            Sound FX: {soundOn ? "On" : "Off"}
-          </button>
+          <div className="settings-grid-2">
+            <button type="button" className={`mc-btn ${soundOn ? "active" : ""}`} onClick={onToggleSound}>
+              Sound: {soundOn ? "On" : "Off"}
+            </button>
+            <button type="button" className={`mc-btn ${musicOn ? "active" : ""}`} onClick={() => { sfx.click(); onToggleMusic(); }}>
+              Music: {musicOn ? "On" : "Off"}
+            </button>
+          </div>
+          <div style={{ paddingTop: 2 }}>
+            <div className="settings-label" style={{ marginBottom: 2 }}>
+              Master Volume ({Math.round(volume * 100)}%)
+            </div>
+            <input
+              type="range"
+              min="0"
+              max="1"
+              step="0.05"
+              value={volume}
+              onChange={(e) => onVolume(Number(e.target.value))}
+              className="settings-range"
+            />
+          </div>
           <button
             type="button"
             className="mc-btn"

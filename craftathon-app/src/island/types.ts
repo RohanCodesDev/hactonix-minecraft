@@ -133,6 +133,11 @@ export interface MinecraftIslandProps {
   subtitle?: string;
   targetDate?: string;
   prizeText?: string;
+  initialSiteMode?: SiteMode;
+  mainSiteUrl?: string;
+  registerUrl?: string;
+  onBackToMainSite?: () => void;
+  onRegisterRedirect?: () => void;
   onRegister?: (data: RegistrationData) => void;
 }
 
