@@ -54,6 +54,8 @@ export default function MinecraftIsland({
   const [autoOrbit, setAutoOrbit] = useState(true);
   const [walkMode, setWalkMode] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
+  const [musicOn, setMusicOn] = useState(true);
+  const [volume, setVolume] = useState(0.85);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [gfxTier, setGfxTier] = useState<"enhanced" | "balanced">("balanced");
   const [gfxPref, setGfxPref] = useState<"auto" | "high" | "fast">("auto");
@@ -113,6 +115,14 @@ export default function MinecraftIsland({
   useEffect(() => {
     sfx.enabled = soundOn;
   }, [soundOn]);
+
+  useEffect(() => {
+    sfx.musicEnabled = musicOn;
+  }, [musicOn]);
+
+  useEffect(() => {
+    sfx.volume = volume;
+  }, [volume]);
 
   useEffect(() => {
     const update = () => {
@@ -384,6 +394,10 @@ export default function MinecraftIsland({
         onToggleAutoOrbit={() => setAutoOrbit((v) => !v)}
         soundOn={soundOn}
         onToggleSound={() => setSoundOn((v) => !v)}
+        musicOn={musicOn}
+        onToggleMusic={() => setMusicOn((v) => !v)}
+        volume={volume}
+        onVolume={setVolume}
         onLaunchFireworks={() => actionsRef.current?.launchFireworks(10)}
         gfxTier={gfxTier}
         gfxPref={gfxPref}

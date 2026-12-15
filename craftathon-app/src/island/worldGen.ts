@@ -896,6 +896,63 @@ export function generateIsland(): WorldData {
     }
   }
 
+  // Cozy Timber-Framed A-Frame Festival Cottages along the forest trails
+  const buildCottage = (cx: number, cz: number) => {
+    const base = Math.max(WATER_LEVEL + 2, heightMap[cz * WX + cx]);
+    // Grounded cobblestone plinth + clear interior
+    for (let dx = -2; dx <= 2; dx++) {
+      for (let dz = -2; dz <= 2; dz++) {
+        const px = cx + dx, pz = cz + dz;
+        for (let y = base - 4; y <= base; y++) {
+          setB(px, y, pz, y === base ? ((px + pz) % 2 === 0 ? B.COBBLESTONE : B.MOSSY_COBBLE) : B.STONE);
+        }
+        for (let y = base + 1; y <= base + 6; y++) setB(px, y, pz, B.AIR);
+      }
+    }
+    // Half-timbered walls (corner oak logs, warm sandstone plaster + oak beams + glowing windows)
+    for (let y = base + 1; y <= base + 3; y++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        for (let dz = -2; dz <= 2; dz++) {
+          const isEdge = Math.abs(dx) === 2 || Math.abs(dz) === 2;
+          if (!isEdge) continue;
+          const isCorner = Math.abs(dx) === 2 && Math.abs(dz) === 2;
+          const isDoor = dz === 2 && dx === 0 && (y === base + 1 || y === base + 2);
+          if (isDoor) continue;
+          const isWin = y === base + 2 && ((Math.abs(dx) === 2 && dz === 0) || (dz === -2 && dx === 0));
+          const px = cx + dx, pz = cz + dz;
+          if (isCorner) setB(px, y, pz, B.OAK_LOG);
+          else if (isWin) setB(px, y, pz, B.GLOWSTONE);
+          else if (y === base + 3) setB(px, y, pz, B.OAK_PLANKS);
+          else setB(px, y, pz, B.SANDSTONE);
+        }
+      }
+    }
+    // Stepped A-frame pitched gable roof with overhanging eaves
+    for (let dz = -3; dz <= 3; dz++) {
+      for (let dx = -3; dx <= 3; dx++) {
+        const stepH = 3 - Math.abs(dx);
+        if (stepH < 0) continue;
+        const ry = base + 3 + stepH;
+        const px = cx + dx, pz = cz + dz;
+        const isEave = Math.abs(dz) === 3 || Math.abs(dx) === 3;
+        setB(px, ry, pz, isEave || dx === 0 ? B.DEEPSLATE_BRICKS : B.OAK_PLANKS);
+        if (stepH > 0 && Math.abs(dz) === 2 && Math.abs(dx) < 2) {
+          for (let gy = base + 3; gy < ry; gy++) setB(px, gy, pz, B.SANDSTONE);
+        }
+      }
+    }
+    // Stone chimney + welcoming porch lantern
+    setB(cx - 2, base + 5, cz - 1, B.STONE_BRICKS);
+    setB(cx - 2, base + 6, cz - 1, B.COBBLESTONE);
+    setB(cx + 1, base + 1, cz + 3, B.FENCE);
+    setB(cx + 1, base + 2, cz + 3, B.LANTERN);
+    lanternFlickerPositions.push([cx + 1, base + 2, cz + 3]);
+    setB(cx, base, cz + 3, B.COBBLESTONE);
+  };
+  buildCottage(56, 76);
+  buildCottage(58, 95);
+  buildCottage(92, 68);
+
   // 6. EXPANSIVE DENSE FOREST + 4 MICRO-BIOMES
   function placeTree(
     tx: number,

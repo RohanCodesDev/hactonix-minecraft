@@ -32,6 +32,8 @@ class SoundFX {
   private beePan: StereoPannerNode | null = null;
 
   private _enabled = true;
+  private _musicEnabled = true;
+  private _volume = 0.85;
 
   get enabled(): boolean {
     return this._enabled;
@@ -42,9 +44,30 @@ class SoundFX {
     if (this.ctx && this.masterGain) {
       const now = this.ctx.currentTime;
       this.masterGain.gain.cancelScheduledValues(now);
-      this.masterGain.gain.setTargetAtTime(val ? 0.95 : 0.0001, now, 0.06);
+      this.masterGain.gain.setTargetAtTime(val ? this._volume : 0.0001, now, 0.06);
     }
     if (!val) this.stopAmbience();
+  }
+
+  get musicEnabled(): boolean {
+    return this._musicEnabled;
+  }
+
+  set musicEnabled(val: boolean) {
+    this._musicEnabled = val;
+  }
+
+  get volume(): number {
+    return this._volume;
+  }
+
+  set volume(val: number) {
+    this._volume = Math.max(0, Math.min(1, val));
+    if (this.ctx && this.masterGain && this._enabled) {
+      const now = this.ctx.currentTime;
+      this.masterGain.gain.cancelScheduledValues(now);
+      this.masterGain.gain.setTargetAtTime(Math.max(0.0001, this._volume), now, 0.05);
+    }
   }
 
   unlock() {
@@ -65,7 +88,7 @@ class SoundFX {
         this.masterFilter.Q.value = 0.7;
 
         this.masterGain = this.ctx.createGain();
-        this.masterGain.gain.value = this._enabled ? 0.95 : 0.0001;
+        this.masterGain.gain.value = this._enabled ? this._volume : 0.0001;
 
         this.masterFilter.connect(this.masterGain);
         this.masterGain.connect(this.ctx.destination);
@@ -487,6 +510,50 @@ class SoundFX {
   bubble(vol = 1) {
     const f = 260 + Math.random() * 140;
     this.tone(f, f * 2.4, 0.085, "sine", 0.028 * vol);
+  }
+
+  // Chill Minecraft-inspired sparse pentatonic piano chord / melody note
+  ambientNote() {
+    if (!this._enabled || !this._musicEnabled) return;
+    const ctx = this.getCtx(false);
+    if (!ctx || ctx.state !== "running") return;
+    const scale = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25];
+    const playVoice = (freq: number, delay: number, peakGain: number) => {
+      const now = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const harm = ctx.createOscillator();
+      osc.type = "sine";
+      harm.type = "triangle";
+      osc.frequency.setValueAtTime(freq, now);
+      harm.frequency.setValueAtTime(freq * 2, now);
+
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(peakGain, now + 0.07);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 2.6);
+
+      const hg = ctx.createGain();
+      hg.gain.setValueAtTime(0.0001, now);
+      hg.gain.linearRampToValueAtTime(peakGain * 0.22, now + 0.05);
+      hg.gain.exponentialRampToValueAtTime(0.0001, now + 1.1);
+
+      const dest = this.createPanDest(ctx, (Math.random() - 0.5) * 0.35);
+      osc.connect(g);
+      harm.connect(hg);
+      g.connect(dest);
+      hg.connect(dest);
+      osc.start(now);
+      harm.start(now);
+      osc.stop(now + 2.7);
+      harm.stop(now + 1.2);
+    };
+
+    const idx = Math.floor(Math.random() * scale.length);
+    playVoice(scale[idx], 0, 0.030);
+    if (Math.random() < 0.65) {
+      const idx2 = (idx + (Math.random() < 0.5 ? 2 : 3)) % scale.length;
+      playVoice(scale[idx2], 0.42 + Math.random() * 0.35, 0.022);
+    }
   }
 }
 

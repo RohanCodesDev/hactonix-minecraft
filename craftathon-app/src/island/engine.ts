@@ -1184,7 +1184,7 @@ export function initMinecraftWorld(
   resize();
 
   let rafId = 0, lastTime = performance.now(), lastNearId: LandmarkId | null = null;
-  let ambientAccum = 0, humAccum = 0, thunderCooldown = 0;
+  let ambientAccum = 0, humAccum = 0, thunderCooldown = 0, musicAccum = 3.5;
 
   // Catmull-Rom Tour Waypoints (6 scenic beats)
   const tourWaypoints = [
@@ -1349,6 +1349,11 @@ export function initMinecraftWorld(
       });
 
       thunderCooldown = Math.max(0, thunderCooldown - dt);
+      musicAccum += dt;
+      if (musicAccum >= 9.5) {
+        musicAccum = -Math.random() * 5.0;
+        sfx.ambientNote();
+      }
       ambientAccum += dt;
       if (ambientAccum >= 1.1) {
         ambientAccum = -Math.random() * 1.1;
