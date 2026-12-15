@@ -11,6 +11,8 @@ import {
   QUAD_VS,
   RAIN_FS,
   RAIN_VS,
+  SHADOW_FS,
+  SHADOW_VS,
   SKY_FS,
   SKY_VS,
   WORLD_FS,
@@ -49,6 +51,16 @@ function mat4Perspective(fovRad: number, aspect: number, near: number, far: numb
     0, f, 0, 0,
     0, 0, (far + near) * nf, -1,
     0, 0, 2 * far * near * nf, 0,
+  ]);
+}
+
+function mat4Ortho(l: number, r: number, b: number, t: number, n: number, f: number) {
+  const lr = 1 / (l - r), bt = 1 / (b - t), nf = 1 / (n - f);
+  return new Float32Array([
+    -2 * lr, 0, 0, 0,
+    0, -2 * bt, 0, 0,
+    0, 0, 2 * nf, 0,
+    (l + r) * lr, (t + b) * bt, (f + n) * nf, 1,
   ]);
 }
 
@@ -132,14 +144,14 @@ interface BloomTarget {
   h: number;
 }
 
-function createRenderTarget(gl: WebGLRenderingContext, w: number, h: number, withDepth: boolean): BloomTarget | null {
+function createRenderTarget(gl: WebGLRenderingContext, w: number, h: number, withDepth: boolean, nearest = false): BloomTarget | null {
   const tex = gl.createTexture();
   const fbo = gl.createFramebuffer();
   if (!tex || !fbo) return null;
   gl.bindTexture(gl.TEXTURE_2D, tex);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, nearest ? gl.NEAREST : gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, nearest ? gl.NEAREST : gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
@@ -207,6 +219,7 @@ export function initMinecraftWorld(
   const extractProg = createProgram(gl, QUAD_VS, BLOOM_EXTRACT_FS);
   const blurProg = createProgram(gl, QUAD_VS, BLOOM_BLUR_FS);
   const compProg = createProgram(gl, QUAD_VS, BLOOM_COMP_FS);
+  const shadowProg = createProgram(gl, SHADOW_VS, SHADOW_FS);
 
   const isMobileEnv = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 
@@ -949,6 +962,8 @@ export function initMinecraftWorld(
     aShade: getAttr(worldProg, "aShade"), aBlockLight: getAttr(worldProg, "aBlockLight"),
     aWaterFlag: getAttr(worldProg, "aWaterFlag"), aWindFlag: getAttr(worldProg, "aWindFlag"),
     uProj: getUnif(worldProg, "uProj"), uView: getUnif(worldProg, "uView"), uModel: getUnif(worldProg, "uModel"),
+    uLightProjView: getUnif(worldProg, "uLightProjView"), uShadowMap: getUnif(worldProg, "uShadowMap"),
+    uShadowOn: getUnif(worldProg, "uShadowOn"), uShadowTexel: getUnif(worldProg, "uShadowTexel"),
     uOffset: getUnif(worldProg, "uOffset"), uTime: getUnif(worldProg, "uTime"), uAtlas: getUnif(worldProg, "uAtlas"),
     uSunDir: getUnif(worldProg, "uSunDir"), uSunColor: getUnif(worldProg, "uSunColor"), uAmbientColor: getUnif(worldProg, "uAmbientColor"),
     uFogColor: getUnif(worldProg, "uFogColor"), uSkyTop: getUnif(worldProg, "uSkyTop"), uCamPos: getUnif(worldProg, "uCamPos"),
@@ -982,7 +997,31 @@ export function initMinecraftWorld(
 
   const locExtract = { aPos: getAttr(extractProg, "aPos"), uTex: getUnif(extractProg, "uTex") };
   const locBlur = { aPos: getAttr(blurProg, "aPos"), uTex: getUnif(blurProg, "uTex"), uDir: getUnif(blurProg, "uDir") };
-  const locComp = { aPos: getAttr(compProg, "aPos"), uScene: getUnif(compProg, "uScene"), uBloom: getUnif(compProg, "uBloom"), uStrength: getUnif(compProg, "uStrength") };
+  const locComp = {
+    aPos: getAttr(compProg, "aPos"), uScene: getUnif(compProg, "uScene"), uBloom: getUnif(compProg, "uBloom"),
+    uStrength: getUnif(compProg, "uStrength"), uSunScreen: getUnif(compProg, "uSunScreen"),
+    uGodRayAmt: getUnif(compProg, "uGodRayAmt"), uSunsetAmount: getUnif(compProg, "uSunsetAmount"),
+  };
+  const locShadow = {
+    aPos: getAttr(shadowProg, "aPos"), aUV: getAttr(shadowProg, "aUV"), aWaterFlag: getAttr(shadowProg, "aWaterFlag"),
+    uLightProjView: getUnif(shadowProg, "uLightProjView"), uModel: getUnif(shadowProg, "uModel"), uAtlas: getUnif(shadowProg, "uAtlas"),
+  };
+  const shadowRT = createRenderTarget(gl, isMobileEnv ? 768 : 1024, isMobileEnv ? 768 : 1024, true, true);
+  let lightProjView: Float32Array = new Float32Array(IDENTITY_MAT);
+  let shadowValid = false;
+  let lastHeroShadow = false;
+  const lastShadowDir = [0, -9, 0];
+
+  function drawShadowBatches(batches: UploadedBatch[], modelMat = IDENTITY_MAT) {
+    gl.uniformMatrix4fv(locShadow.uModel, false, modelMat);
+    for (const b of batches) {
+      bindAttrib(b.pos, locShadow.aPos, 3);
+      bindAttrib(b.uv, locShadow.aUV, 2);
+      bindAttrib(b.waterFlag, locShadow.aWaterFlag, 1);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.ibo);
+      gl.drawElements(gl.TRIANGLES, b.count, gl.UNSIGNED_SHORT, 0);
+    }
+  }
 
   function bindAttrib(buf: WebGLBuffer | null, loc: number, size: number) {
     if (loc < 0 || !buf) return;
@@ -1462,6 +1501,44 @@ export function initMinecraftWorld(
     const rawMist = st.walkMode ? 0.0 : Math.max(0, Math.min(1, (cam.dist - 28.0) / 52.0));
     const mistFocus = rawMist * rawMist * (3.0 - 2.0 * rawMist);
 
+    // Directional Sun Shadow Map pass (cached when sun is stationary -> ~0 ms/frame in Day/Sunset)
+    const sLen = Math.hypot(atm.sunDir[0], atm.sunDir[1], atm.sunDir[2]) || 1;
+    const sdx = atm.sunDir[0] / sLen, sdy = atm.sunDir[1] / sLen, sdz = atm.sunDir[2] / sLen;
+    const isHeroNow = st.siteMode === "hero";
+    if (
+      shadowRT && sdy > 0.02 &&
+      (!shadowValid || lastHeroShadow !== isHeroNow || Math.hypot(sdx - lastShadowDir[0], sdy - lastShadowDir[1], sdz - lastShadowDir[2]) > 0.008)
+    ) {
+      lastShadowDir[0] = sdx; lastShadowDir[1] = sdy; lastShadowDir[2] = sdz;
+      lastHeroShadow = isHeroNow;
+      shadowValid = true;
+      const lView = mat4LookAt([80 + sdx * 105, 18 + sdy * 105, 80 + sdz * 105], [80, 18, 80], [0, 1, 0]);
+      const lProj = mat4Ortho(-72, 72, -72, 72, 10, 220);
+      lightProjView = mat4Mul(lProj, lView);
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, shadowRT.fbo);
+      gl.viewport(0, 0, shadowRT.w, shadowRT.h);
+      gl.clearColor(1, 1, 1, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthMask(true);
+      gl.disable(gl.CULL_FACE);
+      gl.disable(gl.BLEND);
+      for (let i = 0; i < 8; i++) gl.disableVertexAttribArray(i);
+      gl.useProgram(shadowProg);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+      gl.uniform1i(locShadow.uAtlas, 0);
+      gl.uniformMatrix4fv(locShadow.uLightProjView, false, lightProjView);
+      drawShadowBatches(meshes.solid, IDENTITY_MAT);
+      drawShadowBatches(meshes.skyIsleWest, IDENTITY_MAT);
+      drawShadowBatches(meshes.skyIsleEast, IDENTITY_MAT);
+      drawShadowBatches(meshes.skyShards, IDENTITY_MAT);
+      if (!isHeroNow) {
+        drawShadowBatches(meshes.sign, mat4Transform(80.0, 42.8, 46.0, 0, -0.58, 0) as Float32Array<ArrayBuffer>);
+      }
+    }
+
     const useBloomFBO = qualityLevel > 0 && sceneRT !== null && bloomA !== null && bloomB !== null;
     if (useBloomFBO && sceneRT) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, sceneRT.fbo);
@@ -1507,6 +1584,13 @@ export function initMinecraftWorld(
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, atlasTex);
     gl.uniform1i(locWorld.uAtlas, 0);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, shadowRT ? shadowRT.tex : atlasTex);
+    gl.uniform1i(locWorld.uShadowMap, 1);
+    const shadowStrength = shadowRT && sdy > 0.02 && rainBlend < 0.78 ? (1.0 - rainBlend) * Math.min(1, sdy * 6.0) : 0.0;
+    gl.uniformMatrix4fv(locWorld.uLightProjView, false, lightProjView);
+    gl.uniform1f(locWorld.uShadowOn, shadowStrength);
+    gl.uniform1f(locWorld.uShadowTexel, shadowRT ? 1.0 / shadowRT.w : 1.0 / 1024.0);
 
     gl.uniformMatrix4fv(locWorld.uProj, false, proj);
     gl.uniformMatrix4fv(locWorld.uView, false, view);
@@ -1684,6 +1768,21 @@ export function initMinecraftWorld(
       gl.bindTexture(gl.TEXTURE_2D, bloomA.tex);
       gl.uniform1i(locComp.uBloom, 1);
       gl.uniform1f(locComp.uStrength, 0.16 + Math.max(atm.nightT, atm.sunsetT * 0.85) * 0.14);
+      const sunWPos = [eye[0] + sdx * 400, eye[1] + sdy * 400, eye[2] + sdz * 400];
+      const scx = projView[0]*sunWPos[0] + projView[4]*sunWPos[1] + projView[8]*sunWPos[2] + projView[12];
+      const scy = projView[1]*sunWPos[0] + projView[5]*sunWPos[1] + projView[9]*sunWPos[2] + projView[13];
+      const scw = projView[3]*sunWPos[0] + projView[7]*sunWPos[1] + projView[11]*sunWPos[2] + projView[15];
+      const sunUVX = scw > 0.1 ? scx / scw * 0.5 + 0.5 : 0.5;
+      const sunUVY = scw > 0.1 ? scy / scw * 0.5 + 0.5 : 0.5;
+      const vfX = target[0] - eye[0], vfY = target[1] - eye[1], vfZ = target[2] - eye[2];
+      const vfLen = Math.hypot(vfX, vfY, vfZ) || 1;
+      const sunDot = (vfX * sdx + vfY * sdy + vfZ * sdz) / vfLen;
+      const godRayAmt = scw > 0.1 && sdy > 0.02 && underwater < 0.5
+        ? Math.max(0, Math.min(1, (sunDot + 0.35) / 1.1)) * (1 - atm.nightT) * (1 - rainBlend * 0.82) * (0.65 + 0.35 * mistFocus)
+        : 0.0;
+      gl.uniform2f(locComp.uSunScreen, sunUVX, sunUVY);
+      gl.uniform1f(locComp.uGodRayAmt, godRayAmt);
+      gl.uniform1f(locComp.uSunsetAmount, atm.sunsetT);
       gl.enableVertexAttribArray(locComp.aPos);
       gl.vertexAttribPointer(locComp.aPos, 2, gl.FLOAT, false, 0, 0);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -1697,6 +1796,11 @@ export function initMinecraftWorld(
     cancelAnimationFrame(rafId);
     sfx.stopAmbience();
     freeTargets();
+    if (shadowRT) {
+      if (shadowRT.fbo) gl.deleteFramebuffer(shadowRT.fbo);
+      if (shadowRT.tex) gl.deleteTexture(shadowRT.tex);
+      if (shadowRT.depth) gl.deleteRenderbuffer(shadowRT.depth);
+    }
     window.removeEventListener("resize", resize);
     window.removeEventListener("keydown", onKeyDown);
     window.removeEventListener("keyup", onKeyUp);

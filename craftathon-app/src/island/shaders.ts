@@ -39,6 +39,7 @@ export const WORLD_VS = `
   uniform mat4 uProj;
   uniform mat4 uView;
   uniform mat4 uModel;
+  uniform mat4 uLightProjView;
   uniform vec3 uOffset;
   uniform float uTime;
 
@@ -50,6 +51,7 @@ export const WORLD_VS = `
   varying float vWater;
   varying float vTime;
   varying float vFoliage;
+  varying vec4 vShadowCoord;
 
   void main() {
     vec4 wp = uModel * vec4(aPos, 1.0) + vec4(uOffset, 0.0);
@@ -70,6 +72,7 @@ export const WORLD_VS = `
     vWater = aWaterFlag;
     vTime = uTime;
     vFoliage = aWindFlag;
+    vShadowCoord = uLightProjView * wp;
     gl_Position = uProj * uView * wp;
   }
 `;
@@ -78,6 +81,7 @@ export const WORLD_FS = `
   ${FS_PREC}
 
   uniform sampler2D uAtlas;
+  uniform sampler2D uShadowMap;
   uniform vec3 uSunDir;
   uniform vec3 uSunColor;
   uniform vec3 uAmbientColor;
@@ -92,6 +96,8 @@ export const WORLD_FS = `
   uniform float uSunsetAmount;
   uniform float uDuskProgress;
   uniform float uGoldenMist;
+  uniform float uShadowOn;
+  uniform float uShadowTexel;
   uniform vec3 uPlayerLightPos;
   uniform float uPlayerLightOn;
   uniform vec3 uFwPos0;
@@ -109,6 +115,27 @@ export const WORLD_FS = `
   varying float vWater;
   varying float vTime;
   varying float vFoliage;
+  varying vec4 vShadowCoord;
+
+  float unpackDepth(vec4 c) {
+    const vec4 bitShifts = vec4(1.0, 1.0 / 255.0, 1.0 / 65025.0, 1.0 / 16581375.0);
+    return dot(c, bitShifts);
+  }
+
+  float sampleSunShadow(vec4 sc, float ndlVal) {
+    if (uShadowOn < 0.5) return 1.0;
+    vec3 p = sc.xyz / max(0.0001, sc.w);
+    p = p * 0.5 + 0.5;
+    if (p.x < 0.01 || p.x > 0.99 || p.y < 0.01 || p.y > 0.99 || p.z > 0.995) return 1.0;
+    float bias = 0.0024 + 0.0045 * (1.0 - clamp(ndlVal, 0.0, 1.0));
+    float vis = 0.0;
+    vis += step(p.z - bias, unpackDepth(texture2D(uShadowMap, p.xy)));
+    vis += step(p.z - bias, unpackDepth(texture2D(uShadowMap, p.xy + vec2(-uShadowTexel, -uShadowTexel))));
+    vis += step(p.z - bias, unpackDepth(texture2D(uShadowMap, p.xy + vec2(uShadowTexel, -uShadowTexel))));
+    vis += step(p.z - bias, unpackDepth(texture2D(uShadowMap, p.xy + vec2(-uShadowTexel, uShadowTexel))));
+    vis += step(p.z - bias, unpackDepth(texture2D(uShadowMap, p.xy + vec2(uShadowTexel, uShadowTexel))));
+    return mix(1.0, mix(0.26, 1.0, vis / 5.0), uShadowOn);
+  }
 
   float fwContrib(vec3 wp, vec3 norm, vec3 fPos, vec3 fCol, float isWater, vec3 viewDir) {
     float strength = max(fCol.r, max(fCol.g, fCol.b));
@@ -221,13 +248,14 @@ export const WORLD_FS = `
       cloudShadow = 1.0 - smoothstep(0.32, 0.72, cField) * 0.24 * clamp(uSunDir.y * 2.0, 0.0, 1.0);
     }
 
-    // Warm Sun / Cool Sky-Blue Shadow Split + Colored Blue-Grey Voxel AO + Per-Voxel Warm/Cool Jitter
+    // Directional Sun Shadow Map + Cloud Shadow + High-Contrast Sunlit/Shadow Split + Colored Voxel AO
+    float sunShadow = sampleSunShadow(vShadowCoord, ndl);
     float hemi = nNorm.y * 0.5 + 0.5;
-    vec3 stdHemi = uAmbientColor * mix(vec3(0.60, 0.74, 0.98), vec3(1.12, 1.09, 1.03), hemi);
-    vec3 sunsetHemi = mix(vec3(0.176, 0.118, 0.243), vec3(1.000, 0.620, 0.490) * 0.54, hemi);
-    vec3 skyLit = mix(stdHemi, sunsetHemi, uSunsetAmount) + uSunColor * (ndl * 0.94 * cloudShadow);
+    vec3 stdHemi = uAmbientColor * mix(vec3(0.56, 0.72, 0.98), vec3(1.04, 1.04, 1.02), hemi);
+    vec3 sunsetHemi = mix(vec3(0.16, 0.11, 0.23), vec3(0.98, 0.58, 0.44) * 0.52, hemi);
+    vec3 skyLit = mix(stdHemi, sunsetHemi, uSunsetAmount) + uSunColor * (ndl * 1.24 * sunShadow * cloudShadow);
     float aoVal = clamp(vShade, 0.0, 1.0);
-    vec3 aoTint = mix(mix(vec3(0.56, 0.70, 0.92), vec3(0.42, 0.32, 0.56), uSunsetAmount), vec3(1.0), aoVal);
+    vec3 aoTint = mix(mix(vec3(0.54, 0.68, 0.92), vec3(0.40, 0.30, 0.54), uSunsetAmount), vec3(1.0), aoVal);
     vec3 voxCell = floor(vWorldPos - nNorm * 0.02);
     float vHash = fract(sin(dot(voxCell, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
     vec3 vTint = mix(vec3(0.97, 0.99, 1.03), vec3(1.03, 1.00, 0.96), vHash);
@@ -238,7 +266,7 @@ export const WORLD_FS = `
       litColor *= macroVar;
       if (vWorldPos.y > 9.0 && vWorldPos.y < 19.0 && uSunDir.y > 0.12) {
         float dapple = 0.91 + 0.16 * smoothstep(0.15, 0.88, sin(vWorldPos.x * 0.95 + vTime * 0.42) * cos(vWorldPos.z * 1.05 - vTime * 0.36));
-        litColor *= mix(1.0, dapple, 0.68);
+        litColor *= mix(1.0, dapple, 0.52);
       }
       // Fake Micro-Bevels on block edges (top rim catch-light + subtle seam darkening up close)
       if (vWater < 0.5) {
@@ -249,25 +277,23 @@ export const WORLD_FS = `
         float bevelFade = smoothstep(75.0, 14.0, length(uCamPos - vWorldPos));
         litColor *= 1.0 + (topRim - seamShade) * bevelFade;
       }
-      // Material-aware Roughness Specular (glossy Snow/Crystals vs matte Stone/Wood, plus wet Rain glint)
+      // Material-aware Roughness Specular masked by Sun Shadow
       vec3 Hsurf = normalize(normalize(uSunDir) + viewDir);
       float specPow = isSmoothTile ? mix(54.0, 68.0, uRainAmount) : mix(14.0, 38.0, uRainAmount);
       float wetBoost = isSmoothTile ? mix(0.42, 0.56, uRainAmount) : mix(0.06, 0.34, uRainAmount);
       if (uQuality > 0.5 || uRainAmount > 0.1 || isSmoothTile) {
         float microSpec = pow(max(dot(nNorm, Hsurf), 0.0001), specPow);
-        litColor += (uSunColor + vec3(0.24, 0.30, 0.45) * uRainAmount) * microSpec * wetBoost;
+        litColor += (uSunColor + vec3(0.24, 0.30, 0.45) * uRainAmount) * microSpec * wetBoost * mix(0.15, 1.0, sunShadow);
       }
       float luma = dot(litColor, vec3(0.299, 0.587, 0.114));
-      litColor = mix(vec3(luma), litColor, 1.12);
+      litColor = mix(vec3(luma), litColor, 1.14);
     }
 
-    // Subsurface Leaf & Vine Translucency + Gentle Night Tree Bioluminescence
+    // Stronger Subsurface Leaf & Hanging Vine Translucency + Night Tree Bioluminescence
     if (vFoliage > 0.12 && vWater < 0.5) {
-      if (uQuality > 0.5) {
-        float sunBack = pow(max(dot(-viewDir, normalize(uSunDir)), 0.0001), 2.6);
-        float rimGlow = pow(max(1.0 - abs(dot(normalize(vNorm), viewDir)), 0.0001), 2.0) * 0.35;
-        litColor += tex.rgb * uSunColor * vec3(0.45, 0.62, 0.25) * (sunBack * 0.85 + rimGlow);
-      }
+      float sunBack = pow(max(dot(-viewDir, normalize(uSunDir)), 0.0001), 2.4);
+      float rimGlow = pow(max(1.0 - abs(dot(normalize(vNorm), viewDir)), 0.0001), 2.0) * 0.48;
+      litColor += tex.rgb * uSunColor * vec3(0.55, 0.74, 0.28) * (sunBack * 1.25 + rimGlow) * mix(0.35, 1.0, sunShadow);
       float bioPulse = 0.88 + 0.12 * sin(vWorldPos.x * 0.5 + vWorldPos.z * 0.5 + vTime * 1.4);
       litColor += tex.rgb * vec3(0.16, 0.60, 0.62) * uNightAmount * 0.36 * bioPulse * vShade;
     }
@@ -352,12 +378,16 @@ export const WORLD_FS = `
       vec3 wNorm = normalize(vec3(rx, 1.0, rz));
       float fresnel = pow(max(1.0 - max(dot(wNorm, viewDir), 0.0), 0.0001), 2.5);
       vec3 skyRefl = mix(uFogColor, uSkyTop, 0.36);
-      litColor = mix(litColor, skyRefl, fresnel * mix(0.54, 0.72, uQuality) * (1.0 - uRainAmount * 0.38));
+      // Sheltered lagoon canopy/island reflection tinted subtly with rippled green foliage bounce
+      float lagoonMask = smoothstep(32.0, 6.0, length(vWorldPos.xz - vec2(76.0, 88.0)));
+      float rippleBand = 0.72 + 0.28 * sin(vWorldPos.x * 2.4 + vWorldPos.z * 1.9 + wNorm.x * 16.0);
+      vec3 canopyRefl = mix(skyRefl, vec3(0.18, 0.44, 0.24) * max(uAmbientColor * 2.0, vec3(0.48)) * rippleBand, lagoonMask * 0.54 * (1.0 - uNightAmount * 0.75));
+      litColor = mix(litColor, canopyRefl, fresnel * mix(0.56, 0.76, uQuality) * (1.0 - uRainAmount * 0.38));
 
       vec3 H = normalize(normalize(uSunDir) + viewDir);
       float specDot = max(dot(wNorm, H), 0.0);
       float spec = specDot > 0.001 ? pow(specDot, mix(uQuality > 0.5 ? 64.0 : 44.0, 34.0, uSunsetAmount)) : 0.0;
-      litColor += uSunColor * spec * mix(uQuality > 0.5 ? 0.98 : 0.76, 1.44, uSunsetAmount) * (1.0 - uRainAmount * 0.75);
+      litColor += uSunColor * spec * sunShadow * mix(uQuality > 0.5 ? 1.08 : 0.82, 1.52, uSunsetAmount) * (1.0 - uRainAmount * 0.75);
       // Subtle shallow wave-crest shimmer so the water surface plane reads unmistakably near piers & beaches
       float crest = smoothstep(0.62, 0.96, sin(vWorldPos.x * 1.8 - vWorldPos.z * 1.4 + vTime * 2.2) * 0.5 + 0.5);
       litColor += mix(vec3(0.10, 0.20, 0.24), vec3(0.06, 0.10, 0.18), uNightAmount) * crest * (1.0 - uRainAmount * 0.5);
@@ -419,9 +449,10 @@ export const WORLD_FS = `
     vec3 mistCol = mix(baseMist, mix(baseMist, aurTint, 0.45), uMistFocus * 0.42);
     vec3 fogCol = mix(mistCol, vec3(0.07, 0.26, 0.46), uUnderwater);
     if (uUnderwater < 0.5 && uSunDir.y > -0.05) {
-      float sunHalo = pow(max(dot(-viewDir, normalize(uSunDir)), 0.0001), 4.0);
+      float sunScatter = pow(max(dot(-viewDir, normalize(uSunDir)), 0.0001), 4.2);
+      float valleyHaze = clamp(1.0 - vWorldPos.y / 65.0, 0.25, 1.0);
       float thinBeam = smoothstep(0.42, 0.95, sin(vWorldPos.x * 0.28 - vWorldPos.y * 0.44 + vTime * 0.32) * 0.5 + 0.5);
-      fogCol += uSunColor * vec3(0.16, 0.14, 0.09) * (sunHalo * (0.40 + 0.32 * uMistFocus) + thinBeam * 0.14 * uMistFocus) * (1.0 - uRainAmount * 0.75);
+      fogCol += uSunColor * vec3(0.30, 0.26, 0.14) * (sunScatter * valleyHaze * (0.62 + 0.42 * uMistFocus) + thinBeam * 0.16 * uMistFocus) * (1.0 - uRainAmount * 0.75) * (1.0 - uNightAmount);
     }
 
     // ACES Filmic Tone Mapping applied to lit world surfaces BEFORE distance fog so horizon & ocean match Sky Dome 1:1
@@ -729,15 +760,74 @@ export const BLOOM_BLUR_FS = `
   }
 `;
 
+export const SHADOW_VS = `
+  attribute vec3 aPos;
+  attribute vec2 aUV;
+  attribute float aWaterFlag;
+  uniform mat4 uLightProjView;
+  uniform mat4 uModel;
+  varying vec2 vUV;
+  varying float vWater;
+  varying float vDepth;
+  void main() {
+    vec4 wp = uModel * vec4(aPos, 1.0);
+    vec4 lp = uLightProjView * wp;
+    vUV = aUV;
+    vWater = aWaterFlag;
+    vDepth = lp.z * 0.5 + 0.5;
+    gl_Position = lp;
+  }
+`;
+
+export const SHADOW_FS = `
+  ${FS_PREC}
+  uniform sampler2D uAtlas;
+  varying vec2 vUV;
+  varying float vWater;
+  varying float vDepth;
+  vec4 packDepth(float d) {
+    const vec4 bitShift = vec4(1.0, 255.0, 65025.0, 16581375.0);
+    const vec4 bitMask = vec4(1.0 / 255.0, 1.0 / 255.0, 1.0 / 255.0, 0.0);
+    vec4 comp = fract(d * bitShift);
+    comp -= comp.yzww * bitMask;
+    return comp;
+  }
+  void main() {
+    vec4 tex = texture2D(uAtlas, vUV);
+    if (tex.a < 0.5 && vWater < 0.5) discard;
+    gl_FragColor = packDepth(clamp(vDepth, 0.0, 0.9999));
+  }
+`;
+
 export const BLOOM_COMP_FS = `
   ${FS_PREC}
   uniform sampler2D uScene;
   uniform sampler2D uBloom;
   uniform float uStrength;
+  uniform vec2 uSunScreen;
+  uniform float uGodRayAmt;
+  uniform float uSunsetAmount;
   varying vec2 vUV;
   void main() {
     vec3 sceneCol = texture2D(uScene, vUV).rgb;
     vec3 bloomCol = texture2D(uBloom, vUV).rgb;
-    gl_FragColor = vec4(sceneCol + bloomCol * uStrength, 1.0);
+    vec3 outCol = sceneCol + bloomCol * uStrength;
+    if (uGodRayAmt > 0.01) {
+      vec2 delta = (vUV - uSunScreen) * 0.055;
+      vec2 uvStep = vUV;
+      float decay = 1.0;
+      float raySum = 0.0;
+      for (int i = 0; i < 12; i++) {
+        uvStep -= delta;
+        vec3 sc = texture2D(uScene, clamp(uvStep, 0.002, 0.998)).rgb;
+        float sl = dot(sc, vec3(0.299, 0.587, 0.114));
+        raySum += smoothstep(0.76, 0.97, sl) * decay;
+        decay *= 0.90;
+      }
+      float sunProximity = smoothstep(1.40, 0.08, length(vUV - uSunScreen));
+      vec3 rayCol = mix(vec3(1.0, 0.94, 0.78), vec3(1.0, 0.68, 0.36), uSunsetAmount);
+      outCol += rayCol * (raySum / 12.0) * uGodRayAmt * sunProximity * 0.40;
+    }
+    gl_FragColor = vec4(outCol, 1.0);
   }
 `;
