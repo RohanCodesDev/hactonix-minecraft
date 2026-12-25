@@ -1,9 +1,22 @@
 export const MC_ISLAND_CSS = `
-  * { box-sizing: border-box; margin: 0; padding: 0; }
+  @import url('https://fonts.googleapis.com/css2?family=Lexend:wght@600;700;800&family=Pixelify+Sans:wght@400..700&display=swap');
+  .mc-island-root,
+  .mc-island-root * {
+    box-sizing: border-box;
+  }
+  .mc-island-root h1,
+  .mc-island-root h2,
+  .mc-island-root h4,
+  .mc-island-root p {
+    margin: 0;
+  }
   .mc-island-root {
+    position: relative;
     width: 100%;
     height: 100%;
     overflow: hidden;
+    touch-action: none;
+    overscroll-behavior: none;
     background: #08090b;
     font-family: "Lexend", system-ui, -apple-system, "Segoe UI", sans-serif;
     color: #fafafa;
@@ -13,8 +26,9 @@ export const MC_ISLAND_CSS = `
   }
   canvas#gl {
     display: block;
-    width: 100vw;
-    height: 100vh;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
     cursor: grab;
   }
   canvas#gl:active { cursor: grabbing; }
@@ -157,8 +171,8 @@ export const MC_ISLAND_CSS = `
     top: 14px;
     left: 50%;
     transform: translateX(-50%);
-    width: min(340px, calc(100vw - 440px));
-    min-width: 210px;
+    width: min(340px, calc(100% - 440px));
+    min-width: 190px;
     height: 36px;
     overflow: hidden;
     pointer-events: none;
@@ -211,7 +225,7 @@ export const MC_ISLAND_CSS = `
     pointer-events: none;
     z-index: 10;
     width: max-content;
-    max-width: calc(100vw - 24px);
+    max-width: calc(100% - 24px);
   }
   .hotbar {
     pointer-events: auto;
@@ -541,24 +555,50 @@ export const MC_ISLAND_CSS = `
   .dpad-btn:active { background: #5d8f28; }
   .jump-btn { padding: 12px 18px; font-size: 13px; letter-spacing: 0.5px; }
 
-  /* Mobile Responsiveness */
+  /* Mobile Auto-Landscape Lock + Compact Landscape HUD */
+  @media (pointer: coarse) and (orientation: portrait) and (max-width: 900px) {
+    .mc-island-root {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vh;
+      width: 100dvh;
+      height: 100vw;
+      height: 100dvw;
+      transform-origin: top left;
+      transform: rotate(90deg) translateY(-100%);
+      z-index: 50;
+    }
+  }
   @media (max-width: 720px) {
     .mc-panel { padding: 7px 10px; }
-    .hud-top { top: 8px; left: 8px; right: 8px; flex-direction: column; align-items: stretch; gap: 6px; }
-    .title-badge h1 { font-size: 14px; }
-    .title-badge p { display: none; }
-    .controls-cluster { justify-content: flex-start; gap: 4px; }
     .mc-btn { padding: 5px 8px; font-size: 11px; }
-    .hud-bottom { bottom: 8px; max-width: calc(100vw - 16px); }
-    .hotbar { flex-wrap: nowrap; overflow-x: auto; max-width: calc(100vw - 16px); justify-content: flex-start; }
+    .hud-bottom { bottom: 8px; max-width: calc(100% - 16px); }
+    .hotbar { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; justify-content: flex-start; }
     .hotbar .mc-btn { white-space: nowrap; flex-shrink: 0; }
-    .help-strip { font-size: 10px; padding: 4px 8px; }
     .hero-card { padding: 14px 10px; }
     .hero-sub { font-size: 13px; margin-bottom: 16px; }
     .countdown-grid { grid-template-columns: repeat(4, minmax(54px, 76px)); gap: 6px; margin-bottom: 18px; }
     .cd-box { padding: 9px 4px 7px; }
     .mc-cta { padding: 10px 18px; font-size: 13px; }
     .modal-card { padding: 16px; }
+  }
+  @media (max-height: 520px), (pointer: coarse) and (orientation: portrait) and (max-width: 900px) {
+    .hud-top { top: 8px; left: 10px; right: 10px; flex-direction: row; align-items: center; gap: 8px; }
+    .mc-panel { padding: 5px 8px; }
+    .mc-btn { padding: 5px 8px; font-size: 10.5px; }
+    .walk-compass { top: 8px; height: 32px; width: min(260px, calc(100% - 360px)); min-width: 140px; }
+    .hud-bottom { bottom: 6px; max-width: calc(100% - 16px); }
+    .hotbar { padding: 4px; gap: 4px; flex-wrap: nowrap; overflow-x: auto; max-width: 100%; }
+    .hotbar .mc-btn { white-space: nowrap; flex-shrink: 0; padding: 5px 8px; font-size: 10.5px; }
+    .touch-dpad { bottom: 54px; left: 12px; right: 12px; }
+    .dpad-grid { grid-template-columns: repeat(3, 38px); grid-template-rows: repeat(2, 38px); gap: 3px; }
+    .jump-btn { padding: 10px 14px; font-size: 11px; }
+    .settings-drawer { top: 52px; right: 10px; width: 256px; max-height: calc(100% - 110px); overflow-y: auto; padding: 11px; }
+    .info-drawer-wrap { padding: 52px 10px 58px; }
+    .info-drawer { width: min(390px, calc(100% - 20px)); max-height: calc(100% - 110px); padding: 14px; }
+    .proximity-toast { bottom: 56px; padding: 6px 12px; font-size: 11.5px; }
+    .tour-pill { top: 50px; padding: 4px 10px; font-size: 11px; }
   }
 
   /* Floating 3D Landmark Nametags */
@@ -627,8 +667,8 @@ export const MC_ISLAND_CSS = `
   }
   .info-drawer-wrap.open { display: flex; }
   .info-drawer {
-    width: min(450px, calc(100vw - 24px));
-    max-height: calc(100vh - 208px);
+    width: min(450px, calc(100% - 24px));
+    max-height: calc(100% - 208px);
     overflow-y: auto;
     padding: 20px;
     pointer-events: auto;
@@ -847,7 +887,7 @@ export const MC_ISLAND_CSS = `
     top: 72px;
     right: 14px;
     width: 268px;
-    max-width: calc(100vw - 28px);
+    max-width: calc(100% - 28px);
     padding: 14px;
     z-index: 25;
     transform-origin: top right;

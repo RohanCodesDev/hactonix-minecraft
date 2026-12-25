@@ -1,3 +1,5 @@
+"use client";
+
 import React from "react";
 import { sfx } from "../audio";
 import { LANDMARKS, type LandmarkDef } from "../types";

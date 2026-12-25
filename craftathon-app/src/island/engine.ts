@@ -689,9 +689,23 @@ export function initMinecraftWorld(
 
   let dragMode: "look" | "pan" | "orbit" | null = null;
   let lastMX = 0, lastMY = 0;
+  let landscapeLockTried = false;
+  const isAutoRotatedPortrait = () =>
+    (window.matchMedia?.("(pointer: coarse) and (orientation: portrait) and (max-width: 900px)").matches ?? false) ||
+    (isMobile && window.innerHeight > window.innerWidth && window.innerWidth <= 900);
+  const tryLockLandscape = () => {
+    if (!isMobile || landscapeLockTried) return;
+    landscapeLockTried = true;
+    const orient = screen.orientation as unknown as { lock?: (mode: string) => Promise<void> } | undefined;
+    orient?.lock?.("landscape")?.catch(() => {});
+  };
+  const mapInputDelta = (rawDx: number, rawDy: number): [number, number] =>
+    isAutoRotatedPortrait() ? [rawDy, -rawDx] : [rawDx, rawDy];
+
   const onContextMenu = (e: MouseEvent) => e.preventDefault();
   const onMouseDown = (e: MouseEvent) => {
     sfx.unlock();
+    tryLockLandscape();
     tourTime = 0;
     manualCamTimer = 0.65;
     orbitPauseTimer = 1.25;
@@ -707,7 +721,7 @@ export function initMinecraftWorld(
       const overPanel = !!targetEl?.closest?.(".mc-panel, .hotbar, .settings-drawer, .info-drawer, .modal-card, .proximity-toast, .touch-dpad");
       if (overPanel && !dragMode) { hasHoverPos = false; hoverEdgeTurn = 0; return; }
       if (!hasHoverPos) { lastMX = e.clientX; lastMY = e.clientY; hasHoverPos = true; return; }
-      const dx = e.clientX - lastMX, dy = e.clientY - lastMY;
+      const [dx, dy] = mapInputDelta(e.clientX - lastMX, e.clientY - lastMY);
       lastMX = e.clientX; lastMY = e.clientY;
       if (Math.abs(dx) < 80 && Math.abs(dy) < 80) {
         const sens = Math.max(0.4, Math.min(2.4, st.lookSens || 1.0));
@@ -715,8 +729,9 @@ export function initMinecraftWorld(
         playerGoal.pitch = Math.max(-1.35, Math.min(1.35, playerGoal.pitch - dy * 0.0040 * sens));
       }
       const edgeW = 42;
-      if (e.clientX < edgeW) hoverEdgeTurn = (1 - e.clientX / edgeW) * 1.45;
-      else if (e.clientX > cachedHud.vw - edgeW) hoverEdgeTurn = -((e.clientX - (cachedHud.vw - edgeW)) / edgeW) * 1.45;
+      const localX = isAutoRotatedPortrait() ? e.clientY : e.clientX;
+      if (localX < edgeW) hoverEdgeTurn = (1 - localX / edgeW) * 1.45;
+      else if (localX > cachedHud.vw - edgeW) hoverEdgeTurn = -((localX - (cachedHud.vw - edgeW)) / edgeW) * 1.45;
       else hoverEdgeTurn = 0;
       return;
     }
@@ -724,8 +739,9 @@ export function initMinecraftWorld(
     if (!dragMode) return;
     manualCamTimer = 0.65;
     orbitPauseTimer = 1.25;
-    const dx = Math.max(-80, Math.min(80, e.clientX - lastMX));
-    const dy = Math.max(-80, Math.min(80, e.clientY - lastMY));
+    const [mDx, mDy] = mapInputDelta(e.clientX - lastMX, e.clientY - lastMY);
+    const dx = Math.max(-80, Math.min(80, mDx));
+    const dy = Math.max(-80, Math.min(80, mDy));
     lastMX = e.clientX; lastMY = e.clientY;
     if (dragMode === "orbit") {
       camGoal.yaw -= dx * 0.0068;
@@ -751,6 +767,7 @@ export function initMinecraftWorld(
   let lastTouchDist = 0;
   const onTouchStart = (e: TouchEvent) => {
     sfx.unlock();
+    tryLockLandscape();
     tourTime = 0;
     manualCamTimer = 0.65;
     orbitPauseTimer = 1.25;
@@ -766,7 +783,7 @@ export function initMinecraftWorld(
     manualCamTimer = 0.65;
     orbitPauseTimer = 1.25;
     if (e.touches.length === 1 && dragMode) {
-      const dx = e.touches[0].clientX - lastMX, dy = e.touches[0].clientY - lastMY;
+      const [dx, dy] = mapInputDelta(e.touches[0].clientX - lastMX, e.touches[0].clientY - lastMY);
       lastMX = e.touches[0].clientX; lastMY = e.touches[0].clientY;
       if (stateRef.current.walkMode) {
         const sens = Math.max(0.4, Math.min(2.4, stateRef.current.lookSens || 1.0));
@@ -1152,23 +1169,25 @@ export function initMinecraftWorld(
     sceneRT = null; bloomA = null; bloomB = null;
   }
 
-  const cachedHud = { vw: window.innerWidth, vh: window.innerHeight, tbRight: 320, tbBottom: 110, ctLeft: window.innerWidth - 280, ctBottom: 96 };
+  const cachedHud = { vw: window.innerWidth, vh: window.innerHeight, tbRight: 180, tbBottom: 60, ctLeft: window.innerWidth - 280, ctBottom: 70 };
   function syncHudBounds() {
-    cachedHud.vw = window.innerWidth;
-    cachedHud.vh = window.innerHeight;
-    const tbRect = hudMarginRefs.titleBadge.current?.getBoundingClientRect();
-    const ctRect = hudMarginRefs.controls.current?.getBoundingClientRect();
-    cachedHud.tbRight = tbRect ? tbRect.right : 276;
-    cachedHud.tbBottom = tbRect ? tbRect.bottom : 76;
-    cachedHud.ctLeft = ctRect ? ctRect.left : cachedHud.vw - 260;
-    cachedHud.ctBottom = ctRect ? ctRect.bottom : 64;
+    cachedHud.vw = canvas.clientWidth || window.innerWidth;
+    cachedHud.vh = canvas.clientHeight || window.innerHeight;
+    const tbEl = hudMarginRefs.titleBadge.current;
+    const ctEl = hudMarginRefs.controls.current;
+    cachedHud.tbRight = tbEl ? 14 + tbEl.offsetLeft + tbEl.offsetWidth : 160;
+    cachedHud.tbBottom = tbEl ? 14 + tbEl.offsetTop + tbEl.offsetHeight : 56;
+    cachedHud.ctLeft = ctEl ? 14 + ctEl.offsetLeft : cachedHud.vw - 260;
+    cachedHud.ctBottom = ctEl ? 14 + ctEl.offsetTop + ctEl.offsetHeight : 64;
   }
 
   function resize() {
+    const cssW = canvas.clientWidth || window.innerWidth;
+    const cssH = canvas.clientHeight || window.innerHeight;
     const maxDpr = isMobile ? 1.0 : 1.25;
     const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
-    const w = Math.floor(window.innerWidth * dpr);
-    const h = Math.floor(window.innerHeight * dpr);
+    const w = Math.floor(cssW * dpr);
+    const h = Math.floor(cssH * dpr);
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w; canvas.height = h;
     }
@@ -1182,6 +1201,8 @@ export function initMinecraftWorld(
     syncHudBounds();
   }
   window.addEventListener("resize", resize);
+  const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => resize()) : null;
+  ro?.observe(canvas);
   resize();
 
   let rafId = 0, lastTime = performance.now(), lastNearId: LandmarkId | null = null;
@@ -1459,8 +1480,9 @@ export function initMinecraftWorld(
           const distAlpha = Math.max(0.42, Math.min(1.0, 1.25 - (tagDist - 55) / 85));
           const inLeftHud = sx < tbRight + 44 && sy < tbBottom + 34;
           const inRightHud = sx > ctLeft - 56 && sy < ctBottom + 40;
-          const inDrawer = hudMarginRefs.drawerOpen.current && sx > vw - 470;
-          const onScreen = sx > 32 && sx < vw - 32 && sy > 46 && sy < vh - 96 && !inLeftHud && !inRightHud && !inDrawer;
+          const inDrawer = hudMarginRefs.drawerOpen.current && sx > vw - Math.min(470, vw * 0.65);
+          const botMargin = vh < 520 ? 58 : 88;
+          const onScreen = sx > 28 && sx < vw - 28 && sy > 42 && sy < vh - botMargin && !inLeftHud && !inRightHud && !inDrawer;
           el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%) scale(${distScale.toFixed(2)})`;
           el.style.opacity = onScreen ? distAlpha.toFixed(2) : "0";
           el.style.pointerEvents = onScreen ? "auto" : "none";
@@ -1786,6 +1808,7 @@ export function initMinecraftWorld(
       if (shadowRT.tex) gl.deleteTexture(shadowRT.tex);
       if (shadowRT.depth) gl.deleteRenderbuffer(shadowRT.depth);
     }
+    ro?.disconnect();
     window.removeEventListener("resize", resize);
     window.removeEventListener("keydown", onKeyDown);
     window.removeEventListener("keyup", onKeyUp);

@@ -1,3 +1,5 @@
+"use client";
+
 import { sfx } from "../audio";
 import type { TimeMode, WeatherMode } from "../types";
 
