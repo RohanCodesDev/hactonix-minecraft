@@ -32,12 +32,61 @@ export type {
   WeatherMode,
 };
 
+function sanitizeNavUrl(raw: string | null): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) return trimmed;
+  try {
+    const u = new URL(trimmed);
+    if (u.protocol === "https:" || u.protocol === "http:") return u.toString();
+  } catch { /* ignore */ }
+  return null;
+}
+
+function parseWorldLaunchParams() {
+  if (typeof window === "undefined") {
+    return {
+      siteMode: "world" as SiteMode,
+      landmark: null as LandmarkId | null,
+      walkMode: false,
+      timeMode: null as TimeMode | null,
+      weatherMode: null as WeatherMode | null,
+      returnUrl: null as string | null,
+      registerUrl: null as string | null,
+      hasExternalReferrer: false,
+    };
+  }
+  const q = new URLSearchParams(window.location.search);
+  const modeQ = q.get("mode")?.toLowerCase();
+  const siteMode: SiteMode = modeQ === "hero" ? "hero" : "world";
+  const lmQ = q.get("landmark")?.toLowerCase();
+  const landmark = LANDMARKS.some((l) => l.id === lmQ) ? (lmQ as LandmarkId) : null;
+  const walkQ = q.get("walk")?.toLowerCase();
+  const walkMode = walkQ === "1" || walkQ === "true";
+  const timeQ = q.get("time")?.toLowerCase();
+  const timeMode = (["day", "sunset", "night", "cycle"] as const).includes(timeQ as TimeMode) ? (timeQ as TimeMode) : null;
+  const weatherQ = q.get("weather")?.toLowerCase();
+  const weatherMode = (["clear", "rain"] as const).includes(weatherQ as WeatherMode) ? (weatherQ as WeatherMode) : null;
+  const returnUrl = sanitizeNavUrl(q.get("returnUrl"));
+  const registerUrl = sanitizeNavUrl(q.get("registerUrl"));
+  let hasExternalReferrer = false;
+  try {
+    if (document.referrer) hasExternalReferrer = new URL(document.referrer).origin !== window.location.origin;
+  } catch { /* ignore */ }
+  return { siteMode, landmark, walkMode, timeMode, weatherMode, returnUrl, registerUrl, hasExternalReferrer };
+}
+
 export default function MinecraftIsland({
-  title = "HACKTONIX 27",
-  badge = "36-Hour Global Hackathon • Jan 24–26",
-  subtitle = "Mine ideas, craft bold prototypes, and ship something unforgettable. Join builders, designers, and makers on Hacktonix Island.",
+  title = "HACKTONIX 6.0",
+  badge = "Phoenix 2027 • FIEM, Kolkata • 24-Hour In-Person",
+  subtitle = "MINE. CRAFT. SHIP. Gather your squad, mine through challenges, craft wild ideas, and turn your imagination into something legendary.",
   targetDate = "2027-01-24T09:00:00",
-  prizeText = "Free Entry • $10,000+ Prize Pool • Solo or Teams up to 4",
+  prizeText = "₹50,000 Prize Pool • Free Entry • Teams of 2–4 Builders",
+  initialSiteMode,
+  mainSiteUrl = "https://hacktonix-27.pages.dev/",
+  registerUrl,
+  onBackToMainSite,
+  onRegisterRedirect,
   onRegister,
 }: MinecraftIslandProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -48,11 +97,16 @@ export default function MinecraftIsland({
   const controlsRef = useRef<HTMLDivElement | null>(null);
   const drawerOpenRef = useRef(false);
 
-  const [siteMode, setSiteMode] = useState<SiteMode>("hero");
-  const [timeMode, setTimeMode] = useState<TimeMode>("day");
-  const [weatherMode, setWeatherMode] = useState<WeatherMode>("clear");
-  const [autoOrbit, setAutoOrbit] = useState(true);
-  const [walkMode, setWalkMode] = useState(false);
+  const [launch] = useState(parseWorldLaunchParams);
+  const startMode = initialSiteMode ?? launch.siteMode;
+  const resolvedReturnUrl = launch.returnUrl ?? sanitizeNavUrl(mainSiteUrl) ?? "https://hacktonix-27.pages.dev/";
+  const resolvedRegisterUrl = sanitizeNavUrl(registerUrl ?? null) ?? launch.registerUrl;
+
+  const [siteMode, setSiteMode] = useState<SiteMode>(startMode);
+  const [timeMode, setTimeMode] = useState<TimeMode>(launch.timeMode ?? "night");
+  const [weatherMode, setWeatherMode] = useState<WeatherMode>(launch.weatherMode ?? "clear");
+  const [autoOrbit, setAutoOrbit] = useState(!launch.landmark && !launch.walkMode);
+  const [walkMode, setWalkMode] = useState(startMode === "world" && launch.walkMode);
   const [soundOn, setSoundOn] = useState(true);
   const [musicOn, setMusicOn] = useState(true);
   const [volume, setVolume] = useState(0.85);
@@ -60,15 +114,22 @@ export default function MinecraftIsland({
   const [gfxTier, setGfxTier] = useState<"enhanced" | "balanced">("balanced");
   const [gfxPref, setGfxPref] = useState<"auto" | "high" | "fast">("auto");
   const [lookSens, setLookSens] = useState(1.0);
-  const [savedPass, setSavedPass] = useState<string | null>(null);
+  const [savedPass, setSavedPass] = useState<string | null>(() => {
+    try { return typeof window !== "undefined" ? window.localStorage.getItem("hacktonix_builder_pass") : null; } catch { return null; }
+  });
   const [relicCount, setRelicCount] = useState(0);
   const [relicTotal, setRelicTotal] = useState(5);
   const [explorerBanner, setExplorerBanner] = useState(false);
   const [customBlockCount, setCustomBlockCount] = useState(0);
-  const [activeLandmark, setActiveLandmark] = useState<LandmarkId | null>(null);
+  const [activeLandmark, setActiveLandmark] = useState<LandmarkId | null>(startMode === "world" ? launch.landmark : null);
   const [nearLandmark, setNearLandmark] = useState<LandmarkId | null>(null);
   const nearLandmarkRef = useRef<LandmarkId | null>(null);
-  const [activePreset, setActivePreset] = useState<CamPresetKey>("overview");
+  const [activePreset, setActivePreset] = useState<CamPresetKey>(() => {
+    if (startMode === "world" && launch.landmark) {
+      return LANDMARKS.find((l) => l.id === launch.landmark)?.preset ?? "overview";
+    }
+    return "overview";
+  });
   const [tourActive, setTourActive] = useState(false);
   const [tourProgress, setTourProgress] = useState(0);
   const [webglError, setWebglError] = useState(false);
@@ -78,8 +139,8 @@ export default function MinecraftIsland({
   const [regSubmitted, setRegSubmitted] = useState(false);
   const [regName, setRegName] = useState("");
   const [regEmail, setRegEmail] = useState("");
-  const [regTrack, setRegTrack] = useState("AI & Autonomous Agents");
-  const [regTeam, setRegTeam] = useState("Solo");
+  const [regTrack, setRegTrack] = useState("AI & ML");
+  const [regTeam, setRegTeam] = useState("2 Builders");
 
   const [countdown, setCountdown] = useState({ days: "00", hours: "00", mins: "00", secs: "00" });
 
@@ -101,16 +162,10 @@ export default function MinecraftIsland({
     drawerOpenRef.current = settingsOpen || activeLandmark !== null;
   }, [settingsOpen, activeLandmark]);
 
-  const [isTouchDevice, setIsTouchDevice] = useState(false);
-
-  useEffect(() => {
-    const mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-    setIsTouchDevice(mobile || "ontouchstart" in window || navigator.maxTouchPoints > 0);
-    try {
-      const saved = window.localStorage.getItem("hacktonix_builder_pass");
-      if (saved) setSavedPass(saved);
-    } catch { /* ignore */ }
-  }, []);
+  const [isTouchDevice] = useState(() =>
+    typeof window !== "undefined" &&
+    (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || "ontouchstart" in window || navigator.maxTouchPoints > 0)
+  );
 
   useEffect(() => {
     sfx.enabled = soundOn;
@@ -144,6 +199,27 @@ export default function MinecraftIsland({
     const id = window.setInterval(update, 1000);
     return () => window.clearInterval(id);
   }, [targetDate]);
+
+  const initLaunchRef = useRef({ startMode, walkMode: launch.walkMode, landmark: launch.landmark });
+  const handleBackHome = () => {
+    sfx.click();
+    if (onBackToMainSite) { onBackToMainSite(); return; }
+    if (launch.hasExternalReferrer && !launch.returnUrl) { window.history.back(); return; }
+    if (resolvedReturnUrl) { window.location.assign(resolvedReturnUrl); return; }
+    setWalkMode(false);
+    setTourActive(false);
+    setActiveLandmark(null);
+    setSettingsOpen(false);
+    setSiteMode("hero");
+    setActivePreset("overview");
+    setAutoOrbit(true);
+    actionsRef.current?.returnToHero();
+  };
+  const handleBackHomeRef = useRef(handleBackHome);
+
+  useEffect(() => {
+    handleBackHomeRef.current = handleBackHome;
+  });
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -194,16 +270,19 @@ export default function MinecraftIsland({
           }
         },
         onCustomBlockCount: (count) => setCustomBlockCount(count),
-        onExitToHero: () => {
-          setWalkMode(false);
-          setActiveLandmark(null);
-          setSiteMode("hero");
-          setActivePreset("overview");
-          setAutoOrbit(true);
-          actionsRef.current?.returnToHero();
-        },
+        onExitToHero: () => handleBackHomeRef.current(),
         onWebGLError: () => setWebglError(true),
-        onRegisterActions: (actions) => { actionsRef.current = actions; },
+        onRegisterActions: (actions) => {
+          actionsRef.current = actions;
+          const init = initLaunchRef.current;
+          if (init.startMode === "world") {
+            if (init.walkMode) actions.resetPlayerForWalk();
+            else if (init.landmark) {
+              const lm = LANDMARKS.find((l) => l.id === init.landmark);
+              if (lm) actions.applyPreset(lm.preset);
+            }
+          }
+        },
         onQualityChange: (q) => setGfxTier(q),
         onTourProgress: (active, prog) => { setTourActive(active); setTourProgress(prog); },
       }
@@ -233,16 +312,12 @@ export default function MinecraftIsland({
     actionsRef.current?.enterWorld();
   };
 
-  const handleBackHome = () => {
+  const handleRegisterCta = () => {
     sfx.click();
-    setWalkMode(false);
-    setTourActive(false);
-    setActiveLandmark(null);
-    setSettingsOpen(false);
-    setSiteMode("hero");
-    setActivePreset("overview");
-    setAutoOrbit(true);
-    actionsRef.current?.returnToHero();
+    if (onRegisterRedirect) { onRegisterRedirect(); return; }
+    if (resolvedRegisterUrl) { window.location.assign(resolvedRegisterUrl); return; }
+    setRegSubmitted(false);
+    setRegOpen(true);
   };
 
   const handlePreset = (preset: CamPresetKey) => {
@@ -261,7 +336,7 @@ export default function MinecraftIsland({
     setTourProgress(0);
     setActiveLandmark(null);
     setSettingsOpen(false);
-    setTimeMode("day");
+    setTimeMode("night");
     setWeatherMode("clear");
     setAutoOrbit(true);
     setActivePreset("overview");
@@ -356,10 +431,10 @@ export default function MinecraftIsland({
       {/* World HUD Top */}
       <div className="hud-top">
         <div ref={titleBadgeRef} className="mc-panel title-badge" style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <button type="button" className="mc-btn" onClick={handleBackHome}>&larr; Home</button>
+          <button type="button" className="mc-btn" onClick={handleBackHome}>&larr; Main Site</button>
           <div>
-            <h1>{title} ISLAND</h1>
-            <p>Seed #1337 &bull; Voxel AO &bull; 💎 Relics: {relicCount}/{relicTotal}{customBlockCount > 0 ? ` • 🧱 ${customBlockCount}` : ""}</p>
+            <h1>{title}</h1>
+            <p>FIEM, Kolkata &bull; 💎 Relics: {relicCount}/{relicTotal}{customBlockCount > 0 ? ` • 🧱 ${customBlockCount}` : ""}</p>
             {savedPass && <div className="pass-chip">🎟️ {savedPass}</div>}
           </div>
         </div>
@@ -368,9 +443,9 @@ export default function MinecraftIsland({
           <button
             type="button"
             className="mc-btn cta-bar"
-            onClick={() => { sfx.click(); setRegSubmitted(false); setRegOpen(true); }}
+            onClick={handleRegisterCta}
           >
-            Register
+            Pre-Register
           </button>
           <button type="button" className={`mc-btn ${walkMode ? "active" : ""}`} onClick={handleToggleWalk}>
             {walkMode ? "Exit Walk" : "Walk (F)"}
@@ -429,7 +504,7 @@ export default function MinecraftIsland({
         currentLandmark={currentLandmark}
         onClose={() => setActiveLandmark(null)}
         onStep={stepLandmark}
-        onRegisterNow={() => { setActiveLandmark(null); setRegSubmitted(false); setRegOpen(true); }}
+        onRegisterNow={() => { setActiveLandmark(null); handleRegisterCta(); }}
       />
 
       {siteMode === "world" && tourActive && (
@@ -489,7 +564,7 @@ export default function MinecraftIsland({
             type="button"
             className="mc-btn"
             onClick={handleResetAll}
-            title="Reset camera, Day, Clear weather, Auto-Orbit, and placed blocks"
+            title="Reset camera, Night, Clear weather, Auto-Orbit, and placed blocks"
           >
             Reset
           </button>
@@ -498,7 +573,7 @@ export default function MinecraftIsland({
           {walkMode ? (
             <>Walk Mode: <b>Move Mouse</b> Look &bull; <b>WASD</b> Move &bull; <b>B</b> Place Block &bull; <b>Space</b> Jump &bull; <b>F</b> Exit</>
           ) : (
-            <>Click any glowing tag or press <b>1–5</b> (<b>Tracks, Schedule, Prizes, Rules, Sponsors</b>) &bull; Drag: Orbit &bull; F: Walk</>
+            <>Click any tag or press <b>1–5</b> (<b>Tracks, Timeline, Prizes, FAQs, Sponsors</b>) &bull; Drag: Orbit &bull; F: Walk</>
           )}
         </div>
       </div>

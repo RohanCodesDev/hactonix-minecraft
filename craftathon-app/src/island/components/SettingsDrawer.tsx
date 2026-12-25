@@ -27,8 +27,6 @@ interface SettingsDrawerProps {
 const WEATHER_LABELS: { id: WeatherMode; label: string }[] = [
   { id: "clear", label: "Clear" },
   { id: "rain", label: "Rain" },
-  { id: "sakura", label: "Sakura" },
-  { id: "mist", label: "Mist" },
 ];
 
 export function SettingsDrawer({

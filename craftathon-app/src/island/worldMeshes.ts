@@ -448,7 +448,7 @@ export function buildWorldMeshes(gl: WebGLRenderingContext, wd: WorldData) {
     return mb.upload(gl);
   }
 
-  // Double-Sided Framed HACKTONIX 27 Sky Banner
+  // Double-Sided Framed HACKTONIX 6.0 Sky Banner
   const FONT_3X5: Record<string, string[]> = {
     H: ["101", "101", "111", "101", "101"],
     A: ["010", "101", "111", "101", "101"],
@@ -459,13 +459,14 @@ export function buildWorldMeshes(gl: WebGLRenderingContext, wd: WorldData) {
     N: ["1001", "1101", "1011", "1001", "1001"],
     I: ["111", "010", "010", "010", "111"],
     X: ["101", "101", "010", "101", "101"],
-    "2": ["111", "001", "111", "100", "111"],
-    "7": ["111", "001", "010", "010", "010"],
+    "6": ["111", "100", "111", "101", "111"],
+    "0": ["111", "101", "101", "101", "111"],
+    ".": ["0", "0", "0", "0", "1"],
     " ": ["000", "000", "000", "000", "000"],
   };
   const signBatch = new MeshBatcher();
-  const signWord = "HACKTONIX 27";
-  const sUnit = 0.62;
+  const signWord = "HACKTONIX 6.0";
+  const sUnit = 0.60;
   let totalUnits = 0;
   for (let li = 0; li < signWord.length; li++) {
     totalUnits += FONT_3X5[signWord[li]][0].length + (li < signWord.length - 1 ? 1 : 0);
@@ -720,6 +721,21 @@ export function buildWorldMeshes(gl: WebGLRenderingContext, wd: WorldData) {
     lantern: makePart(-0.14, -0.34, -0.14, 0.14, 0.0, 0.14, lanternIsleT, 1.0),
   };
 
+  // Iron Golem (sitting/resting by the beach campfire) & Enderman (guarding Tracks Obsidian Portal)
+  const ironGolemParts = {
+    leg: makePart(-0.15, 0.0, -0.15, 0.15, 0.72, 0.15, allT(TILE.DEEPSLATE_BRICKS)),
+    torso: makePart(-0.46, 0.72, -0.26, 0.46, 1.72, 0.26, [TILE.STONE, TILE.STONE, TILE.IRON_ORE, TILE.MOSSY_COBBLE, TILE.STONE, TILE.MOSSY_COBBLE]),
+    head: makePart(-0.22, 0.0, -0.22, 0.22, 0.46, 0.22, [TILE.STONE, TILE.STONE, TILE.IRON_ORE, TILE.STONE, TILE.STONE, TILE.STONE]),
+    arm: makePart(-0.12, -1.05, -0.12, 0.12, 0.08, 0.12, allT(TILE.COBBLESTONE)),
+  };
+  const endermanParts = {
+    leg: makePart(-0.07, 0.0, -0.07, 0.07, 1.18, 0.07, allT(TILE.OBSIDIAN)),
+    torso: makePart(-0.22, 1.18, -0.14, 0.22, 1.98, 0.14, allT(TILE.OBSIDIAN)),
+    head: makePart(-0.22, 0.0, -0.22, 0.22, 0.44, 0.22, [TILE.OBSIDIAN, TILE.OBSIDIAN, TILE.CRYING_OBSIDIAN, TILE.OBSIDIAN, TILE.OBSIDIAN, TILE.OBSIDIAN], 0.9),
+    arm: makePart(-0.06, -1.05, -0.06, 0.06, 0.05, 0.06, allT(TILE.OBSIDIAN)),
+    held: makePart(-0.16, -0.16, -0.16, 0.16, 0.16, 0.16, allT(TILE.EMERALD_BLOCK), 0.95),
+  };
+
   // Layered Drifting Voxel Clouds (waterFlag = 5.0 -> coral-pink & gold sunset undersides!)
   const voxelCloudBatch = new MeshBatcher();
   const cloudT = allT(TILE.CLOUD);
@@ -773,5 +789,7 @@ export function buildWorldMeshes(gl: WebGLRenderingContext, wd: WorldData) {
     beeParts,
     birdParts,
     npcParts,
+    ironGolemParts,
+    endermanParts,
   };
 }

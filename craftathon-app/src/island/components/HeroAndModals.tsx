@@ -30,7 +30,7 @@ export function HeroOverlay({
         <h1 className="hero-title">{title}</h1>
         <p className="hero-sub">{subtitle}</p>
 
-        <div className="countdown-label">Portal Opens In</div>
+        <div className="countdown-label">COMING SOON</div>
         <div className="countdown-grid">
           <div className="cd-box"><div className="cd-val">{countdown.days}</div><div className="cd-unit">Days</div></div>
           <div className="cd-box"><div className="cd-val">{countdown.hours}</div><div className="cd-unit">Hours</div></div>
@@ -44,7 +44,7 @@ export function HeroOverlay({
             className="mc-cta mc-cta-primary"
             onClick={() => { sfx.click(); onOpenRegister(); }}
           >
-            Register
+            Pre-Register
           </button>
           <button type="button" className="mc-cta mc-cta-secondary" onClick={onEnterWorld}>
             Visit World
@@ -141,18 +141,21 @@ export function RegistrationModal({
             <div className="form-row">
               <label htmlFor="regTrack">Hackathon Track</label>
               <select id="regTrack" value={regTrack} onChange={(e) => setRegTrack(e.target.value)}>
-                <option value="AI & Autonomous Agents">AI &amp; Autonomous Agents</option>
-                <option value="Interactive Web & 3D">Interactive Web &amp; 3D</option>
-                <option value="Developer Tools & Infra">Developer Tools &amp; Infra</option>
-                <option value="Open Innovation">Open Innovation</option>
+                <option value="AI & ML">01 • AI &amp; ML</option>
+                <option value="Web3 & Blockchain">02 • Web3 &amp; Blockchain</option>
+                <option value="Cybersecurity">03 • Cybersecurity</option>
+                <option value="FinTech">04 • FinTech</option>
+                <option value="HealthTech & EdTech">05 • HealthTech &amp; EdTech</option>
+                <option value="Open Innovation">06 • Open Innovation</option>
               </select>
             </div>
             <div className="form-row">
-              <label htmlFor="regTeam">Team Size</label>
+              <label htmlFor="regTeam">Team Size (2–4 Builders)</label>
               <select id="regTeam" value={regTeam} onChange={(e) => setRegTeam(e.target.value)}>
-                <option value="Solo">Solo (1 Builder)</option>
-                <option value="Duo">Duo (2 Builders)</option>
-                <option value="Squad">Squad (3&ndash;4 Builders)</option>
+                <option value="2 Builders">Duo (2 Builders)</option>
+                <option value="3 Builders">Trio (3 Builders)</option>
+                <option value="4 Builders">Full Squad (4 Builders)</option>
+                <option value="Solo (Discord Match)">Solo (Find Squad on Discord)</option>
               </select>
             </div>
             <button type="submit" className="mc-cta mc-cta-primary" style={{ width: "100%", marginTop: 6 }}>
@@ -204,11 +207,18 @@ export function LandmarkInfoModal({
               <div className="info-badge" style={{ color: currentLandmark.accent }}>
                 {currentLandmark.badge}
               </div>
-              <h2>{currentLandmark.icon} {currentLandmark.title}</h2>
+              <h2 className="mc-gold-title">{currentLandmark.icon} {currentLandmark.title}</h2>
             </div>
             <button type="button" className="mc-btn" onClick={() => { sfx.click(); onClose(); }}>&times;</button>
           </div>
           <p className="info-sub">{currentLandmark.subtitle}</p>
+
+          {currentLandmark.id === "prizes" && (
+            <div className="prize-hero-banner">
+              <div className="prize-hero-label">Total Prize Pool</div>
+              <div className="prize-hero-amount">₹50,000</div>
+            </div>
+          )}
 
           {currentLandmark.id === "schedule" ? (
             <div className="timeline-list">
@@ -246,16 +256,16 @@ export function LandmarkInfoModal({
           {currentLandmark.id === "sponsors" && (
             <div className="sponsor-cta-row">
               <div className="sponsor-logos">
-                <span className="sponsor-chip">☁️ SkyCloud</span>
-                <span className="sponsor-chip">⚡ VoxForge</span>
-                <span className="sponsor-chip">🔧 CraftTools</span>
+                {["DEBASE", "OSEN", "DEVFORGE", "CLOUDIX", "BYTEWAVE", "CODEBASE"].map((sp) => (
+                  <span key={sp} className="sponsor-chip">{sp}</span>
+                ))}
               </div>
               <a
-                href="mailto:hello@hacktonix.dev?subject=Hacktonix%2027%20Sponsorship"
-                className="mc-btn cta-bar"
+                href="mailto:phnx@teamfuture.in?subject=Sponsor%20Hacktonix%206.0"
+                className="mc-btn amber-cta"
                 style={{ textDecoration: "none", display: "inline-block" }}
               >
-                Become a Sponsor
+                Sponsor Us &rarr;
               </a>
             </div>
           )}
@@ -271,7 +281,7 @@ export function LandmarkInfoModal({
               style={{ padding: "8px 16px", fontSize: 12 }}
               onClick={() => { sfx.click(); onRegisterNow(); }}
             >
-              Register Now
+              Pre-Register
             </button>
           </div>
         </aside>

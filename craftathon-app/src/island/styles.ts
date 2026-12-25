@@ -1,13 +1,12 @@
 export const MC_ISLAND_CSS = `
-  @import url('https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&display=swap');
   * { box-sizing: border-box; margin: 0; padding: 0; }
   .mc-island-root {
     width: 100%;
     height: 100%;
     overflow: hidden;
-    background: #0d1324;
-    font-family: "Pixelify Sans", "Courier New", Consolas, monospace;
-    color: #f3f4f6;
+    background: #08090b;
+    font-family: "Roboto Condensed", system-ui, sans-serif;
+    color: #f4f4f5;
     user-select: none;
     -webkit-user-select: none;
   }
@@ -19,7 +18,40 @@ export const MC_ISLAND_CSS = `
   }
   canvas#gl:active { cursor: grabbing; }
 
-  /* Minecraft-inspired crisp HUD */
+  /* Procedural Dark Stone Brick Surface matching hacktonix-27.pages.dev */
+  .mc-panel,
+  .hotbar,
+  .info-drawer,
+  .modal-card,
+  .settings-drawer,
+  .walk-compass,
+  .proximity-toast,
+  .tour-pill {
+    background-color: #101114;
+    background-image:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(0, 0, 0, 0.32) 100%),
+      repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.42) 0px, rgba(0, 0, 0, 0.42) 2px, transparent 2px, transparent 16px),
+      repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0px, rgba(255, 255, 255, 0.025) 1px, transparent 1px, transparent 32px);
+    border: 2px solid #000000;
+    border-top-color: #57534e;
+    border-left-color: #44403c;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      inset 0 -2px 0 rgba(0, 0, 0, 0.72),
+      0 6px 0 rgba(0, 0, 0, 0.65);
+    border-radius: 2px;
+  }
+
+  /* Gold Gradient Display Headers matching site H2s */
+  .mc-gold-title {
+    font-family: "Pixelify Sans", monospace;
+    background: linear-gradient(180deg, #fffdf0 0%, #fff0b8 62%, #fcd878 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.92)) drop-shadow(0 0 14px rgba(255, 185, 45, 0.28));
+  }
+
   .hud-top {
     position: fixed;
     top: 14px;
@@ -34,28 +66,23 @@ export const MC_ISLAND_CSS = `
   }
   .mc-panel {
     pointer-events: auto;
-    background: rgba(18, 20, 28, 0.80);
-    border: 2px solid #555a64;
-    box-shadow:
-      inset 0 0 0 2px rgba(255, 255, 255, 0.08),
-      0 6px 20px rgba(0, 0, 0, 0.45);
-    padding: 10px 14px;
-    backdrop-filter: blur(6px);
+    padding: 9px 14px;
   }
   .title-badge h1 {
-    font-family: "Courier New", Consolas, monospace;
-    font-size: 16px;
-    font-weight: 800;
-    letter-spacing: 2.2px;
-    color: #ffde59;
-    text-shadow: 2px 2px 0 #2b240b;
-    margin-bottom: 3px;
+    font-family: "Pixelify Sans", monospace;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 1.8px;
+    color: #ffd56b;
+    text-shadow: 0 2px 0 #000, 0 0 14px rgba(255, 185, 45, 0.35);
+    margin-bottom: 2px;
   }
   .title-badge p {
-    font-family: "Courier New", Consolas, monospace;
+    font-family: "Pixelify Sans", monospace;
     font-size: 11px;
-    color: #c7ccd6;
-    text-shadow: 1px 1px 0 #111;
+    letter-spacing: 0.4px;
+    color: #d6d3d1;
+    text-shadow: 1px 1px 0 #000;
   }
 
   .controls-cluster {
@@ -66,35 +93,50 @@ export const MC_ISLAND_CSS = `
     justify-content: flex-end;
   }
   .mc-btn {
-    background: #484d56;
-    color: #f3f4f6;
-    border: 2px solid #1e2024;
-    border-top-color: #7c8391;
-    border-left-color: #7c8391;
-    padding: 6px 10px;
-    font-family: "Courier New", Consolas, monospace;
+    background: #1a1817;
+    color: #f4f4f5;
+    border: 2px solid #000000;
+    border-top-color: #78716c;
+    border-left-color: #57534e;
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.78);
+    padding: 6px 11px;
+    font-family: "Roboto Condensed", sans-serif;
     font-size: 12px;
     font-weight: 700;
-    letter-spacing: 0.4px;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
     cursor: pointer;
-    text-shadow: 1px 1px 0 #181a1e;
-    transition: transform 0.06s ease, background 0.12s ease;
+    text-shadow: 1px 1px 0 #000;
+    transition: transform 0.06s ease, background 0.12s ease, border-color 0.12s ease;
   }
-  .mc-btn:hover { background: #5b626e; }
-  .mc-btn:active { transform: translateY(1px); }
+  .mc-btn:hover { background: #262321; border-top-color: #a8a29e; }
+  .mc-btn:active { transform: translateY(2px); box-shadow: none; }
   .mc-btn.active {
-    background: #3d7a36;
-    border-top-color: #73c468;
-    border-left-color: #73c468;
+    background: #5d8f28;
+    border-top-color: #84cc3b;
+    border-left-color: #72b62d;
+    border-bottom-color: #385915;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 3px 0 #1e3309;
     color: #ffffff;
   }
   .mc-btn.cta-bar {
-    background: #3d8c34;
-    border-top-color: #7ee372;
-    border-left-color: #7ee372;
+    background: #5d8f28;
+    border-top-color: #84cc3b;
+    border-left-color: #72b62d;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 3px 0 #1e3309;
     color: #ffffff;
   }
-  .mc-btn.cta-bar:hover { background: #48a33e; }
+  .mc-btn.cta-bar:hover { background: #6da630; }
+  .mc-btn.amber-cta {
+    background: #d98a22;
+    color: #140d04;
+    text-shadow: none;
+    border-color: #000;
+    border-top-color: #fbbf24;
+    border-left-color: #f59e0b;
+    box-shadow: 0 3px 0 #451a03;
+  }
+  .mc-btn.amber-cta:hover { background: #e8a33a; }
 
   /* Slim RPG-style Walk Mode Top Compass Bar */
   .walk-compass {
@@ -105,15 +147,9 @@ export const MC_ISLAND_CSS = `
     width: min(340px, calc(100vw - 440px));
     min-width: 210px;
     height: 36px;
-    background: rgba(16, 18, 26, 0.84);
-    border: 2px solid #596070;
-    border-top-color: #8c95a8;
-    border-left-color: #8c95a8;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
     overflow: hidden;
     pointer-events: none;
     z-index: 13;
-    backdrop-filter: blur(4px);
   }
   .walk-compass::after {
     content: "";
@@ -123,28 +159,27 @@ export const MC_ISLAND_CSS = `
     bottom: 0;
     width: 2px;
     transform: translateX(-50%);
-    background: rgba(255, 222, 89, 0.72);
-    box-shadow: 0 0 6px rgba(255, 222, 89, 0.65);
+    background: rgba(255, 213, 107, 0.85);
+    box-shadow: 0 0 8px rgba(245, 158, 11, 0.7);
   }
   .compass-marker {
     position: absolute;
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    font-family: "Courier New", Consolas, monospace;
+    font-family: "Pixelify Sans", monospace;
     font-size: 11px;
-    font-weight: 800;
+    font-weight: 700;
     white-space: nowrap;
     will-change: transform, opacity;
     text-shadow: 1px 1px 0 #000;
   }
-  .compass-marker.cardinal { color: #aeb6c7; letter-spacing: 0.8px; }
-  .compass-marker.cardinal.north { color: #ffde59; }
+  .compass-marker.cardinal { color: #a8a29e; letter-spacing: 0.8px; }
+  .compass-marker.cardinal.north { color: #ffd56b; }
   .compass-marker.landmark {
-    background: rgba(28, 32, 44, 0.9);
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(16, 17, 20, 0.92);
+    border: 1px solid rgba(255, 213, 107, 0.35);
     padding: 1px 5px;
-    border-radius: 3px;
     font-size: 11px;
   }
   @media (max-width: 960px) {
@@ -168,29 +203,28 @@ export const MC_ISLAND_CSS = `
   .hotbar {
     pointer-events: auto;
     display: flex;
-    gap: 4px;
-    padding: 5px;
-    background: rgba(18, 18, 22, 0.85);
-    border: 2px solid #595e68;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    gap: 5px;
+    padding: 6px;
     flex-wrap: wrap;
     justify-content: center;
   }
   .hotbar .sep {
     width: 2px;
-    background: #3f434a;
+    background: #292524;
     margin: 2px 3px;
   }
   .help-strip {
-    background: rgba(15, 16, 20, 0.72);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    padding: 5px 12px;
-    font-family: "Courier New", Consolas, monospace;
+    background: rgba(8, 9, 11, 0.86);
+    border: 1px solid rgba(245, 158, 11, 0.25);
+    padding: 4px 12px;
+    font-family: "Roboto Condensed", sans-serif;
     font-size: 11px;
-    color: #d4d8e0;
+    letter-spacing: 0.3px;
+    color: #d6d3d1;
     text-shadow: 1px 1px 0 #000;
     text-align: center;
   }
+  .help-strip b { color: #ffd56b; }
 
   .error-banner {
     position: fixed;
@@ -198,13 +232,13 @@ export const MC_ISLAND_CSS = `
     display: none;
     align-items: center;
     justify-content: center;
-    background: #141820;
+    background: #08090b;
     padding: 24px;
     text-align: center;
     z-index: 99;
   }
 
-  /* Mode transitions: Hero Landing vs Interactive World */
+  /* Mode transitions */
   .hud-top, .hud-bottom {
     transition: opacity 0.45s ease, transform 0.45s ease;
   }
@@ -221,7 +255,7 @@ export const MC_ISLAND_CSS = `
   }
   .mc-island-root.mode-hero .hud-bottom * { pointer-events: none !important; }
 
-  /* Hackathon Hero Overlay */
+  /* Optional Hero Overlay (?mode=hero) */
   .hero-overlay {
     position: fixed;
     inset: 0;
@@ -230,7 +264,7 @@ export const MC_ISLAND_CSS = `
     align-items: center;
     justify-content: center;
     padding: 24px;
-    background: radial-gradient(circle at center, rgba(10, 14, 24, 0.22) 0%, rgba(10, 14, 24, 0.56) 100%);
+    background: radial-gradient(circle at center, rgba(8, 9, 11, 0.35) 0%, rgba(4, 4, 6, 0.82) 100%);
     transition: opacity 0.5s ease, visibility 0.5s ease;
   }
   .mc-island-root.mode-world .hero-overlay {
@@ -242,84 +276,86 @@ export const MC_ISLAND_CSS = `
     max-width: 680px;
     width: 100%;
     text-align: center;
-    background: transparent;
-    border: none;
-    box-shadow: none;
     padding: 24px 20px;
   }
   .hero-pill {
     display: inline-block;
-    background: #2f5e2a;
-    border: 2px solid #162914;
-    border-top-color: #70c764;
-    border-left-color: #70c764;
-    color: #e9ffe5;
+    background: #1a1817;
+    border: 2px solid #000;
+    border-top-color: #f59e0b;
+    border-left-color: #f59e0b;
+    color: #ffd56b;
+    font-family: "Pixelify Sans", monospace;
     font-size: 11px;
-    font-weight: bold;
-    letter-spacing: 1.5px;
-    padding: 5px 12px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    padding: 5px 14px;
     margin-bottom: 14px;
     text-transform: uppercase;
-    text-shadow: 1px 1px 0 #142612;
+    box-shadow: 0 3px 0 #000;
   }
   .hero-title {
-    font-size: clamp(28px, 5vw, 48px);
-    line-height: 1.08;
-    letter-spacing: 2px;
-    color: #ffde59;
-    text-shadow: 4px 4px 0 #2d2206, 0 0 24px rgba(255, 222, 89, 0.25);
+    font-family: "Pixelify Sans", monospace;
+    font-size: clamp(34px, 6vw, 58px);
+    font-weight: 700;
+    line-height: 1.04;
+    letter-spacing: 3px;
+    color: #d6d3d1;
+    -webkit-text-stroke: 2px #000;
+    text-shadow: 0 5px 0 #000, 0 0 28px rgba(245, 158, 11, 0.35);
     margin-bottom: 10px;
   }
   .hero-sub {
-    font-size: 14px;
-    line-height: 1.55;
-    color: #f4f6fa;
+    font-family: "Roboto Condensed", sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    color: #d6d3d1;
     max-width: 520px;
-    margin: 0 auto 24px;
-    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9), 1px 1px 0 #0b0d12;
+    margin: 0 auto 22px;
+    text-shadow: 0 2px 4px #000;
   }
-
-  /* Countdown Grid */
   .countdown-label {
-    font-size: 11px;
-    letter-spacing: 1.8px;
-    color: #ffde59;
-    font-weight: bold;
-    margin-bottom: 10px;
+    font-family: "Pixelify Sans", monospace;
+    font-size: 12px;
+    letter-spacing: 0.38em;
+    color: #fcd34d;
+    font-weight: 700;
+    margin-bottom: 14px;
     text-transform: uppercase;
-    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9), 1px 1px 0 #0b0d12;
+    text-shadow: 0 2px 0 rgba(0, 0, 0, 0.9);
   }
   .countdown-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(64px, 108px));
     gap: 10px;
     justify-content: center;
-    margin-bottom: 26px;
+    margin-bottom: 24px;
   }
   .cd-box {
-    background: rgba(24, 28, 36, 0.86);
-    border: 3px solid #16181e;
-    border-top-color: #6b7385;
-    border-left-color: #6b7385;
-    box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.35), 0 8px 20px rgba(0, 0, 0, 0.45);
+    background: #141518;
+    border: 2px solid #000;
+    border-top-color: #57534e;
+    border-left-color: #57534e;
+    box-shadow: 0 4px 0 #000;
     padding: 12px 6px 10px;
   }
   .cd-val {
-    font-size: clamp(24px, 3.8vw, 34px);
-    font-weight: bold;
-    color: #ffffff;
-    text-shadow: 2px 2px 0 #111318;
+    font-family: "Lexend", sans-serif;
+    font-size: clamp(24px, 3.6vw, 32px);
+    font-weight: 800;
+    color: #ffd56b;
+    text-shadow: 0 2px 0 #000;
     line-height: 1;
     margin-bottom: 6px;
   }
   .cd-unit {
+    font-family: "Pixelify Sans", monospace;
     font-size: 10px;
     letter-spacing: 1.4px;
-    color: #ffde59;
+    color: #a8a29e;
     text-transform: uppercase;
   }
 
-  /* Hero CTA Buttons */
   .hero-actions {
     display: flex;
     flex-wrap: wrap;
@@ -328,39 +364,42 @@ export const MC_ISLAND_CSS = `
     align-items: center;
   }
   .mc-cta {
-    font-family: inherit;
-    font-size: 15px;
-    font-weight: bold;
-    letter-spacing: 0.6px;
-    padding: 13px 26px;
+    font-family: "Roboto Condensed", sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 12px 26px;
     cursor: pointer;
-    border: 3px solid #181a20;
-    text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.55);
-    transition: transform 0.08s ease, filter 0.15s ease;
+    border: 2px solid #000;
+    text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.8);
+    transition: transform 0.06s ease, filter 0.14s ease;
   }
   .mc-cta:hover { filter: brightness(1.08); transform: translateY(-1px); }
-  .mc-cta:active { transform: translateY(1px); }
+  .mc-cta:active { transform: translateY(2px); box-shadow: none !important; }
   .mc-cta-primary {
-    background: #3d8c34;
+    background: #5d8f28;
     color: #ffffff;
-    border-top-color: #7ee372;
-    border-left-color: #7ee372;
-    box-shadow: 0 6px 18px rgba(61, 140, 52, 0.35);
+    border-top-color: #84cc3b;
+    border-left-color: #72b62d;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 4px 0 #1e3309;
   }
   .mc-cta-secondary {
-    background: #6c5234;
-    color: #fff6e5;
-    border-top-color: #a9865c;
-    border-left-color: #a9865c;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    background: #1a1817;
+    color: #fcd34d;
+    border-top-color: #78716c;
+    border-left-color: #57534e;
+    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.85);
   }
   .hero-meta {
-    margin-top: 18px;
-    font-size: 11px;
-    color: #aeb5c4;
+    margin-top: 16px;
+    font-family: "Pixelify Sans", monospace;
+    font-size: 12px;
+    letter-spacing: 1px;
+    color: #d6d3d1;
   }
   .hero-quicklinks {
-    margin-top: 18px;
+    margin-top: 16px;
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
@@ -371,23 +410,27 @@ export const MC_ISLAND_CSS = `
     align-items: center;
     gap: 5px;
     padding: 5px 11px;
-    background: rgba(16, 20, 30, 0.72);
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    color: #e9edf5;
-    font-family: "Courier New", Consolas, monospace;
+    background: #141518;
+    border: 2px solid #000;
+    border-top-color: #57534e;
+    border-left-color: #57534e;
+    color: #e7e5e4;
+    font-family: "Roboto Condensed", sans-serif;
     font-size: 11px;
     font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
     cursor: pointer;
-    backdrop-filter: blur(4px);
-    transition: border-color 0.14s ease, background 0.14s ease, transform 0.1s ease;
+    box-shadow: 0 3px 0 #000;
+    transition: border-color 0.14s ease, background 0.14s ease, transform 0.08s ease;
   }
   .hero-qlink:hover {
-    background: rgba(34, 62, 32, 0.88);
-    border-color: #7ee372;
-    transform: translateY(-1px);
+    background: #5d8f28;
+    border-top-color: #84cc3b;
+    color: #fff;
   }
 
-  /* Registration & Landmark Modals */
+  /* Registration & Landmark Drawers */
   .modal-backdrop {
     position: fixed;
     inset: 0;
@@ -396,34 +439,34 @@ export const MC_ISLAND_CSS = `
     align-items: center;
     justify-content: center;
     padding: 20px;
-    background: rgba(8, 10, 16, 0.78);
-    backdrop-filter: blur(6px);
+    background: rgba(6, 7, 9, 0.84);
   }
   .modal-backdrop.open { display: flex; }
   .modal-card {
     width: 100%;
     max-width: 440px;
-    background: #232730;
-    border: 3px solid #636875;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
     padding: 22px;
   }
   .modal-head {
     display: flex;
     justify-content: space-between;
-    align-items: center;
-    margin-bottom: 14px;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 12px;
   }
   .modal-head h2 {
-    font-size: 18px;
-    color: #ffde59;
-    text-shadow: 2px 2px 0 #1f1906;
+    font-family: "Pixelify Sans", monospace;
+    font-size: 22px;
+    font-weight: 700;
+    color: #ffd56b;
+    text-shadow: 0 2px 0 #000, 0 0 18px rgba(255, 185, 45, 0.3);
   }
   .form-row { margin-bottom: 12px; text-align: left; }
   .form-row label {
     display: block;
     font-size: 11px;
-    color: #c5cbd8;
+    font-weight: 700;
+    color: #fcd34d;
     margin-bottom: 5px;
     text-transform: uppercase;
     letter-spacing: 0.8px;
@@ -431,23 +474,23 @@ export const MC_ISLAND_CSS = `
   .form-row input, .form-row select {
     width: 100%;
     padding: 9px 10px;
-    background: #14171d;
-    color: #ffffff;
-    border: 2px solid #4c5260;
-    font-family: "Courier New", Consolas, monospace;
-    font-size: 13px;
+    background: #08090b;
+    color: #f4f4f5;
+    border: 2px solid #44403c;
+    font-family: "Roboto Condensed", sans-serif;
+    font-size: 14px;
     outline: none;
   }
-  .form-row input:focus, .form-row select:focus { border-color: #7ee372; }
+  .form-row input:focus, .form-row select:focus { border-color: #f59e0b; }
   .reg-success {
     display: none;
     text-align: center;
     padding: 14px 8px 6px;
   }
-  .reg-success h3 { color: #7ee372; font-size: 16px; margin-bottom: 8px; }
-  .reg-success p { font-size: 13px; color: #d6dbe6; line-height: 1.5; margin-bottom: 16px; }
+  .reg-success h3 { color: #84cc3b; font-family: "Pixelify Sans", monospace; font-size: 18px; margin-bottom: 8px; }
+  .reg-success p { font-size: 14px; color: #d6d3d1; line-height: 1.5; margin-bottom: 16px; }
 
-  /* Touch D-Pad for Mobile Walk Mode */
+  /* Touch D-Pad */
   .touch-dpad {
     position: fixed;
     bottom: 116px;
@@ -468,9 +511,11 @@ export const MC_ISLAND_CSS = `
   }
   .dpad-btn {
     pointer-events: auto;
-    background: rgba(24, 28, 36, 0.78);
+    background: #1a1817;
     color: #fff;
-    border: 2px solid #6b7385;
+    border: 2px solid #000;
+    border-top-color: #78716c;
+    border-left-color: #57534e;
     font-family: inherit;
     font-size: 16px;
     font-weight: bold;
@@ -480,26 +525,26 @@ export const MC_ISLAND_CSS = `
     touch-action: none;
     user-select: none;
   }
-  .dpad-btn:active { background: #3d7a36; }
+  .dpad-btn:active { background: #5d8f28; }
   .jump-btn { padding: 12px 18px; font-size: 13px; letter-spacing: 0.5px; }
 
   /* Mobile Responsiveness */
   @media (max-width: 720px) {
-    .mc-panel { backdrop-filter: none; background: rgba(18, 20, 26, 0.88); padding: 7px 10px; }
+    .mc-panel { padding: 7px 10px; }
     .hud-top { top: 8px; left: 8px; right: 8px; flex-direction: column; align-items: stretch; gap: 6px; }
-    .title-badge h1 { font-size: 13px; }
+    .title-badge h1 { font-size: 14px; }
     .title-badge p { display: none; }
     .controls-cluster { justify-content: flex-start; gap: 4px; }
-    .mc-btn { padding: 5px 7px; font-size: 11px; }
+    .mc-btn { padding: 5px 8px; font-size: 11px; }
     .hud-bottom { bottom: 8px; max-width: calc(100vw - 16px); }
     .hotbar { flex-wrap: nowrap; overflow-x: auto; max-width: calc(100vw - 16px); justify-content: flex-start; }
     .hotbar .mc-btn { white-space: nowrap; flex-shrink: 0; }
     .help-strip { font-size: 10px; padding: 4px 8px; }
     .hero-card { padding: 14px 10px; }
-    .hero-sub { font-size: 12px; margin-bottom: 16px; }
+    .hero-sub { font-size: 13px; margin-bottom: 16px; }
     .countdown-grid { grid-template-columns: repeat(4, minmax(54px, 76px)); gap: 6px; margin-bottom: 18px; }
     .cd-box { padding: 9px 4px 7px; }
-    .mc-cta { padding: 11px 18px; font-size: 13px; }
+    .mc-cta { padding: 10px 18px; font-size: 13px; }
     .modal-card { padding: 16px; }
   }
 
@@ -525,24 +570,25 @@ export const MC_ISLAND_CSS = `
     align-items: center;
     gap: 6px;
     padding: 5px 10px;
-    background: rgba(16, 19, 26, 0.86);
-    border: 2px solid #596070;
-    border-top-color: #8c95a8;
-    border-left-color: #8c95a8;
-    color: #ffffff;
-    font-family: "Courier New", Consolas, monospace;
+    background: #141518;
+    border: 2px solid #000;
+    border-top-color: #78716c;
+    border-left-color: #57534e;
+    color: #f4f4f5;
+    font-family: "Lexend", sans-serif;
     font-size: 11px;
-    font-weight: bold;
+    font-weight: 700;
     cursor: pointer;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.88);
     text-shadow: 1px 1px 0 #000;
     white-space: nowrap;
     will-change: transform, opacity;
     transition: border-color 0.15s ease, background 0.15s ease, opacity 0.18s ease;
   }
   .landmark-tag:hover, .landmark-tag.active {
-    background: rgba(34, 62, 32, 0.94);
-    border-color: #7ee372;
+    background: #5d8f28;
+    border-top-color: #84cc3b;
+    border-color: #84cc3b;
   }
   .landmark-dot {
     width: 7px;
@@ -555,7 +601,7 @@ export const MC_ISLAND_CSS = `
     50% { transform: scale(1.35); opacity: 0.65; }
   }
 
-  /* Right-Side Glass Landmark Info Drawer (keeps left 55-60% 3D monument unobstructed!) */
+  /* Right-Side Dark Stone-Slab Landmark Drawer */
   .info-drawer-wrap {
     position: fixed;
     inset: 0;
@@ -568,15 +614,9 @@ export const MC_ISLAND_CSS = `
   }
   .info-drawer-wrap.open { display: flex; pointer-events: auto; }
   .info-drawer {
-    width: min(440px, calc(100vw - 24px));
+    width: min(450px, calc(100vw - 24px));
     max-height: calc(100vh - 172px);
     overflow-y: auto;
-    background: rgba(20, 23, 32, 0.88);
-    border: 3px solid #686f80;
-    border-top-color: #9ba3b8;
-    border-left-color: #9ba3b8;
-    box-shadow: inset 0 0 0 2px rgba(0,0,0,0.3), 0 20px 54px rgba(0,0,0,0.72);
-    backdrop-filter: blur(10px);
     padding: 20px;
     pointer-events: auto;
     animation: mcDrawerSlide 0.20s ease-out;
@@ -587,15 +627,41 @@ export const MC_ISLAND_CSS = `
   }
   .info-badge {
     display: inline-block;
+    font-family: "Pixelify Sans", monospace;
     font-size: 10px;
-    font-weight: bold;
-    letter-spacing: 1.4px;
+    font-weight: 700;
+    letter-spacing: 1.8px;
     padding: 3px 8px;
-    background: rgba(0, 0, 0, 0.4);
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: #08090b;
+    border: 1px solid rgba(245, 158, 11, 0.35);
     margin-bottom: 8px;
   }
-  .info-sub { font-size: 12px; color: #c5cbd8; line-height: 1.5; margin-bottom: 14px; }
+  .info-sub { font-size: 13px; color: #d6d3d1; line-height: 1.48; margin-bottom: 14px; }
+  .prize-hero-banner {
+    background: #08090b;
+    border: 2px solid #000;
+    border-top-color: #f59e0b;
+    box-shadow: inset 0 0 24px rgba(245, 158, 11, 0.08), 0 4px 0 #000;
+    padding: 12px 14px;
+    text-align: center;
+    margin-bottom: 12px;
+  }
+  .prize-hero-label {
+    font-family: "Pixelify Sans", monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: #a8a29e;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .prize-hero-amount {
+    font-family: "Lexend", sans-serif;
+    font-size: 36px;
+    font-weight: 800;
+    color: #ffd56b;
+    text-shadow: 0 0 20px rgba(255, 185, 45, 0.45), 0 3px 0 #000;
+    line-height: 1.05;
+  }
   .info-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -603,30 +669,37 @@ export const MC_ISLAND_CSS = `
     margin-bottom: 16px;
   }
   .info-item {
-    background: rgba(16, 19, 28, 0.85);
-    border: 2px solid #353b48;
+    background: #08090b;
+    border: 2px solid #292524;
+    border-top-color: #44403c;
     padding: 10px 12px;
     text-align: left;
   }
-  .info-item h4 { font-size: 12px; color: #ffde59; margin-bottom: 4px; }
-  .info-item p { font-size: 11px; color: #d0d6e2; line-height: 1.45; }
+  .info-item h4 {
+    font-family: "Lexend", sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    color: #ffd56b;
+    margin-bottom: 4px;
+  }
+  .info-item p { font-size: 12px; color: #d6d3d1; line-height: 1.42; }
   .info-link {
     display: inline-block;
     margin-top: 6px;
-    font-family: "Courier New", Consolas, monospace;
+    font-family: "Pixelify Sans", monospace;
     font-size: 11px;
     font-weight: 700;
-    color: #7ee372;
+    color: #84cc3b;
     text-decoration: none;
   }
-  .info-link:hover { text-decoration: underline; }
+  .info-link:hover { text-decoration: underline; color: #ffd56b; }
   .timeline-list {
     position: relative;
     padding-left: 18px;
     margin-bottom: 16px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
   }
   .timeline-list::before {
     content: "";
@@ -635,28 +708,28 @@ export const MC_ISLAND_CSS = `
     top: 6px;
     bottom: 6px;
     width: 2px;
-    background: rgba(255, 222, 89, 0.35);
+    background: rgba(245, 158, 11, 0.35);
   }
   .timeline-row { position: relative; display: flex; align-items: flex-start; gap: 10px; }
   .timeline-dot {
     position: absolute;
     left: -17px;
-    top: 4px;
+    top: 6px;
     width: 10px;
     height: 10px;
-    border-radius: 50%;
-    border: 2px solid #161820;
-    box-shadow: 0 0 8px rgba(255, 222, 89, 0.45);
+    border: 2px solid #000;
+    box-shadow: 0 0 8px rgba(255, 185, 45, 0.55);
   }
   .timeline-body {
-    background: rgba(16, 19, 28, 0.82);
-    border: 1px solid #353b48;
+    background: #08090b;
+    border: 2px solid #292524;
+    border-top-color: #44403c;
     padding: 8px 11px;
     width: 100%;
     text-align: left;
   }
-  .timeline-body h4 { font-size: 12px; color: #ffde59; margin-bottom: 3px; }
-  .timeline-body p { font-size: 11px; color: #d0d6e2; line-height: 1.4; }
+  .timeline-body h4 { font-family: "Lexend", sans-serif; font-size: 12px; color: #ffd56b; margin-bottom: 3px; }
+  .timeline-body p { font-size: 12px; color: #d6d3d1; line-height: 1.4; }
   .sponsor-cta-row {
     display: flex;
     align-items: center;
@@ -664,43 +737,46 @@ export const MC_ISLAND_CSS = `
     gap: 10px;
     flex-wrap: wrap;
     padding: 10px 12px;
-    background: rgba(14, 18, 26, 0.88);
-    border: 1px solid rgba(92, 225, 230, 0.3);
+    background: #08090b;
+    border: 2px solid #292524;
+    border-top-color: #f59e0b;
     margin-bottom: 14px;
   }
-  .sponsor-logos { display: flex; flex-wrap: wrap; gap: 6px; }
+  .sponsor-logos { display: flex; flex-wrap: wrap; gap: 5px; }
   .sponsor-chip {
-    font-family: "Courier New", Consolas, monospace;
+    font-family: "Lexend", sans-serif;
     font-size: 10px;
     font-weight: 700;
     padding: 3px 7px;
-    background: rgba(92, 225, 230, 0.12);
-    border: 1px solid rgba(92, 225, 230, 0.32);
-    color: #cff8fa;
+    background: #18181b;
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    color: #fcd34d;
   }
   .tour-pill {
+    position: fixed;
+    top: 68px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 16;
     display: inline-flex;
     align-items: center;
     gap: 10px;
     padding: 6px 14px;
-    background: rgba(18, 22, 32, 0.9);
-    border: 2px solid #7ee372;
     color: #fff;
-    font-family: "Courier New", Consolas, monospace;
+    font-family: "Pixelify Sans", monospace;
     font-size: 12px;
     font-weight: 700;
     pointer-events: auto;
-    box-shadow: 0 6px 20px rgba(0,0,0,0.55);
   }
   .tour-progress-bar {
     width: 84px;
     height: 6px;
-    background: rgba(255,255,255,0.16);
+    background: #292524;
     overflow: hidden;
   }
   .tour-progress-fill {
     height: 100%;
-    background: #7ee372;
+    background: #6da630;
     transition: width 0.12s linear;
   }
   .info-footer {
@@ -723,29 +799,27 @@ export const MC_ISLAND_CSS = `
     align-items: center;
     gap: 9px;
     padding: 8px 14px;
-    background: rgba(16, 20, 26, 0.92);
-    border: 2px solid #596070;
-    border-top-color: #ffde59;
-    border-left-color: #ffde59;
+    border-top-color: #f59e0b;
+    border-left-color: #f59e0b;
     color: #ffffff;
-    font-family: "Courier New", Consolas, monospace;
-    font-size: 12px;
-    font-weight: bold;
+    font-family: "Roboto Condensed", sans-serif;
+    font-size: 13px;
+    font-weight: 700;
     cursor: pointer;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
     text-shadow: 1px 1px 0 #000;
     white-space: nowrap;
     animation: mcToastPop 0.18s ease-out;
   }
-  .proximity-toast:hover { background: rgba(34, 62, 32, 0.95); border-color: #7ee372; }
+  .proximity-toast:hover { background: #5d8f28; border-top-color: #84cc3b; }
   .keycap {
     display: inline-block;
     padding: 2px 6px;
-    background: #2f3542;
-    border: 2px solid #16181e;
-    border-top-color: #8c95a8;
-    border-left-color: #8c95a8;
-    color: #ffde59;
+    background: #1a1817;
+    border: 2px solid #000;
+    border-top-color: #78716c;
+    border-left-color: #57534e;
+    color: #ffd56b;
+    font-family: "Pixelify Sans", monospace;
     font-size: 11px;
   }
   @keyframes mcToastPop {
@@ -758,13 +832,8 @@ export const MC_ISLAND_CSS = `
     position: fixed;
     top: 72px;
     right: 14px;
-    width: 260px;
+    width: 266px;
     max-width: calc(100vw - 28px);
-    background: rgba(18, 20, 26, 0.92);
-    border: 2px solid #555a64;
-    border-top-color: #8c95a8;
-    border-left-color: #8c95a8;
-    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
     padding: 14px;
     z-index: 25;
     transform: translateX(calc(100% + 28px));
@@ -784,31 +853,31 @@ export const MC_ISLAND_CSS = `
     align-items: center;
     margin-bottom: 12px;
     padding-bottom: 8px;
-    border-bottom: 1px solid #353a46;
+    border-bottom: 2px solid #292524;
   }
   .settings-head span {
-    font-family: "Courier New", Consolas, monospace;
-    font-size: 13px;
-    font-weight: 800;
-    color: #ffde59;
+    font-family: "Pixelify Sans", monospace;
+    font-size: 14px;
+    font-weight: 700;
+    color: #ffd56b;
     letter-spacing: 0.8px;
   }
   .settings-group { margin-bottom: 12px; }
   .settings-group:last-child { margin-bottom: 0; }
   .settings-label {
-    font-family: "Courier New", Consolas, monospace;
+    font-family: "Pixelify Sans", monospace;
     font-size: 10px;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 1px;
-    color: #9ca4b4;
+    letter-spacing: 1.2px;
+    color: #a8a29e;
     margin-bottom: 6px;
   }
   .settings-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
   .settings-drawer .mc-btn {
-    font-family: "Courier New", Consolas, monospace;
+    font-family: "Roboto Condensed", sans-serif;
     font-size: 12px;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.6px;
     padding: 6px 8px;
   }
   .settings-stack { display: flex; flex-direction: column; gap: 6px; }
@@ -825,8 +894,8 @@ export const MC_ISLAND_CSS = `
   .walk-crosshair::before, .walk-crosshair::after {
     content: "";
     position: absolute;
-    background: rgba(255, 255, 255, 0.88);
-    box-shadow: 0 0 2px rgba(0, 0, 0, 0.85);
+    background: rgba(255, 255, 255, 0.9);
+    box-shadow: 0 0 2px #000;
   }
   .walk-crosshair::before { left: 8px; top: 2px; width: 2px; height: 14px; }
   .walk-crosshair::after { top: 8px; left: 2px; height: 2px; width: 14px; }
@@ -836,13 +905,14 @@ export const MC_ISLAND_CSS = `
     align-items: center;
     gap: 6px;
     padding: 4px 10px;
-    background: rgba(34, 62, 32, 0.88);
-    border: 2px solid #7ee372;
-    color: #e9ffe5;
-    font-family: "Courier New", Consolas, monospace;
+    background: #5d8f28;
+    border: 2px solid #000;
+    border-top-color: #84cc3b;
+    color: #ffffff;
+    font-family: "Pixelify Sans", monospace;
     font-size: 11px;
-    font-weight: bold;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    font-weight: 700;
+    box-shadow: 0 3px 0 #1e3309;
   }
-  .settings-range { width: 100%; accent-color: #7ee372; cursor: pointer; }
+  .settings-range { width: 100%; accent-color: #f59e0b; cursor: pointer; }
 `;

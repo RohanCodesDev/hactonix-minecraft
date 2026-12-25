@@ -92,10 +92,10 @@ function mat4Mul(a: Float32Array, b: Float32Array) {
   for (let c = 0; c < 4; c++) {
     for (let r = 0; r < 4; r++) {
       out[c * 4 + r] =
-        a[0 * 4 + r] * b[c * 4 + 0] +
-        a[1 * 4 + r] * b[c * 4 + 1] +
-        a[2 * 4 + r] * b[c * 4 + 2] +
-        a[3 * 4 + r] * b[c * 4 + 3];
+        a[r] * b[c * 4] +
+        a[4 + r] * b[c * 4 + 1] +
+        a[8 + r] * b[c * 4 + 2] +
+        a[12 + r] * b[c * 4 + 3];
     }
   }
   return out;
@@ -471,33 +471,6 @@ export function initMinecraftWorld(
       for (const [px, py, pz] of cherryPetalPositions) {
         if (Math.random() < 0.16) {
           spawnParticle(px + (Math.random() - 0.5) * 4.5, py + Math.random() * 1.4, pz + (Math.random() - 0.5) * 4.5, 0.24 + (Math.random() - 0.5) * 0.25, -0.38 - Math.random() * 0.22, 0.15 + (Math.random() - 0.5) * 0.25, 3.2 + Math.random() * 1.4, 1.0, 0.68 + Math.random() * 0.14, 0.84 + Math.random() * 0.10, 0.88, 12);
-        }
-      }
-      // Weather: Sakura Drift blowing diagonally across the whole island (soft blush pink + deeper rose, fluttering!)
-      if (st.weatherMode === "sakura") {
-        for (let k = 0; k < 8; k++) {
-          const deepRose = k % 2 === 1;
-          const r = deepRose ? 0.94 : 1.0;
-          const g = deepRose ? 0.34 + Math.random() * 0.12 : 0.76 + Math.random() * 0.12;
-          const b = deepRose ? 0.62 + Math.random() * 0.10 : 0.88 + Math.random() * 0.08;
-          spawnParticle(
-            24 + Math.random() * 110,
-            15 + Math.random() * 23,
-            40 + Math.random() * 84,
-            1.75 + Math.random() * 0.95,
-            -1.15 - Math.random() * 0.45,
-            1.05 + Math.random() * 0.65,
-            4.8 + Math.random() * 1.9,
-            r, g, b, 0.96, 22 + Math.random() * 7, 0, false, true
-          );
-        }
-      }
-      // Weather: Golden Mist curling gently over Cove & Grotto Pool
-      if (st.weatherMode === "mist") {
-        for (const [gx, gz] of [[78, 96], [80, 61], [68, 104]]) {
-          if (Math.random() < 0.65) {
-            spawnParticle(gx + (Math.random() - 0.5) * 14, 9.2 + Math.random() * 1.8, gz + (Math.random() - 0.5) * 12, 0.32 + (Math.random() - 0.5) * 0.25, 0.14 + Math.random() * 0.18, (Math.random() - 0.5) * 0.25, 3.6 + Math.random() * 1.4, 1.0, 0.84, 0.46, 0.42, 34);
-          }
         }
       }
       // Rain splash drops & water ripples
@@ -900,7 +873,7 @@ export function initMinecraftWorld(
   function getAtmosphere(dt: number) {
     const st = stateRef.current;
     rainBlend += ((st.weatherMode === "rain" ? 1 : 0) - rainBlend) * Math.min(1, dt * 3.0);
-    goldenMistBlend += ((st.weatherMode === "mist" ? 1 : 0) - goldenMistBlend) * Math.min(1, dt * 2.5);
+    goldenMistBlend = 0;
 
     let sunElev = 0.72;
     let sunX = 0.65, sunZ = -0.55;
@@ -1087,6 +1060,26 @@ export function initMinecraftWorld(
       drawPart(meshes.npcParts.arm, rArmMat);
       drawPart(meshes.npcParts.lantern, mat4Mul(rArmMat, mat4Transform(0, -0.46, 0.08, 0.45, 0, 0)));
     }
+
+    // Iron Golem resting beside the beach campfire (nodding gently)
+    const igMat = mat4Transform(84.4, WATER_LEVEL + 1.0, 110.2, 0, 0.72, 0);
+    drawPart(meshes.ironGolemParts.leg, mat4Mul(igMat, mat4Transform(-0.22, 0, 0.25, -0.45, 0, 0)));
+    drawPart(meshes.ironGolemParts.leg, mat4Mul(igMat, mat4Transform(0.22, 0, 0.25, -0.45, 0, 0)));
+    drawPart(meshes.ironGolemParts.torso, igMat);
+    drawPart(meshes.ironGolemParts.head, mat4Mul(igMat, mat4Transform(0, 1.72, 0.06, 0.12 + Math.sin(t * 0.9) * 0.06, Math.sin(t * 0.5) * 0.18, 0)));
+    drawPart(meshes.ironGolemParts.arm, mat4Mul(igMat, mat4Transform(-0.58, 1.58, 0, -0.25 + Math.sin(t * 1.1) * 0.06, 0, 0.05)));
+    drawPart(meshes.ironGolemParts.arm, mat4Mul(igMat, mat4Transform(0.58, 1.58, 0, -0.25 - Math.sin(t * 1.1) * 0.06, 0, -0.05)));
+
+    // Enderman carrying a glowing emerald beside the Tracks Obsidian Portal
+    const emY = getSurfaceY(42.2, 84.2);
+    const emMat = mat4Transform(42.2, emY, 84.2, 0, 0.45 + Math.sin(t * 0.7) * 0.15, 0);
+    drawPart(meshes.endermanParts.leg, mat4Mul(emMat, mat4Transform(-0.12, 0, 0, 0, 0, 0)));
+    drawPart(meshes.endermanParts.leg, mat4Mul(emMat, mat4Transform(0.12, 0, 0, 0, 0, 0)));
+    drawPart(meshes.endermanParts.torso, emMat);
+    drawPart(meshes.endermanParts.head, mat4Mul(emMat, mat4Transform(0, 1.98, 0, Math.sin(t * 1.6) * 0.05, Math.sin(t * 1.1) * 0.25, 0)));
+    drawPart(meshes.endermanParts.arm, mat4Mul(emMat, mat4Transform(-0.28, 1.88, 0.12, -0.78, 0, 0)));
+    drawPart(meshes.endermanParts.arm, mat4Mul(emMat, mat4Transform(0.28, 1.88, 0.12, -0.78, 0, 0)));
+    drawPart(meshes.endermanParts.held, mat4Mul(emMat, mat4Transform(0, 1.56, 0.62, 0.15, t * 0.5, 0)));
 
     for (const m of landMobs) {
       const parts = m.kind === "sheep" ? meshes.sheepParts : meshes.pigParts;
