@@ -586,8 +586,11 @@ export function initMinecraftWorld(
   let cycleAngle = 0.85;
   let tourTime = 0;
   let lastTourPct = -1;
+  let manualCamTimer = 0;
+  let orbitPauseTimer = 0;
 
   const player = { x: 79.5, y: 10.1, z: 122.0, vy: 0, yaw: 2.86, pitch: 0.14, onGround: false };
+  const playerGoal = { yaw: 2.86, pitch: 0.14 };
   let walkBobPhase = 0;
   let hasHoverPos = false;
   let hoverEdgeTurn = 0;
@@ -599,6 +602,8 @@ export function initMinecraftWorld(
     player.vy = 0;
     player.yaw = 2.86;
     player.pitch = 0.14;
+    playerGoal.yaw = 2.86;
+    playerGoal.pitch = 0.14;
     walkBobPhase = 0;
     hasHoverPos = false;
     hoverEdgeTurn = 0;
@@ -714,6 +719,8 @@ export function initMinecraftWorld(
   const onMouseDown = (e: MouseEvent) => {
     sfx.unlock();
     tourTime = 0;
+    manualCamTimer = 0.65;
+    orbitPauseTimer = 1.25;
     dragMode = stateRef.current.walkMode ? "look" : e.button === 2 || e.shiftKey ? "pan" : "orbit";
     lastMX = e.clientX; lastMY = e.clientY; hasHoverPos = true;
   };
@@ -722,28 +729,33 @@ export function initMinecraftWorld(
   const onMouseMove = (e: MouseEvent) => {
     const st = stateRef.current;
     if (st.walkMode && st.siteMode === "world") {
-      if (e.target !== canvas && !dragMode) { hasHoverPos = false; hoverEdgeTurn = 0; return; }
+      const targetEl = e.target as HTMLElement | null;
+      const overPanel = !!targetEl?.closest?.(".mc-panel, .hotbar, .settings-drawer, .info-drawer, .modal-card, .proximity-toast, .touch-dpad");
+      if (overPanel && !dragMode) { hasHoverPos = false; hoverEdgeTurn = 0; return; }
       if (!hasHoverPos) { lastMX = e.clientX; lastMY = e.clientY; hasHoverPos = true; return; }
       const dx = e.clientX - lastMX, dy = e.clientY - lastMY;
       lastMX = e.clientX; lastMY = e.clientY;
-      if (Math.abs(dx) < 120 && Math.abs(dy) < 120) {
+      if (Math.abs(dx) < 80 && Math.abs(dy) < 80) {
         const sens = Math.max(0.4, Math.min(2.4, st.lookSens || 1.0));
-        player.yaw -= dx * 0.0045 * sens;
-        player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch - dy * 0.0040 * sens));
+        playerGoal.yaw -= dx * 0.0045 * sens;
+        playerGoal.pitch = Math.max(-1.35, Math.min(1.35, playerGoal.pitch - dy * 0.0040 * sens));
       }
-      const edgeW = 48;
-      if (e.clientX < edgeW) hoverEdgeTurn = (1 - e.clientX / edgeW) * 1.65;
-      else if (e.clientX > window.innerWidth - edgeW) hoverEdgeTurn = -((e.clientX - (window.innerWidth - edgeW)) / edgeW) * 1.65;
+      const edgeW = 42;
+      if (e.clientX < edgeW) hoverEdgeTurn = (1 - e.clientX / edgeW) * 1.45;
+      else if (e.clientX > cachedHud.vw - edgeW) hoverEdgeTurn = -((e.clientX - (cachedHud.vw - edgeW)) / edgeW) * 1.45;
       else hoverEdgeTurn = 0;
       return;
     }
     hasHoverPos = false; hoverEdgeTurn = 0;
     if (!dragMode) return;
-    const dx = e.clientX - lastMX, dy = e.clientY - lastMY;
+    manualCamTimer = 0.65;
+    orbitPauseTimer = 1.25;
+    const dx = Math.max(-80, Math.min(80, e.clientX - lastMX));
+    const dy = Math.max(-80, Math.min(80, e.clientY - lastMY));
     lastMX = e.clientX; lastMY = e.clientY;
     if (dragMode === "orbit") {
-      camGoal.yaw -= dx * 0.007;
-      camGoal.pitch = Math.max(-0.5, Math.min(1.42, camGoal.pitch + dy * 0.007));
+      camGoal.yaw -= dx * 0.0068;
+      camGoal.pitch = Math.max(-0.5, Math.min(1.42, camGoal.pitch + dy * 0.0068));
     } else {
       const panScale = camGoal.dist * 0.0018;
       const rx = Math.cos(camGoal.yaw), rz = -Math.sin(camGoal.yaw);
@@ -753,13 +765,21 @@ export function initMinecraftWorld(
   };
   const onWheel = (e: WheelEvent) => {
     tourTime = 0;
-    if (!stateRef.current.walkMode) camGoal.dist = Math.max(5, Math.min(125, camGoal.dist * (1 + e.deltaY * 0.001)));
+    if (!stateRef.current.walkMode) {
+      manualCamTimer = 0.75;
+      orbitPauseTimer = 1.1;
+      const scale = e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? 320 : 1;
+      const dy = Math.max(-140, Math.min(140, e.deltaY * scale));
+      camGoal.dist = Math.max(5, Math.min(125, camGoal.dist * Math.exp(dy * 0.0011)));
+    }
     e.preventDefault();
   };
   let lastTouchDist = 0;
   const onTouchStart = (e: TouchEvent) => {
     sfx.unlock();
     tourTime = 0;
+    manualCamTimer = 0.65;
+    orbitPauseTimer = 1.25;
     if (e.touches.length === 1) {
       dragMode = stateRef.current.walkMode ? "look" : "orbit";
       lastMX = e.touches[0].clientX; lastMY = e.touches[0].clientY;
@@ -769,16 +789,18 @@ export function initMinecraftWorld(
     }
   };
   const onTouchMove = (e: TouchEvent) => {
+    manualCamTimer = 0.65;
+    orbitPauseTimer = 1.25;
     if (e.touches.length === 1 && dragMode) {
       const dx = e.touches[0].clientX - lastMX, dy = e.touches[0].clientY - lastMY;
       lastMX = e.touches[0].clientX; lastMY = e.touches[0].clientY;
       if (stateRef.current.walkMode) {
         const sens = Math.max(0.4, Math.min(2.4, stateRef.current.lookSens || 1.0));
-        player.yaw -= dx * 0.006 * sens;
-        player.pitch = Math.max(-1.35, Math.min(1.35, player.pitch - dy * 0.006 * sens));
+        playerGoal.yaw -= dx * 0.006 * sens;
+        playerGoal.pitch = Math.max(-1.35, Math.min(1.35, playerGoal.pitch - dy * 0.006 * sens));
       } else {
-        camGoal.yaw -= dx * 0.008;
-        camGoal.pitch = Math.max(-0.5, Math.min(1.42, camGoal.pitch + dy * 0.008));
+        camGoal.yaw -= dx * 0.0075;
+        camGoal.pitch = Math.max(-0.5, Math.min(1.42, camGoal.pitch + dy * 0.0075));
       }
     } else if (e.touches.length === 2 && !stateRef.current.walkMode) {
       const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
@@ -814,7 +836,10 @@ export function initMinecraftWorld(
   let wasInWater = false;
   let stepAccum = 0;
   function updatePlayer(dt: number) {
-    if (hoverEdgeTurn !== 0) player.yaw += hoverEdgeTurn * dt;
+    if (hoverEdgeTurn !== 0) playerGoal.yaw += hoverEdgeTurn * dt;
+    const lookK = 1 - Math.exp(-26 * dt);
+    player.yaw += (playerGoal.yaw - player.yaw) * lookK;
+    player.pitch += (playerGoal.pitch - player.pitch) * lookK;
     const inWater = getB(Math.floor(player.x), Math.floor(player.y + 0.5), Math.floor(player.z)) === B.WATER;
     if (inWater && !wasInWater) sfx.splash();
     wasInWater = inWater;
@@ -1157,8 +1182,20 @@ export function initMinecraftWorld(
     sceneRT = null; bloomA = null; bloomB = null;
   }
 
+  const cachedHud = { vw: window.innerWidth, vh: window.innerHeight, tbRight: 320, tbBottom: 110, ctLeft: window.innerWidth - 280, ctBottom: 96 };
+  function syncHudBounds() {
+    cachedHud.vw = window.innerWidth;
+    cachedHud.vh = window.innerHeight;
+    const tbRect = hudMarginRefs.titleBadge.current?.getBoundingClientRect();
+    const ctRect = hudMarginRefs.controls.current?.getBoundingClientRect();
+    cachedHud.tbRight = tbRect ? tbRect.right : 276;
+    cachedHud.tbBottom = tbRect ? tbRect.bottom : 76;
+    cachedHud.ctLeft = ctRect ? ctRect.left : cachedHud.vw - 260;
+    cachedHud.ctBottom = ctRect ? ctRect.bottom : 64;
+  }
+
   function resize() {
-    const maxDpr = isMobile ? 1.0 : qualityLevel > 0 ? 1.5 : 1.25;
+    const maxDpr = isMobile ? 1.0 : 1.25;
     const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
     const w = Math.floor(window.innerWidth * dpr);
     const h = Math.floor(window.innerHeight * dpr);
@@ -1172,12 +1209,13 @@ export function initMinecraftWorld(
       bloomB = createRenderTarget(gl, Math.max(2, w >> 1), Math.max(2, h >> 1), false);
     }
     gl.viewport(0, 0, w, h);
+    syncHudBounds();
   }
   window.addEventListener("resize", resize);
   resize();
 
   let rafId = 0, lastTime = performance.now(), lastNearId: LandmarkId | null = null;
-  let ambientAccum = 0, humAccum = 0, thunderCooldown = 0, musicAccum = 3.5;
+  let ambientAccum = 0, humAccum = 0, thunderCooldown = 0, musicAccum = 3.5, hudSyncAccum = 0;
 
   // Catmull-Rom Tour Waypoints (6 scenic beats)
   const tourWaypoints = [
@@ -1219,6 +1257,10 @@ export function initMinecraftWorld(
     const t = now / 1000;
     const st = stNow;
     const atm = getAtmosphere(dt);
+    manualCamTimer = Math.max(0, manualCamTimer - dt);
+    orbitPauseTimer = Math.max(0, orbitPauseTimer - dt);
+    hudSyncAccum += dt;
+    if (hudSyncAccum >= 0.6) { hudSyncAccum = 0; syncHudBounds(); }
 
     updateLandMobs(dt);
     updateParticles(dt, t, atm);
@@ -1272,17 +1314,19 @@ export function initMinecraftWorld(
           callbacks.onTourProgress?.(false, 0);
           applyPreset("overview");
         }
-      } else if (st.autoOrbit && !dragMode) {
+      } else if (st.autoOrbit && !dragMode && orbitPauseTimer <= 0) {
         camGoal.yaw += dt * 0.14;
       }
 
-      const k = 1 - Math.exp(-3.4 * dt);
-      cam.yaw += (camGoal.yaw - cam.yaw) * k;
-      cam.pitch += (camGoal.pitch - cam.pitch) * k;
-      cam.dist += (camGoal.dist - cam.dist) * k;
-      cam.target[0] += (camGoal.target[0] - cam.target[0]) * k;
-      cam.target[1] += (camGoal.target[1] - cam.target[1]) * k;
-      cam.target[2] += (camGoal.target[2] - cam.target[2]) * k;
+      const isManual = dragMode !== null || manualCamTimer > 0;
+      const kPos = 1 - Math.exp(-(isManual ? 18.0 : 4.2) * dt);
+      const kDist = 1 - Math.exp(-(isManual ? 14.0 : 4.2) * dt);
+      cam.yaw += (camGoal.yaw - cam.yaw) * kPos;
+      cam.pitch += (camGoal.pitch - cam.pitch) * kPos;
+      cam.dist += (camGoal.dist - cam.dist) * kDist;
+      cam.target[0] += (camGoal.target[0] - cam.target[0]) * kPos;
+      cam.target[1] += (camGoal.target[1] - cam.target[1]) * kPos;
+      cam.target[2] += (camGoal.target[2] - cam.target[2]) * kPos;
 
       eye = [
         cam.target[0] + Math.sin(cam.yaw) * Math.cos(cam.pitch) * cam.dist,
@@ -1452,10 +1496,8 @@ export function initMinecraftWorld(
         }
       }
 
-      // Project 3D landmark floating nametags cleanly with HUD bounding-box overlap prevention
-      const vw = window.innerWidth, vh = window.innerHeight;
-      const tbRect = hudMarginRefs.titleBadge.current?.getBoundingClientRect();
-      const ctRect = hudMarginRefs.controls.current?.getBoundingClientRect();
+      // Project 3D landmark floating nametags cleanly with cached HUD bounding-box overlap prevention (0 layout thrashing)
+      const { vw, vh, tbRight, tbBottom, ctLeft, ctBottom } = cachedHud;
       for (const lm of LANDMARKS) {
         const el = tagRefs.current[lm.id];
         if (!el) continue;
@@ -1470,8 +1512,8 @@ export function initMinecraftWorld(
           const tagDist = Math.hypot(lx - eye[0], ly - eye[1], lz - eye[2]);
           const distScale = Math.max(0.72, Math.min(1.04, 1.15 - (tagDist - 45) / 140));
           const distAlpha = Math.max(0.42, Math.min(1.0, 1.25 - (tagDist - 55) / 85));
-          const inLeftHud = tbRect ? sx < tbRect.right + 44 && sy < tbRect.bottom + 34 : sx < 320 && sy < 110;
-          const inRightHud = ctRect ? sx > ctRect.left - 56 && sy < ctRect.bottom + 40 : sx > vw - 280 && sy < 96;
+          const inLeftHud = sx < tbRight + 44 && sy < tbBottom + 34;
+          const inRightHud = sx > ctLeft - 56 && sy < ctBottom + 40;
           const inDrawer = hudMarginRefs.drawerOpen.current && sx > vw - 470;
           const onScreen = sx > 32 && sx < vw - 32 && sy > 46 && sy < vh - 96 && !inLeftHud && !inRightHud && !inDrawer;
           el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%) scale(${distScale.toFixed(2)})`;
