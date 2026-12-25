@@ -608,14 +608,14 @@ export const MC_ISLAND_CSS = `
     z-index: 32;
     display: none;
     justify-content: flex-end;
-    align-items: center;
-    padding: 74px 16px 96px;
+    align-items: flex-start;
+    padding: 74px 16px 134px;
     pointer-events: none;
   }
-  .info-drawer-wrap.open { display: flex; pointer-events: auto; }
+  .info-drawer-wrap.open { display: flex; }
   .info-drawer {
     width: min(450px, calc(100vw - 24px));
-    max-height: calc(100vh - 172px);
+    max-height: calc(100vh - 208px);
     overflow-y: auto;
     padding: 20px;
     pointer-events: auto;
