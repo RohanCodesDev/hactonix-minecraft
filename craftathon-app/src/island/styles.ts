@@ -841,26 +841,46 @@ export const MC_ISLAND_CSS = `
     to   { opacity: 1; transform: translate(-50%, 0); }
   }
 
-  /* Collapsible Right-Side Settings Drawer */
+  /* Collapsible Right-Side Settings Dropdown with Waterfall Cascade Animation */
   .settings-drawer {
     position: fixed;
     top: 72px;
     right: 14px;
-    width: 266px;
+    width: 268px;
     max-width: calc(100vw - 28px);
     padding: 14px;
     z-index: 25;
-    transform: translateX(calc(100% + 28px));
+    transform-origin: top right;
+    transform: translateY(-16px) scaleY(0.88);
+    clip-path: inset(0 0 100% 0);
     opacity: 0;
     pointer-events: none;
-    transition: transform 0.22s ease, opacity 0.22s ease;
+    transition:
+      transform 0.30s cubic-bezier(0.22, 1, 0.36, 1),
+      clip-path 0.30s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.22s ease;
   }
-  .settings-drawer.open { transform: translateX(0); opacity: 1; pointer-events: auto; }
+  .settings-drawer.open {
+    transform: translateY(0) scaleY(1);
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+    pointer-events: auto;
+  }
   .mc-island-root.mode-hero .settings-drawer {
     opacity: 0;
     pointer-events: none;
-    transform: translateX(calc(100% + 28px));
+    transform: translateY(-16px) scaleY(0.88);
+    clip-path: inset(0 0 100% 0);
   }
+  .settings-drawer .settings-group {
+    opacity: 0;
+    transform: translateY(-10px);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+  }
+  .settings-drawer.open .settings-group { opacity: 1; transform: translateY(0); }
+  .settings-drawer.open .settings-group:nth-of-type(1) { transition-delay: 0.04s; }
+  .settings-drawer.open .settings-group:nth-of-type(2) { transition-delay: 0.10s; }
+  .settings-drawer.open .settings-group:nth-of-type(3) { transition-delay: 0.16s; }
   .settings-head {
     display: flex;
     justify-content: space-between;

@@ -183,8 +183,6 @@ export interface EngineCallbacks {
   onNearLandmark: (id: LandmarkId | null) => void;
   onInspectNear: () => void;
   onSelectLandmarkIdx: (idx: number) => void;
-  onRelicCount?: (collected: number, total: number, unlockedNow?: boolean) => void;
-  onCustomBlockCount?: (count: number) => void;
   onExitToHero: () => void;
   onWebGLError: () => void;
   onRegisterActions: (actions: EngineActions) => void;
@@ -331,33 +329,11 @@ export function initMinecraftWorld(
     { x: 110.2, z: 96.2, yaw: 0.65, phase: 4.9 },
   ].map((n) => ({ ...n, y: getSurfaceY(n.x, n.z) }));
 
-  const relicCoords: [number, number, number][] = [
-    [80.5, 10.6, 60.0],
-    [44.0, 31.2, 57.0],
-    [80.5, 31.2, 51.0],
-    [38.5, 13.8, 80.5],
-    [79.5, 10.6, 121.5],
-  ];
-  let savedRelicIds: number[] = [];
-  try {
-    const rawR = window.localStorage.getItem("hacktonix_relics");
-    if (rawR) savedRelicIds = JSON.parse(rawR);
-  } catch { /* ignore */ }
-  const relics = relicCoords.map((pos, id) => ({
-    id,
-    x: pos[0],
-    y: id === 0 ? 10.4 : getSurfaceY(pos[0], pos[2]) + 1.1,
-    z: pos[2],
-    collected: savedRelicIds.includes(id),
-  }));
-  callbacks.onRelicCount?.(relics.filter((r) => r.collected).length, relics.length, false);
-
   let customBlocks: CustomBlock[] = [];
   try {
     const rawB = window.localStorage.getItem("hacktonix_custom_blocks");
     if (rawB) customBlocks = JSON.parse(rawB);
   } catch { /* ignore */ }
-  callbacks.onCustomBlockCount?.(customBlocks.length);
 
   const beeAnchors = flowerPositions.length ? flowerPositions.slice(0, 4) : [[52.5, 13.2, 57.5], [64.5, 13.5, 58.5], [48.5, 14.5, 55.5]];
   const bees = beeAnchors.map((anc, i) => ({ ax: anc[0], ay: anc[1] + 0.55, az: anc[2], phase: i * 2.1, r: 1.4 + i * 0.35 }));
@@ -618,7 +594,6 @@ export function initMinecraftWorld(
     if (customBlocks.length > 24) customBlocks.shift();
     try { window.localStorage.setItem("hacktonix_custom_blocks", JSON.stringify(customBlocks)); } catch { /* ignore */ }
     sfx.blockPlace();
-    callbacks.onCustomBlockCount?.(customBlocks.length);
   }
 
   function applyPreset(name: CamPresetKey) {
@@ -671,7 +646,6 @@ export function initMinecraftWorld(
     clearCustomBlocks: () => {
       customBlocks.length = 0;
       try { window.localStorage.removeItem("hacktonix_custom_blocks"); } catch { /* ignore */ }
-      callbacks.onCustomBlockCount?.(0);
     },
     placeGlowBlock,
   });
@@ -1066,10 +1040,6 @@ export function initMinecraftWorld(
     const galY = WATER_LEVEL + 0.72 + Math.sin(t * 1.4 + 1.0) * 0.08;
     drawPart(meshes.galleon, mat4Transform(46.0, galY, 118.0, Math.sin(t * 1.1) * 0.025, -0.55 + Math.sin(t * 0.5) * 0.04, Math.cos(t * 0.9) * 0.03));
 
-    for (const rel of relics) {
-      if (rel.collected) continue;
-      drawPart(meshes.relic, mat4Transform(rel.x, rel.y + Math.sin(t * 2.4 + rel.id) * 0.25, rel.z, 0.25, t * 1.8 + rel.id, 0.25));
-    }
     for (const cb of customBlocks) {
       drawPart(meshes.glowBlocks[cb.kind % meshes.glowBlocks.length], mat4Transform(cb.x, cb.y, cb.z, 0, 0, 0));
     }
@@ -1215,7 +1185,7 @@ export function initMinecraftWorld(
   resize();
 
   let rafId = 0, lastTime = performance.now(), lastNearId: LandmarkId | null = null;
-  let ambientAccum = 0, humAccum = 0, thunderCooldown = 0, musicAccum = 3.5, hudSyncAccum = 0;
+  let ambientAccum = 0, thunderCooldown = 0, musicAccum = 3.5, hudSyncAccum = 0;
 
   // Catmull-Rom Tour Waypoints (6 scenic beats)
   const tourWaypoints = [
@@ -1447,31 +1417,6 @@ export function initMinecraftWorld(
         }
       }
       if (st.walkMode) {
-        let minRelicDist = 999;
-        for (const rel of relics) {
-          if (rel.collected) continue;
-          const d = Math.hypot(player.x - rel.x, player.z - rel.z);
-          if (d < minRelicDist) minRelicDist = d;
-          if (d < 2.8 && Math.abs(player.y + 1.0 - rel.y) < 3.5) {
-            rel.collected = true;
-            const collectedCount = relics.filter((r) => r.collected).length;
-            const ids = relics.filter((r) => r.collected).map((r) => r.id);
-            try { window.localStorage.setItem("hacktonix_relics", JSON.stringify(ids)); } catch { /* ignore */ }
-            sfx.achievement();
-            for (let s = 0; s < 24; s++) {
-              spawnParticle(rel.x, rel.y, rel.z, (Math.random() - 0.5) * 3.5, 1.5 + Math.random() * 2.5, (Math.random() - 0.5) * 3.5, 0.9, 0.35, 0.98, 0.55, 1.0, 16, 4.0);
-            }
-            const finishedAll = collectedCount === relics.length;
-            if (finishedAll) launchFireworks(8);
-            callbacks.onRelicCount?.(collectedCount, relics.length, finishedAll);
-          }
-        }
-        humAccum += dt;
-        if (humAccum >= 1.15 && minRelicDist < 16) {
-          humAccum = 0;
-          sfx.relicHum(Math.max(0, Math.min(1, 1 - minRelicDist / 16)));
-        }
-
         // Update RPG Top Compass markers via direct DOM transform (0 React re-renders)
         const fwdBearing = Math.atan2(Math.sin(player.yaw), -Math.cos(player.yaw));
         const compassMarkers: { key: string; ang: number }[] = [

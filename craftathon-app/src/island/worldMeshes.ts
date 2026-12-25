@@ -627,11 +627,6 @@ export function buildWorldMeshes(gl: WebGLRenderingContext, wd: WorldData) {
   trophyBatch.addBox(0.56, 1.05, -0.14, 0.78, 1.48, 0.14, allT(TILE.GOLD_BLOCK), 1.0, 0.92);
   trophyBatch.addBox(-0.26, 1.65, -0.26, 0.26, 2.12, 0.26, allT(TILE.EMERALD_BLOCK), 1.0, 1.0);
 
-  const relicBatch = new MeshBatcher();
-  relicBatch.addBox(-0.34, -0.34, -0.34, 0.34, 0.34, 0.34, allT(TILE.EMERALD_BLOCK), 1.0, 1.0);
-  relicBatch.addBox(-0.22, 0.34, -0.22, 0.22, 0.56, 0.22, allT(TILE.GOLD_BLOCK), 1.0, 1.0);
-  relicBatch.addBox(-0.22, -0.56, -0.22, 0.22, -0.34, 0.22, allT(TILE.GLOWSTONE), 1.0, 1.0);
-
   const glowBlockBatches = [TILE.EMERALD_BLOCK, TILE.GOLD_BLOCK, TILE.CRYING_OBSIDIAN, TILE.LANTERN_SIDE].map((tile) => {
     const gb = new MeshBatcher();
     gb.addBox(-0.5, 0, -0.5, 0.5, 1.0, 0.5, allT(tile), 1.0, 0.95);
@@ -771,7 +766,6 @@ export function buildWorldMeshes(gl: WebGLRenderingContext, wd: WorldData) {
     water: waterBatcher.upload(gl),
     clouds: voxelCloudBatch.upload(gl),
     trophy: trophyBatch.upload(gl),
-    relic: relicBatch.upload(gl),
     glowBlocks: glowBlockBatches,
     sign: signBatch.upload(gl),
     skyIsleWest: skyIsleWestBatch.upload(gl),

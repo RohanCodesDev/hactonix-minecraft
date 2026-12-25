@@ -17,6 +17,10 @@ interface SettingsDrawerProps {
   volume: number;
   onVolume: (v: number) => void;
   onLaunchFireworks: () => void;
+  isOverview: boolean;
+  onIslandView: () => void;
+  tourActive: boolean;
+  onToggleTour: () => void;
   gfxTier: "enhanced" | "balanced";
   gfxPref: "auto" | "high" | "fast";
   onGfxPref: (p: "auto" | "high" | "fast") => void;
@@ -45,6 +49,10 @@ export function SettingsDrawer({
   volume,
   onVolume,
   onLaunchFireworks,
+  isOverview,
+  onIslandView,
+  tourActive,
+  onToggleTour,
   gfxTier,
   gfxPref,
   onGfxPref,
@@ -93,6 +101,25 @@ export function SettingsDrawer({
       <div className="settings-group">
         <div className="settings-label">Environment &amp; Camera</div>
         <div className="settings-stack">
+          <div className="settings-grid-2">
+            <button
+              type="button"
+              className={`mc-btn ${isOverview ? "active" : ""}`}
+              onClick={() => { sfx.click(); onIslandView(); }}
+            >
+              Island View
+            </button>
+            <button
+              type="button"
+              className={`mc-btn ${tourActive ? "active" : ""}`}
+              onClick={() => {
+                if (!tourActive) onClose();
+                onToggleTour();
+              }}
+            >
+              🎬 {tourActive ? "Stop Tour" : "Tour"}
+            </button>
+          </div>
           <button type="button" className={`mc-btn ${autoOrbit ? "active" : ""}`} onClick={() => { sfx.click(); onToggleAutoOrbit(); }}>
             Auto-Orbit: {autoOrbit ? "On" : "Off"}
           </button>

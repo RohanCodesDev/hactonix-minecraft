@@ -114,13 +114,6 @@ export default function MinecraftIsland({
   const [gfxTier, setGfxTier] = useState<"enhanced" | "balanced">("balanced");
   const [gfxPref, setGfxPref] = useState<"auto" | "high" | "fast">("auto");
   const [lookSens, setLookSens] = useState(1.0);
-  const [savedPass, setSavedPass] = useState<string | null>(() => {
-    try { return typeof window !== "undefined" ? window.localStorage.getItem("hacktonix_builder_pass") : null; } catch { return null; }
-  });
-  const [relicCount, setRelicCount] = useState(0);
-  const [relicTotal, setRelicTotal] = useState(5);
-  const [explorerBanner, setExplorerBanner] = useState(false);
-  const [customBlockCount, setCustomBlockCount] = useState(0);
   const [activeLandmark, setActiveLandmark] = useState<LandmarkId | null>(startMode === "world" ? launch.landmark : null);
   const [nearLandmark, setNearLandmark] = useState<LandmarkId | null>(null);
   const nearLandmarkRef = useRef<LandmarkId | null>(null);
@@ -261,15 +254,6 @@ export default function MinecraftIsland({
             setActiveLandmark(lm.id);
           }
         },
-        onRelicCount: (collected, total, unlockedNow) => {
-          setRelicCount(collected);
-          setRelicTotal(total);
-          if (unlockedNow) {
-            setExplorerBanner(true);
-            window.setTimeout(() => setExplorerBanner(false), 6000);
-          }
-        },
-        onCustomBlockCount: (count) => setCustomBlockCount(count),
         onExitToHero: () => handleBackHomeRef.current(),
         onWebGLError: () => setWebglError(true),
         onRegisterActions: (actions) => {
@@ -329,21 +313,6 @@ export default function MinecraftIsland({
     actionsRef.current?.applyPreset(preset);
   };
 
-  const handleResetAll = () => {
-    sfx.click();
-    if (walkMode) setWalkMode(false);
-    setTourActive(false);
-    setTourProgress(0);
-    setActiveLandmark(null);
-    setSettingsOpen(false);
-    setTimeMode("night");
-    setWeatherMode("clear");
-    setAutoOrbit(true);
-    setActivePreset("overview");
-    actionsRef.current?.clearCustomBlocks();
-    actionsRef.current?.applyPreset("overview");
-  };
-
   const handleToggleWalk = () => {
     sfx.click();
     setActiveLandmark(null);
@@ -363,7 +332,6 @@ export default function MinecraftIsland({
       teamSize: regTeam,
     };
     onRegister?.(payload);
-    setSavedPass(`${payload.name} • ${payload.track}`);
     try { window.localStorage.setItem("hacktonix_builder_pass", `${payload.name} • ${payload.track}`); } catch { /* ignore */ }
     setRegSubmitted(true);
     sfx.achievement();
@@ -430,13 +398,8 @@ export default function MinecraftIsland({
 
       {/* World HUD Top */}
       <div className="hud-top">
-        <div ref={titleBadgeRef} className="mc-panel title-badge" style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <div ref={titleBadgeRef} style={{ pointerEvents: "auto" }}>
           <button type="button" className="mc-btn" onClick={handleBackHome}>&larr; Main Site</button>
-          <div>
-            <h1>{title}</h1>
-            <p>FIEM, Kolkata &bull; 💎 Relics: {relicCount}/{relicTotal}{customBlockCount > 0 ? ` • 🧱 ${customBlockCount}` : ""}</p>
-            {savedPass && <div className="pass-chip">🎟️ {savedPass}</div>}
-          </div>
         </div>
 
         <div ref={controlsRef} className="mc-panel controls-cluster">
@@ -474,6 +437,10 @@ export default function MinecraftIsland({
         volume={volume}
         onVolume={setVolume}
         onLaunchFireworks={() => actionsRef.current?.launchFireworks(10)}
+        isOverview={activePreset === "overview" && !activeLandmark && !tourActive && !walkMode}
+        onIslandView={() => handlePreset("overview")}
+        tourActive={tourActive}
+        onToggleTour={tourActive ? handleStopTour : handleStartTour}
         gfxTier={gfxTier}
         gfxPref={gfxPref}
         onGfxPref={setGfxPref}
@@ -519,35 +486,22 @@ export default function MinecraftIsland({
         </div>
       )}
 
-      {/* World HUD Bottom (Center Viewport Clean Over Prizes Pavilion!) */}
+      {/* World HUD Bottom: Landmark Shortcuts Only */}
       <div className="hud-bottom">
         <div className="hotbar">
-          <button
-            type="button"
-            className={`mc-btn ${activePreset === "overview" && !activeLandmark && !tourActive && !walkMode ? "active" : ""}`}
-            onClick={() => handlePreset("overview")}
-          >
-            Island View
-          </button>
-          <button
-            type="button"
-            className={`mc-btn ${tourActive ? "active" : ""}`}
-            onClick={tourActive ? handleStopTour : handleStartTour}
-            title={tourActive ? "Stop scenic flyover" : "Guided scenic flyover across the island"}
-          >
-            🎬 {tourActive ? "Stop Tour" : "Tour"}
-          </button>
           {walkMode && (
-            <button
-              type="button"
-              className="mc-btn cta-bar"
-              onClick={() => actionsRef.current?.placeGlowBlock()}
-              title="Drop a glowing monument block ahead of you (Key: B)"
-            >
-              + Glow Block (B)
-            </button>
+            <>
+              <button
+                type="button"
+                className="mc-btn cta-bar"
+                onClick={() => actionsRef.current?.placeGlowBlock()}
+                title="Drop a glowing monument block ahead of you (Key: B)"
+              >
+                + Glow Block (B)
+              </button>
+              <div className="sep" />
+            </>
           )}
-          <div className="sep" />
           {LANDMARKS.map((lm, i) => (
             <button
               key={lm.id}
@@ -559,31 +513,8 @@ export default function MinecraftIsland({
               [{i + 1}] {lm.icon} {lm.label}
             </button>
           ))}
-          <div className="sep" />
-          <button
-            type="button"
-            className="mc-btn"
-            onClick={handleResetAll}
-            title="Reset camera, Night, Clear weather, Auto-Orbit, and placed blocks"
-          >
-            Reset
-          </button>
-        </div>
-        <div className="help-strip">
-          {walkMode ? (
-            <>Walk Mode: <b>Move Mouse</b> Look &bull; <b>WASD</b> Move &bull; <b>B</b> Place Block &bull; <b>Space</b> Jump &bull; <b>F</b> Exit</>
-          ) : (
-            <>Click any tag or press <b>1–5</b> (<b>Tracks, Timeline, Prizes, FAQs, Sponsors</b>) &bull; Drag: Orbit &bull; F: Walk</>
-          )}
         </div>
       </div>
-
-      {siteMode === "world" && explorerBanner && (
-        <div className="proximity-toast" style={{ bottom: 150, borderColor: "#7ee372" }}>
-          <span>🏆</span>
-          <span><b>Realm Explorer Unlocked!</b> All {relicTotal} Emerald Relics found!</span>
-        </div>
-      )}
 
       {siteMode === "world" && walkMode && nearLandmarkDef && !currentLandmark && (
         <button type="button" className="proximity-toast" onClick={() => openLandmark(nearLandmarkDef)}>

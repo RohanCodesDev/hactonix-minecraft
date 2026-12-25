@@ -388,14 +388,6 @@ class SoundFX {
     this.noiseBurst(0.06, "lowpass", surface === "sand" ? 420 : 750, 0.035 * intensity);
   }
 
-  relicHum(proximity01: number) {
-    if (proximity01 <= 0.02) return;
-    const gain = 0.006 + proximity01 * 0.028;
-    const baseF = 528 + proximity01 * 264;
-    this.tone(baseF, baseF * 1.03, 0.36, "sine", gain, 0);
-    this.tone(baseF * 1.5, baseF * 1.52, 0.28, "sine", gain * 0.55, 0.05);
-  }
-
   // Living World Wildlife & Environment One-Shots
   sheepBleat(pan = 0, vol = 1) {
     const ctx = this.getCtx();
