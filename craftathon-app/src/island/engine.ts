@@ -202,7 +202,17 @@ export function initMinecraftWorld(
   },
   callbacks: EngineCallbacks
 ): () => void {
-  const glCtx = canvas.getContext("webgl", { antialias: false, alpha: false });
+  const isMobile =
+    /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+    (navigator.maxTouchPoints > 1 &&
+      (window.matchMedia?.("(pointer: coarse)").matches ?? false) &&
+      Math.min(window.innerWidth, window.innerHeight) <= 950);
+  const glCtx = canvas.getContext(
+    "webgl",
+    isMobile
+      ? { antialias: false, alpha: false, powerPreference: "high-performance" }
+      : { antialias: false, alpha: false }
+  );
   if (!glCtx) {
     callbacks.onWebGLError();
     return () => {};
@@ -218,8 +228,6 @@ export function initMinecraftWorld(
   const blurProg = createProgram(gl, QUAD_VS, BLOOM_BLUR_FS);
   const compProg = createProgram(gl, QUAD_VS, BLOOM_COMP_FS);
   const shadowProg = createProgram(gl, SHADOW_VS, SHADOW_FS);
-
-  const isMobileEnv = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 
   const atlasCanvas = createTextureAtlas();
   const atlasTex = gl.createTexture();
@@ -339,7 +347,7 @@ export function initMinecraftWorld(
   const bees = beeAnchors.map((anc, i) => ({ ax: anc[0], ay: anc[1] + 0.55, az: anc[2], phase: i * 2.1, r: 1.4 + i * 0.35 }));
 
   // Particles, Fireworks + Burst Light Flashes
-  const MAX_PARTICLES = isMobileEnv ? 340 : 640;
+  const MAX_PARTICLES = isMobile ? 540 : 640;
   interface Particle {
     x: number; y: number; z: number;
     vx: number; vy: number; vz: number;
@@ -533,7 +541,7 @@ export function initMinecraftWorld(
     }
   }
 
-  const RAIN_COUNT = isMobileEnv ? 180 : 480;
+  const RAIN_COUNT = isMobile ? 360 : 480;
   const rainDrops = Array.from({ length: RAIN_COUNT }, () => ({
     ox: (Math.random() - 0.5) * 38,
     oy: Math.random() * 26,
@@ -554,7 +562,6 @@ export function initMinecraftWorld(
     camp: { yaw: 0.42, pitch: 0.32, dist: 24, target: [80.0, 13.5, 82.5] },
   };
 
-  const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
   const cam = { ...camPresets.sign, target: [...camPresets.sign.target] as [number, number, number] };
   const camGoal = { ...camPresets.overview, target: [...camPresets.overview.target] as [number, number, number] };
   let rainBlend = 0;
@@ -995,7 +1002,7 @@ export function initMinecraftWorld(
     aPos: getAttr(shadowProg, "aPos"), aUV: getAttr(shadowProg, "aUV"), aWaterFlag: getAttr(shadowProg, "aWaterFlag"),
     uLightProjView: getUnif(shadowProg, "uLightProjView"), uModel: getUnif(shadowProg, "uModel"), uAtlas: getUnif(shadowProg, "uAtlas"),
   };
-  const shadowRT = createRenderTarget(gl, isMobileEnv ? 768 : 1024, isMobileEnv ? 768 : 1024, true, true);
+  const shadowRT = createRenderTarget(gl, 1024, 1024, true, true);
   let lightProjView: Float32Array = new Float32Array(IDENTITY_MAT);
   let shadowValid = false;
   let lastHeroShadow = false;
@@ -1153,7 +1160,9 @@ export function initMinecraftWorld(
     }
   }
 
-  let qualityLevel = 0;
+  let qualityLevel = isMobile && stateRef.current.gfxPref !== "fast" ? 1 : 0;
+  let mobileResTier: 0 | 1 | 2 = isMobile && stateRef.current.gfxPref === "fast" ? 0 : 2;
+  let currentDpr = 1.0;
   let fpsFrames = 0, fpsAccum = 0, downgradeCooldown = 0;
   let sceneRT: BloomTarget | null = null;
   let bloomA: BloomTarget | null = null;
@@ -1184,8 +1193,18 @@ export function initMinecraftWorld(
   function resize() {
     const cssW = canvas.clientWidth || window.innerWidth;
     const cssH = canvas.clientHeight || window.innerHeight;
-    const maxDpr = isMobile ? 1.0 : 1.25;
-    const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+    const rawDpr = window.devicePixelRatio || 1;
+    let dpr: number;
+    if (isMobile) {
+      const pref = stateRef.current.gfxPref;
+      const tierCap = pref === "high" ? 2.15 : mobileResTier === 2 ? 2.0 : mobileResTier === 1 ? 1.65 : 1.35;
+      const pixelBudget = pref === "high" ? 2_250_000 : mobileResTier === 2 ? 1_900_000 : mobileResTier === 1 ? 1_350_000 : 950_000;
+      const budgetDpr = Math.sqrt(pixelBudget / Math.max(1, cssW * cssH));
+      dpr = Math.min(rawDpr, tierCap, budgetDpr);
+    } else {
+      dpr = Math.min(rawDpr, 1.25);
+    }
+    currentDpr = dpr;
     const w = Math.floor(cssW * dpr);
     const h = Math.floor(cssH * dpr);
     if (canvas.width !== w || canvas.height !== h) {
@@ -1204,6 +1223,7 @@ export function initMinecraftWorld(
   const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => resize()) : null;
   ro?.observe(canvas);
   resize();
+  if (qualityLevel === 1) callbacks.onQualityChange?.("enhanced");
 
   let rafId = 0, lastTime = performance.now(), lastNearId: LandmarkId | null = null;
   let ambientAccum = 0, thunderCooldown = 0, musicAccum = 3.5, hudSyncAccum = 0;
@@ -1226,20 +1246,42 @@ export function initMinecraftWorld(
     lastTime = now;
 
     const stNow = stateRef.current;
-    if (stNow.gfxPref === "high" && qualityLevel !== 1) {
-      qualityLevel = 1; resize(); callbacks.onQualityChange?.("enhanced");
-    } else if (stNow.gfxPref === "fast" && qualityLevel !== 0) {
-      qualityLevel = 0; resize(); callbacks.onQualityChange?.("balanced");
+    if (stNow.gfxPref === "high") {
+      if (qualityLevel !== 1 || (isMobile && mobileResTier !== 2)) {
+        qualityLevel = 1; mobileResTier = 2; resize(); callbacks.onQualityChange?.("enhanced");
+      }
+    } else if (stNow.gfxPref === "fast") {
+      if (qualityLevel !== 0 || (isMobile && mobileResTier !== 0)) {
+        qualityLevel = 0; mobileResTier = 0; resize(); callbacks.onQualityChange?.("balanced");
+      }
     } else if (stNow.gfxPref === "auto" && rawDt > 0 && rawDt < 0.25) {
       fpsFrames++; fpsAccum += rawDt;
       if (downgradeCooldown > 0) downgradeCooldown -= rawDt;
-      const sampleWindow = qualityLevel === 0 && downgradeCooldown <= 0 ? 35 : 55;
+      const sampleWindow = isMobile ? 65 : (qualityLevel === 0 && downgradeCooldown <= 0 ? 35 : 55);
       if (fpsFrames >= sampleWindow) {
         const avgFps = fpsFrames / Math.max(0.001, fpsAccum);
-        if (qualityLevel === 0 && downgradeCooldown <= 0 && avgFps >= (isMobile ? 54 : 50)) {
-          qualityLevel = 1; resize(); callbacks.onQualityChange?.("enhanced");
-        } else if (qualityLevel === 1 && avgFps < 40) {
-          qualityLevel = 0; downgradeCooldown = 12.0; resize(); callbacks.onQualityChange?.("balanced");
+        if (isMobile) {
+          if (avgFps < 32) {
+            if (mobileResTier === 2) {
+              mobileResTier = 1; downgradeCooldown = 10.0; resize();
+            } else if (qualityLevel === 1) {
+              qualityLevel = 0; downgradeCooldown = 12.0; resize(); callbacks.onQualityChange?.("balanced");
+            } else if (mobileResTier > 0) {
+              mobileResTier = 0; downgradeCooldown = 12.0; resize();
+            }
+          } else if (downgradeCooldown <= 0 && avgFps >= 48) {
+            if (qualityLevel === 0) {
+              qualityLevel = 1; resize(); callbacks.onQualityChange?.("enhanced");
+            } else if (mobileResTier < 2) {
+              mobileResTier = (mobileResTier + 1) as 0 | 1 | 2; resize();
+            }
+          }
+        } else {
+          if (qualityLevel === 0 && downgradeCooldown <= 0 && avgFps >= 50) {
+            qualityLevel = 1; resize(); callbacks.onQualityChange?.("enhanced");
+          } else if (qualityLevel === 1 && avgFps < 40) {
+            qualityLevel = 0; downgradeCooldown = 12.0; resize(); callbacks.onQualityChange?.("balanced");
+          }
         }
         fpsFrames = 0; fpsAccum = 0;
       }
@@ -1666,7 +1708,7 @@ export function initMinecraftWorld(
         gl.useProgram(glowProg);
         gl.uniformMatrix4fv(locGlow.uProj, false, proj);
         gl.uniformMatrix4fv(locGlow.uView, false, view);
-        gl.uniform1f(locGlow.uPixelRatio, Math.min(window.devicePixelRatio || 1, 2) * 14.0);
+        gl.uniform1f(locGlow.uPixelRatio, (isMobile ? currentDpr : Math.min(window.devicePixelRatio || 1, 2)) * 14.0);
         gl.bindBuffer(gl.ARRAY_BUFFER, glowPosBuf);
         gl.bufferData(gl.ARRAY_BUFFER, glowPosArr.subarray(0, gCount * 3), gl.DYNAMIC_DRAW);
         gl.enableVertexAttribArray(locGlow.aPos);
@@ -1691,7 +1733,7 @@ export function initMinecraftWorld(
       gl.useProgram(partProg);
       gl.uniformMatrix4fv(locPart.uProj, false, proj);
       gl.uniformMatrix4fv(locPart.uView, false, view);
-      gl.uniform1f(locPart.uPixelRatio, Math.min(window.devicePixelRatio || 1, 2) * 14.0);
+      gl.uniform1f(locPart.uPixelRatio, (isMobile ? currentDpr : Math.min(window.devicePixelRatio || 1, 2)) * 14.0);
       gl.bindBuffer(gl.ARRAY_BUFFER, partPosBuf);
       gl.bufferData(gl.ARRAY_BUFFER, partPosArr.subarray(0, particles.length * 3), gl.DYNAMIC_DRAW);
       gl.enableVertexAttribArray(locPart.aPos);
