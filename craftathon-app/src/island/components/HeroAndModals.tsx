@@ -207,7 +207,10 @@ export function LandmarkInfoModal({
               <div className="info-badge" style={{ color: currentLandmark.accent }}>
                 {currentLandmark.badge}
               </div>
-              <h2 className="mc-gold-title">{currentLandmark.icon} {currentLandmark.title}</h2>
+              <h2 className="info-heading">
+                <span className="info-heading-icon">{currentLandmark.icon}</span>
+                <span className="mc-gold-title">{currentLandmark.title}</span>
+              </h2>
             </div>
             <button type="button" className="mc-btn" onClick={() => { sfx.click(); onClose(); }}>&times;</button>
           </div>

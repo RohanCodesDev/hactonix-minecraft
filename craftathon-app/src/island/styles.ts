@@ -5,8 +5,9 @@ export const MC_ISLAND_CSS = `
     height: 100%;
     overflow: hidden;
     background: #08090b;
-    font-family: "Roboto Condensed", system-ui, sans-serif;
-    color: #f4f4f5;
+    font-family: "Lexend", system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: #fafafa;
+    -webkit-font-smoothing: antialiased;
     user-select: none;
     -webkit-user-select: none;
   }
@@ -42,14 +43,25 @@ export const MC_ISLAND_CSS = `
     border-radius: 2px;
   }
 
-  /* Gold Gradient Display Headers matching site H2s */
+  /* Crisp Solid Gold Headers (preserves full emoji color & high legibility) */
+  .info-heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 20px;
+    line-height: 1.2;
+  }
+  .info-heading-icon {
+    font-size: 21px;
+    line-height: 1;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.8));
+  }
   .mc-gold-title {
-    font-family: "Pixelify Sans", monospace;
-    background: linear-gradient(180deg, #fffdf0 0%, #fff0b8 62%, #fcd878 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.92)) drop-shadow(0 0 14px rgba(255, 185, 45, 0.28));
+    font-family: "Lexend", system-ui, sans-serif;
+    font-weight: 800;
+    letter-spacing: 0.2px;
+    color: #ffe27a;
+    text-shadow: 0 2px 0 #000, 0 0 16px rgba(255, 196, 61, 0.35);
   }
 
   .hud-top {
@@ -70,18 +82,19 @@ export const MC_ISLAND_CSS = `
   }
   .title-badge h1 {
     font-family: "Pixelify Sans", monospace;
-    font-size: 17px;
+    font-size: 18px;
     font-weight: 700;
-    letter-spacing: 1.8px;
-    color: #ffd56b;
-    text-shadow: 0 2px 0 #000, 0 0 14px rgba(255, 185, 45, 0.35);
+    letter-spacing: 1.6px;
+    color: #ffe074;
+    text-shadow: 0 2px 0 #000, 0 0 14px rgba(255, 185, 45, 0.4);
     margin-bottom: 2px;
   }
   .title-badge p {
-    font-family: "Pixelify Sans", monospace;
+    font-family: "Lexend", system-ui, sans-serif;
     font-size: 11px;
-    letter-spacing: 0.4px;
-    color: #d6d3d1;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    color: #e4e4e7;
     text-shadow: 1px 1px 0 #000;
   }
 
@@ -93,17 +106,17 @@ export const MC_ISLAND_CSS = `
     justify-content: flex-end;
   }
   .mc-btn {
-    background: #1a1817;
-    color: #f4f4f5;
+    background: #1d1b1a;
+    color: #fafafa;
     border: 2px solid #000000;
-    border-top-color: #78716c;
-    border-left-color: #57534e;
-    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.78);
+    border-top-color: #87807a;
+    border-left-color: #6b6560;
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.82);
     padding: 6px 11px;
-    font-family: "Roboto Condensed", sans-serif;
-    font-size: 12px;
+    font-family: "Lexend", system-ui, sans-serif;
+    font-size: 11.5px;
     font-weight: 700;
-    letter-spacing: 0.8px;
+    letter-spacing: 0.4px;
     text-transform: uppercase;
     cursor: pointer;
     text-shadow: 1px 1px 0 #000;
@@ -214,17 +227,17 @@ export const MC_ISLAND_CSS = `
     margin: 2px 3px;
   }
   .help-strip {
-    background: rgba(8, 9, 11, 0.86);
-    border: 1px solid rgba(245, 158, 11, 0.25);
-    padding: 4px 12px;
-    font-family: "Roboto Condensed", sans-serif;
+    background: rgba(12, 13, 16, 0.92);
+    border: 1px solid rgba(255, 213, 107, 0.35);
+    padding: 5px 12px;
+    font-family: "Lexend", system-ui, sans-serif;
     font-size: 11px;
-    letter-spacing: 0.3px;
-    color: #d6d3d1;
+    font-weight: 500;
+    color: #f4f4f5;
     text-shadow: 1px 1px 0 #000;
     text-align: center;
   }
-  .help-strip b { color: #ffd56b; }
+  .help-strip b { color: #ffe074; }
 
   .error-banner {
     position: fixed;
@@ -627,30 +640,31 @@ export const MC_ISLAND_CSS = `
   }
   .info-badge {
     display: inline-block;
-    font-family: "Pixelify Sans", monospace;
-    font-size: 10px;
+    font-family: "Lexend", system-ui, sans-serif;
+    font-size: 10.5px;
     font-weight: 700;
-    letter-spacing: 1.8px;
-    padding: 3px 8px;
-    background: #08090b;
-    border: 1px solid rgba(245, 158, 11, 0.35);
+    letter-spacing: 1.2px;
+    padding: 3px 9px;
+    background: #17191f;
+    border: 1px solid rgba(255, 213, 107, 0.42);
     margin-bottom: 8px;
   }
-  .info-sub { font-size: 13px; color: #d6d3d1; line-height: 1.48; margin-bottom: 14px; }
+  .info-sub { font-size: 13px; color: #f4f4f5; line-height: 1.5; margin-bottom: 14px; font-weight: 500; }
   .prize-hero-banner {
-    background: #08090b;
+    background: #17191f;
     border: 2px solid #000;
-    border-top-color: #f59e0b;
-    box-shadow: inset 0 0 24px rgba(245, 158, 11, 0.08), 0 4px 0 #000;
+    border-top-color: #fbbf24;
+    box-shadow: inset 0 0 24px rgba(245, 158, 11, 0.12), 0 4px 0 #000;
     padding: 12px 14px;
     text-align: center;
     margin-bottom: 12px;
   }
   .prize-hero-label {
-    font-family: "Pixelify Sans", monospace;
-    font-size: 10px;
-    letter-spacing: 2px;
-    color: #a8a29e;
+    font-family: "Lexend", system-ui, sans-serif;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 1.6px;
+    color: #e4e4e7;
     text-transform: uppercase;
     margin-bottom: 4px;
   }
@@ -658,8 +672,8 @@ export const MC_ISLAND_CSS = `
     font-family: "Lexend", sans-serif;
     font-size: 36px;
     font-weight: 800;
-    color: #ffd56b;
-    text-shadow: 0 0 20px rgba(255, 185, 45, 0.45), 0 3px 0 #000;
+    color: #ffe074;
+    text-shadow: 0 0 20px rgba(255, 185, 45, 0.5), 0 3px 0 #000;
     line-height: 1.05;
   }
   .info-grid {
@@ -669,30 +683,30 @@ export const MC_ISLAND_CSS = `
     margin-bottom: 16px;
   }
   .info-item {
-    background: #08090b;
-    border: 2px solid #292524;
-    border-top-color: #44403c;
+    background: #17191f;
+    border: 2px solid #2b2d36;
+    border-top-color: #525563;
     padding: 10px 12px;
     text-align: left;
   }
   .info-item h4 {
     font-family: "Lexend", sans-serif;
-    font-size: 12px;
+    font-size: 12.5px;
     font-weight: 700;
-    color: #ffd56b;
-    margin-bottom: 4px;
+    color: #ffe074;
+    margin-bottom: 5px;
   }
-  .info-item p { font-size: 12px; color: #d6d3d1; line-height: 1.42; }
+  .info-item p { font-size: 12.5px; color: #f4f4f5; line-height: 1.48; font-weight: 400; }
   .info-link {
     display: inline-block;
     margin-top: 6px;
-    font-family: "Pixelify Sans", monospace;
-    font-size: 11px;
+    font-family: "Lexend", system-ui, sans-serif;
+    font-size: 11.5px;
     font-weight: 700;
-    color: #84cc3b;
+    color: #8ee546;
     text-decoration: none;
   }
-  .info-link:hover { text-decoration: underline; color: #ffd56b; }
+  .info-link:hover { text-decoration: underline; color: #ffe074; }
   .timeline-list {
     position: relative;
     padding-left: 18px;
@@ -708,7 +722,7 @@ export const MC_ISLAND_CSS = `
     top: 6px;
     bottom: 6px;
     width: 2px;
-    background: rgba(245, 158, 11, 0.35);
+    background: rgba(251, 191, 36, 0.45);
   }
   .timeline-row { position: relative; display: flex; align-items: flex-start; gap: 10px; }
   .timeline-dot {
@@ -718,18 +732,18 @@ export const MC_ISLAND_CSS = `
     width: 10px;
     height: 10px;
     border: 2px solid #000;
-    box-shadow: 0 0 8px rgba(255, 185, 45, 0.55);
+    box-shadow: 0 0 8px rgba(255, 185, 45, 0.65);
   }
   .timeline-body {
-    background: #08090b;
-    border: 2px solid #292524;
-    border-top-color: #44403c;
-    padding: 8px 11px;
+    background: #17191f;
+    border: 2px solid #2b2d36;
+    border-top-color: #525563;
+    padding: 9px 12px;
     width: 100%;
     text-align: left;
   }
-  .timeline-body h4 { font-family: "Lexend", sans-serif; font-size: 12px; color: #ffd56b; margin-bottom: 3px; }
-  .timeline-body p { font-size: 12px; color: #d6d3d1; line-height: 1.4; }
+  .timeline-body h4 { font-family: "Lexend", sans-serif; font-size: 12.5px; color: #ffe074; margin-bottom: 4px; }
+  .timeline-body p { font-size: 12.5px; color: #f4f4f5; line-height: 1.45; }
   .sponsor-cta-row {
     display: flex;
     align-items: center;
@@ -737,20 +751,20 @@ export const MC_ISLAND_CSS = `
     gap: 10px;
     flex-wrap: wrap;
     padding: 10px 12px;
-    background: #08090b;
-    border: 2px solid #292524;
-    border-top-color: #f59e0b;
+    background: #17191f;
+    border: 2px solid #2b2d36;
+    border-top-color: #fbbf24;
     margin-bottom: 14px;
   }
   .sponsor-logos { display: flex; flex-wrap: wrap; gap: 5px; }
   .sponsor-chip {
     font-family: "Lexend", sans-serif;
-    font-size: 10px;
+    font-size: 10.5px;
     font-weight: 700;
-    padding: 3px 7px;
-    background: #18181b;
-    border: 1px solid rgba(245, 158, 11, 0.45);
-    color: #fcd34d;
+    padding: 3px 8px;
+    background: #23262f;
+    border: 1px solid rgba(251, 191, 36, 0.55);
+    color: #ffe27a;
   }
   .tour-pill {
     position: fixed;
@@ -856,28 +870,28 @@ export const MC_ISLAND_CSS = `
     border-bottom: 2px solid #292524;
   }
   .settings-head span {
-    font-family: "Pixelify Sans", monospace;
-    font-size: 14px;
-    font-weight: 700;
-    color: #ffd56b;
-    letter-spacing: 0.8px;
+    font-family: "Lexend", system-ui, sans-serif;
+    font-size: 13px;
+    font-weight: 800;
+    color: #ffe074;
+    letter-spacing: 0.6px;
   }
   .settings-group { margin-bottom: 12px; }
   .settings-group:last-child { margin-bottom: 0; }
   .settings-label {
-    font-family: "Pixelify Sans", monospace;
-    font-size: 10px;
+    font-family: "Lexend", system-ui, sans-serif;
+    font-size: 10.5px;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 1.2px;
-    color: #a8a29e;
+    letter-spacing: 0.9px;
+    color: #e4e4e7;
     margin-bottom: 6px;
   }
   .settings-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
   .settings-drawer .mc-btn {
-    font-family: "Roboto Condensed", sans-serif;
-    font-size: 12px;
-    letter-spacing: 0.6px;
+    font-family: "Lexend", system-ui, sans-serif;
+    font-size: 11.5px;
+    letter-spacing: 0.3px;
     padding: 6px 8px;
   }
   .settings-stack { display: flex; flex-direction: column; gap: 6px; }
